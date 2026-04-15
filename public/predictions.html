@@ -3,15 +3,66 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>World Guff — My Picks</title>
+  <title>World Guff — My Picks 🖐️</title>
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    .score-select {
+      width: 52px; height: 44px;
+      text-align: center;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 1.3rem; font-weight: 800;
+      border: 2px solid var(--gray-400);
+      border-radius: 8px;
+      background: white; color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s;
+      appearance: none;
+      -webkit-appearance: none;
+      padding: 0 4px;
+    }
+    .score-select:focus { outline: none; border-color: var(--blue); }
+    .score-select.changed { border-color: var(--star); background: #fffbea; }
+
+    .btn-lucky {
+      display: block; width: 100%;
+      margin-top: 0.45rem; padding: 0.4rem;
+      background: transparent;
+      color: var(--gray-600);
+      border: 1.5px dashed var(--gray-400);
+      border-radius: 7px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700; font-size: 0.85rem;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .btn-lucky:hover { border-color: var(--star); color: var(--star-dark); background: #fffbea; }
+
+    .amend-note {
+      font-size: 0.7rem; color: var(--gray-600);
+      text-align: center; margin-top: 0.3rem;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-style: italic;
+    }
+
+    .actual-score {
+      text-align: center;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.5rem; letter-spacing: 2px;
+      color: var(--blue); line-height: 1;
+    }
+    .time-left {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800; font-size: 0.85rem;
+      color: var(--star-dark);
+      text-align: center; margin-bottom: 0.2rem;
+      letter-spacing: 0.04em;
+    }
+  </style>
 </head>
 <body>
 <header class="site-header">
   <div class="header-inner">
-    <a href="/" class="site-logo">World <span>Guff</span></a>
+    <a href="/" class="site-logo">WORLD <span class="guff">GUFF</span></a>
     <nav id="nav-links" class="nav-links"></nav>
     <div id="nav-user"></div>
   </div>
@@ -25,7 +76,7 @@
     </div>
     <div style="text-align:right">
       <div class="pts-label" id="pts-rank"></div>
-      <div style="font-size:0.85rem;opacity:0.8" id="pts-predicted"></div>
+      <div style="font-size:0.82rem;opacity:0.75;font-family:'Barlow Condensed',sans-serif" id="pts-predicted"></div>
     </div>
   </div>
 
@@ -37,6 +88,17 @@
 <script>
 const user = requireAuth();
 buildNav();
+
+// Build a 0-9 <select> options string
+const OPTS = Array.from({length:10},(_,i)=>`<option value="${i}">${i}</option>`).join("");
+
+function scoreSelect(id, val) {
+  const v = (val !== undefined && val !== null && val !== "") ? parseInt(val) : "";
+  const opts = Array.from({length:10},(_,i) =>
+    `<option value="${i}"${i === v ? " selected" : ""}>${i}</option>`
+  ).join("");
+  return `<select class="score-select" id="${id}">${opts}</select>`;
+}
 
 async function load() {
   try {
@@ -70,7 +132,6 @@ function renderFixtures(fixtures) {
     return;
   }
 
-  // Group by stage
   const byStage = {};
   for (const f of fixtures) {
     if (!byStage[f.stage]) byStage[f.stage] = [];
@@ -85,10 +146,7 @@ function renderFixtures(fixtures) {
         <span class="stage-label">${matches.length} matches</span>
       </div>
       <div class="card-body" style="padding:0 1.1rem">`;
-
-    for (const f of matches) {
-      html += renderFixture(f);
-    }
+    for (const f of matches) html += renderFixture(f);
     html += `</div></div>`;
   }
   content.innerHTML = html;
@@ -99,41 +157,56 @@ function renderFixture(f) {
   const timeLeft = timeUntil(f.kickoff_utc);
   const hasPred = !!f.prediction;
 
+  let centerTop = "";
   let scoreSection = "";
 
-  if (f.locked && !hasPred) {
-    scoreSection = `<div class="pred-display"><span class="pts-badge pts-zero">No prediction</span></div>`;
-  } else if (!f.locked && !hasPred) {
-    // Input form
-    scoreSection = `
-      <div>
-        <div class="score-inputs">
-          <input class="score-input" type="number" min="0" max="99" id="a-${f.fixture_id}" placeholder="0">
-          <span class="score-sep">–</span>
-          <input class="score-input" type="number" min="0" max="99" id="b-${f.fixture_id}" placeholder="0">
-        </div>
-        <button class="btn-submit" onclick="submitPred('${f.fixture_id}')">Save</button>
-      </div>`;
-  } else if (hasPred) {
-    const p = f.prediction;
-    const predStr = `${p.pred_a}–${p.pred_b}`;
+  // Actual result (if known)
+  if (f.has_result) {
+    centerTop = `<div class="actual-score">${f.actual_a}–${f.actual_b}</div>`;
+  } else if (timeLeft) {
+    centerTop = `<div class="time-left">⏱ ${timeLeft}</div>`;
+  }
 
+  if (f.locked && !hasPred) {
+    // Missed it
+    scoreSection = `<div class="pred-display"><span class="pts-badge pts-zero">No prediction</span></div>`;
+
+  } else if (f.locked && hasPred) {
+    // Locked with prediction — show score + points badge
+    const p = f.prediction;
     let badge = `<span class="pts-badge pts-pending">awaiting result</span>`;
     if (p.points_awarded !== null) {
       if (p.points_awarded === f.points_exact) {
         badge = `<span class="pts-badge pts-exact">+${p.points_awarded} exact! 🎯</span>`;
       } else if (p.points_awarded === f.points_result) {
-        badge = `<span class="pts-badge pts-result">+${p.points_awarded} correct result</span>`;
+        badge = `<span class="pts-badge pts-result">+${p.points_awarded} correct result ✓</span>`;
       } else {
         badge = `<span class="pts-badge pts-zero">0 pts</span>`;
       }
     }
-    scoreSection = `<div class="pred-display"><span class="pred-score">${predStr}</span>${badge}</div>`;
-  }
+    scoreSection = `<div class="pred-display">
+      <span class="pred-score">${p.pred_a}–${p.pred_b}</span>${badge}
+    </div>`;
 
-  const actualSection = f.has_result
-    ? `<div style="text-align:center;font-weight:800;font-size:1.1rem;color:var(--green)">${f.actual_a}–${f.actual_b}</div>`
-    : (timeLeft ? `<div class="kickoff" style="font-weight:700;color:var(--gold-dark)">⏱ ${timeLeft}</div>` : "");
+  } else if (!f.locked) {
+    // Open for prediction/amendment
+    const existingA = hasPred ? f.prediction.pred_a : "";
+    const existingB = hasPred ? f.prediction.pred_b : "";
+    const saveLabel = hasPred ? "💾 Update" : "💾 Save";
+    const amendNote = hasPred ? `<div class="amend-note">✏️ amend until kick-off</div>` : "";
+
+    scoreSection = `
+      <div>
+        <div class="score-inputs">
+          ${scoreSelect("a-" + f.fixture_id, existingA)}
+          <span class="score-sep">–</span>
+          ${scoreSelect("b-" + f.fixture_id, existingB)}
+        </div>
+        <button class="btn-submit" onclick="submitPred('${f.fixture_id}', ${hasPred})">${saveLabel}</button>
+        <button class="btn-lucky" onclick="luckyDip('${f.fixture_id}')">🎲 Predict for me</button>
+        ${amendNote}
+      </div>`;
+  }
 
   return `
     <div class="fixture">
@@ -142,7 +215,7 @@ function renderFixture(f) {
         <span>${f.team_a}</span>
       </div>
       <div style="text-align:center">
-        ${actualSection}
+        ${centerTop}
         ${scoreSection}
         <div class="kickoff">${kickoffStr}</div>
         ${f.locked ? `<span class="locked-badge">🔒 locked</span>` : ""}
@@ -154,16 +227,28 @@ function renderFixture(f) {
     </div>`;
 }
 
-async function submitPred(fixture_id) {
+function luckyDip(fixture_id) {
+  const a = Math.floor(Math.random() * 6); // 0-5
+  const b = Math.floor(Math.random() * 6);
+  const selA = document.getElementById("a-" + fixture_id);
+  const selB = document.getElementById("b-" + fixture_id);
+  selA.value = a;
+  selB.value = b;
+  // Brief visual flash to show it changed
+  selA.classList.add("changed");
+  selB.classList.add("changed");
+  setTimeout(() => { selA.classList.remove("changed"); selB.classList.remove("changed"); }, 800);
+}
+
+async function submitPred(fixture_id, isAmend) {
   const a = document.getElementById("a-" + fixture_id).value;
   const b = document.getElementById("b-" + fixture_id).value;
-  if (a === "" || b === "") return toast("Enter both scores", "error");
   try {
-    await api("/submit", {
+    const data = await api("/submit", {
       method: "POST",
       body: JSON.stringify({ fixture_id, pred_a: parseInt(a), pred_b: parseInt(b) }),
     });
-    toast("Prediction saved! ✅");
+    toast(data.amended ? "Prediction updated! ✏️" : "Prediction saved! ✅");
     load();
   } catch (e) { toast(e.message, "error"); }
 }
@@ -174,30 +259,26 @@ function renderPolls(polls) {
   if (!polls.length) { sec.innerHTML = ""; return; }
 
   let html = `<div class="card poll-card">
-    <div class="card-header" style="background:var(--gold-dark)">
+    <div class="card-header">
       <h2>🎲 Fun questions</h2>
       <span class="stage-label">No effect on points</span>
     </div>
     <div class="card-body">`;
-
-  for (const poll of polls) {
-    html += renderPoll(poll);
-  }
+  for (const poll of polls) html += renderPoll(poll);
   html += `</div></div>`;
   sec.innerHTML = html;
 }
 
 function renderPoll(poll) {
   if (!poll.voted) {
-    // Show options
-    let optHtml = poll.options.map(opt => `
-      <button class="poll-option" onclick="votePoll('${poll.poll_id}', ${JSON.stringify(opt)})">${opt}</button>
-    `).join("");
+    let optHtml = poll.options.map(opt =>
+      `<button class="poll-option" onclick="votePoll('${poll.poll_id}', ${JSON.stringify(opt)})">${opt}</button>`
+    ).join("");
 
     if (poll.has_other) {
       optHtml += `
         <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
-          <input type="text" id="other-${poll.poll_id}" placeholder="Other (type your answer)" style="flex:1;font-size:0.9rem">
+          <input type="text" id="other-${poll.poll_id}" placeholder="Other — type your answer" style="flex:1;font-size:0.9rem">
           <button class="btn btn-outline" style="padding:0.4rem 0.9rem;font-size:0.85rem" onclick="voteOther('${poll.poll_id}')">Submit</button>
         </div>`;
     }
@@ -207,7 +288,6 @@ function renderPoll(poll) {
       ${optHtml}
     </div>`;
   } else {
-    // Show results
     const total = poll.total_responses;
     let barsHtml = poll.options.map(opt => {
       const count = poll.aggregate[opt] || 0;
@@ -215,7 +295,7 @@ function renderPoll(poll) {
       const isMe = poll.my_answer === opt;
       return `<div class="poll-bar-row">
         <div>
-          <span style="${isMe ? "font-weight:700;color:var(--green)" : ""}">${opt}${isMe ? " ✓" : ""}</span>
+          <span style="${isMe ? "font-weight:800;color:var(--red)" : ""}">${opt}${isMe ? " ✓" : ""}</span>
           <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
         </div>
         <span>${pct}%</span>
@@ -225,10 +305,11 @@ function renderPoll(poll) {
     const otherCount = poll.aggregate["__other__"] || 0;
     if (otherCount > 0) {
       const pct = Math.round((otherCount / total) * 100);
-      const otherLabels = poll.other_answers.length ? ` (${poll.other_answers.slice(0, 3).join(", ")})` : "";
+      const otherLabels = poll.other_answers.length ? ` (${poll.other_answers.slice(0,3).join(", ")})` : "";
+      const isMe = !poll.options.includes(poll.my_answer);
       barsHtml += `<div class="poll-bar-row">
         <div>
-          <span>Other${otherLabels}</span>
+          <span style="${isMe ? "font-weight:800;color:var(--red)" : ""}">Other${otherLabels}${isMe ? " ✓" : ""}</span>
           <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
         </div>
         <span>${pct}%</span>
@@ -246,7 +327,7 @@ function renderPoll(poll) {
 async function votePoll(poll_id, answer) {
   try {
     await api("/polls", { method: "POST", body: JSON.stringify({ poll_id, answer }) });
-    toast("Vote recorded!");
+    toast("Vote recorded! 🗳️");
     load();
   } catch (e) { toast(e.message, "error"); }
 }

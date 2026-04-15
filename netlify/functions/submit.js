@@ -1,4 +1,4 @@
-const { getRange, appendRow, toObjects, respond } = require("./_sheets");
+const { getRange, appendRow, toObjects, batchUpdate, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 
 exports.handler = async (event) => {
@@ -20,7 +20,7 @@ exports.handler = async (event) => {
     return respond(400, { error: "Scores must be non-negative integers" });
   }
 
-  // Check fixture exists and is live
+  // Check fixture exists, is live, and hasn't kicked off
   const fixtureRows = await getRange("fixtures!A:L");
   const fixtures = toObjects(fixtureRows);
   const fixture = fixtures.find((f) => f.fixture_id === fixture_id);
@@ -31,25 +31,32 @@ exports.handler = async (event) => {
   const kickoff = new Date(fixture.kickoff_utc);
   if (new Date() >= kickoff) return respond(400, { error: "Predictions locked — match has started" });
 
-  // Check for duplicate
+  // Check for existing prediction
   const predRows = await getRange("predictions!A:G");
   const predictions = toObjects(predRows);
-  const existing = predictions.find(
+  const existingIndex = predictions.findIndex(
     (p) => p.player_id === user.player_id && p.fixture_id === fixture_id
   );
-  if (existing) return respond(409, { error: "You've already predicted this match" });
 
   const submitted_at = new Date().toISOString();
-  // columns: player_id | fixture_id | pred_a | pred_b | points_awarded | submitted_at | locked
-  await appendRow("predictions", [
-    user.player_id,
-    fixture_id,
-    pa,
-    pb,
-    "",         // points_awarded — filled by score function
-    submitted_at,
-    "FALSE",
-  ]);
 
-  return respond(200, { ok: true, pred_a: pa, pred_b: pb });
+  if (existingIndex === -1) {
+    // New prediction — append
+    // columns: player_id | fixture_id | pred_a | pred_b | points_awarded | submitted_at | locked
+    await appendRow("predictions", [
+      user.player_id,
+      fixture_id,
+      pa,
+      pb,
+      "",
+      submitted_at,
+      "FALSE",
+    ]);
+    return respond(200, { ok: true, pred_a: pa, pred_b: pb, amended: false });
+  } else {
+    // Amend existing — update in place (row index + 2 for header offset)
+    const sheetRow = existingIndex + 2;
+    await batchUpdate(`predictions!C${sheetRow}:F${sheetRow}`, [[pa, pb, "", submitted_at]]);
+    return respond(200, { ok: true, pred_a: pa, pred_b: pb, amended: true });
+  }
 };
