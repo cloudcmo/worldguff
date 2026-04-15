@@ -187,3 +187,4 @@ Go to `/admin` → find the player → enter new PIN → click Reset. Tell them 
 | No prediction submitted | **0** |
 
 Tiebreak on the leaderboard: most exact scores, then alphabetical.
+ 
