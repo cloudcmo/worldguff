@@ -37,6 +37,20 @@
     }
     .btn-lucky:hover { border-color: var(--star); color: var(--star-dark); background: #fffbea; }
 
+    .btn-edit {
+      display: block; width: 100%;
+      margin-top: 0.6rem; padding: 0.55rem;
+      background: white;
+      color: var(--blue);
+      border: 2px solid var(--blue);
+      border-radius: 7px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800; font-size: 1rem;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .btn-edit:hover { background: var(--blue); color: white; }
+
     .amend-note {
       font-size: 0.7rem; color: var(--gray-600);
       text-align: center; margin-top: 0.3rem;
@@ -192,8 +206,12 @@ function renderFixture(f) {
     // Open for prediction/amendment
     const existingA = hasPred ? f.prediction.pred_a : "";
     const existingB = hasPred ? f.prediction.pred_b : "";
-    const saveLabel = hasPred ? "💾 Update" : "💾 Save";
+    
     const amendNote = hasPred ? `<div class="amend-note">✏️ amend until kick-off</div>` : "";
+
+    const saveBtn = hasPred
+      ? `<button class="btn-edit" onclick="submitPred('${f.fixture_id}', true)">✏️ Edit</button>`
+      : `<button class="btn-submit" onclick="submitPred('${f.fixture_id}', false)">💾 Save</button>`;
 
     scoreSection = `
       <div>
@@ -202,8 +220,8 @@ function renderFixture(f) {
           <span class="score-sep">–</span>
           ${scoreSelect("b-" + f.fixture_id, existingB)}
         </div>
-        <button class="btn-submit" onclick="submitPred('${f.fixture_id}', ${hasPred})">${saveLabel}</button>
-        <button class="btn-lucky" onclick="luckyDip('${f.fixture_id}')">🎲 Predict for me</button>
+        <button class="btn-lucky" onclick="luckyDip('${f.fixture_id}')">🤖 Auto-guess</button>
+        ${saveBtn}
         ${amendNote}
       </div>`;
   }
