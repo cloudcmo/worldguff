@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World Guff — My Picks</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="site-logo">World <span>Guff</span></a>
+    <nav id="nav-links" class="nav-links"></nav>
+    <div id="nav-user"></div>
+  </div>
+</header>
+
+<main class="container">
+  <div id="points-bar" style="display:none" class="points-bar">
+    <div>
+      <div class="pts-label">Your total</div>
+      <div class="pts-big" id="total-pts">0</div>
+    </div>
+    <div style="text-align:right">
+      <div class="pts-label" id="pts-rank"></div>
+      <div style="font-size:0.85rem;opacity:0.8" id="pts-predicted"></div>
+    </div>
+  </div>
+
+  <div id="main-content"><div class="spinner"></div></div>
+  <div id="polls-section"></div>
+</main>
+
+<script src="/js/app.js"></script>
+<script>
+const user = requireAuth();
+buildNav();
+
+async function load() {
+  try {
+    const [predsData, pollsData] = await Promise.all([
+      api("/my-predictions"),
+      api("/polls"),
+    ]);
+    renderPoints(predsData);
+    renderFixtures(predsData.fixtures);
+    renderPolls(pollsData.polls);
+  } catch (e) {
+    document.getElementById("main-content").innerHTML =
+      `<div class="empty-state"><div class="icon">⚠️</div><p>${e.message}</p></div>`;
+  }
+}
+
+function renderPoints(data) {
+  if (data.total_points > 0 || data.fixtures.some(f => f.has_result)) {
+    document.getElementById("points-bar").style.display = "flex";
+    document.getElementById("total-pts").textContent = data.total_points;
+    const predicted = data.fixtures.filter(f => f.prediction).length;
+    const total = data.fixtures.length;
+    document.getElementById("pts-predicted").textContent = `${predicted}/${total} predicted`;
+  }
+}
+
+function renderFixtures(fixtures) {
+  const content = document.getElementById("main-content");
+  if (!fixtures.length) {
+    content.innerHTML = `<div class="empty-state"><div class="icon">⏳</div><p>No fixtures live yet — check back soon.</p></div>`;
+    return;
+  }
+
+  // Group by stage
+  const byStage = {};
+  for (const f of fixtures) {
+    if (!byStage[f.stage]) byStage[f.stage] = [];
+    byStage[f.stage].push(f);
+  }
+
+  let html = "";
+  for (const [stage, matches] of Object.entries(byStage)) {
+    html += `<div class="card">
+      <div class="card-header">
+        <h2>${stage}</h2>
+        <span class="stage-label">${matches.length} matches</span>
+      </div>
+      <div class="card-body" style="padding:0 1.1rem">`;
+
+    for (const f of matches) {
+      html += renderFixture(f);
+    }
+    html += `</div></div>`;
+  }
+  content.innerHTML = html;
+}
+
+function renderFixture(f) {
+  const kickoffStr = formatKickoff(f.kickoff_utc);
+  const timeLeft = timeUntil(f.kickoff_utc);
+  const hasPred = !!f.prediction;
+
+  let scoreSection = "";
+
+  if (f.locked && !hasPred) {
+    scoreSection = `<div class="pred-display"><span class="pts-badge pts-zero">No prediction</span></div>`;
+  } else if (!f.locked && !hasPred) {
+    // Input form
+    scoreSection = `
+      <div>
+        <div class="score-inputs">
+          <input class="score-input" type="number" min="0" max="99" id="a-${f.fixture_id}" placeholder="0">
+          <span class="score-sep">–</span>
+          <input class="score-input" type="number" min="0" max="99" id="b-${f.fixture_id}" placeholder="0">
+        </div>
+        <button class="btn-submit" onclick="submitPred('${f.fixture_id}')">Save</button>
+      </div>`;
+  } else if (hasPred) {
+    const p = f.prediction;
+    const predStr = `${p.pred_a}–${p.pred_b}`;
+
+    let badge = `<span class="pts-badge pts-pending">awaiting result</span>`;
+    if (p.points_awarded !== null) {
+      if (p.points_awarded === f.points_exact) {
+        badge = `<span class="pts-badge pts-exact">+${p.points_awarded} exact! 🎯</span>`;
+      } else if (p.points_awarded === f.points_result) {
+        badge = `<span class="pts-badge pts-result">+${p.points_awarded} correct result</span>`;
+      } else {
+        badge = `<span class="pts-badge pts-zero">0 pts</span>`;
+      }
+    }
+    scoreSection = `<div class="pred-display"><span class="pred-score">${predStr}</span>${badge}</div>`;
+  }
+
+  const actualSection = f.has_result
+    ? `<div style="text-align:center;font-weight:800;font-size:1.1rem;color:var(--green)">${f.actual_a}–${f.actual_b}</div>`
+    : (timeLeft ? `<div class="kickoff" style="font-weight:700;color:var(--gold-dark)">⏱ ${timeLeft}</div>` : "");
+
+  return `
+    <div class="fixture">
+      <div class="team">
+        <span class="team-flag">${f.flag_a || "🏴"}</span>
+        <span>${f.team_a}</span>
+      </div>
+      <div style="text-align:center">
+        ${actualSection}
+        ${scoreSection}
+        <div class="kickoff">${kickoffStr}</div>
+        ${f.locked ? `<span class="locked-badge">🔒 locked</span>` : ""}
+      </div>
+      <div class="team right">
+        <span class="team-flag">${f.flag_b || "🏴"}</span>
+        <span>${f.team_b}</span>
+      </div>
+    </div>`;
+}
+
+async function submitPred(fixture_id) {
+  const a = document.getElementById("a-" + fixture_id).value;
+  const b = document.getElementById("b-" + fixture_id).value;
+  if (a === "" || b === "") return toast("Enter both scores", "error");
+  try {
+    await api("/submit", {
+      method: "POST",
+      body: JSON.stringify({ fixture_id, pred_a: parseInt(a), pred_b: parseInt(b) }),
+    });
+    toast("Prediction saved! ✅");
+    load();
+  } catch (e) { toast(e.message, "error"); }
+}
+
+// ── Polls ─────────────────────────────────────────────────────────────
+function renderPolls(polls) {
+  const sec = document.getElementById("polls-section");
+  if (!polls.length) { sec.innerHTML = ""; return; }
+
+  let html = `<div class="card poll-card">
+    <div class="card-header" style="background:var(--gold-dark)">
+      <h2>🎲 Fun questions</h2>
+      <span class="stage-label">No effect on points</span>
+    </div>
+    <div class="card-body">`;
+
+  for (const poll of polls) {
+    html += renderPoll(poll);
+  }
+  html += `</div></div>`;
+  sec.innerHTML = html;
+}
+
+function renderPoll(poll) {
+  if (!poll.voted) {
+    // Show options
+    let optHtml = poll.options.map(opt => `
+      <button class="poll-option" onclick="votePoll('${poll.poll_id}', ${JSON.stringify(opt)})">${opt}</button>
+    `).join("");
+
+    if (poll.has_other) {
+      optHtml += `
+        <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
+          <input type="text" id="other-${poll.poll_id}" placeholder="Other (type your answer)" style="flex:1;font-size:0.9rem">
+          <button class="btn btn-outline" style="padding:0.4rem 0.9rem;font-size:0.85rem" onclick="voteOther('${poll.poll_id}')">Submit</button>
+        </div>`;
+    }
+
+    return `<div style="margin-bottom:1.5rem">
+      <div class="poll-question">${poll.question}</div>
+      ${optHtml}
+    </div>`;
+  } else {
+    // Show results
+    const total = poll.total_responses;
+    let barsHtml = poll.options.map(opt => {
+      const count = poll.aggregate[opt] || 0;
+      const pct = total ? Math.round((count / total) * 100) : 0;
+      const isMe = poll.my_answer === opt;
+      return `<div class="poll-bar-row">
+        <div>
+          <span style="${isMe ? "font-weight:700;color:var(--green)" : ""}">${opt}${isMe ? " ✓" : ""}</span>
+          <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+        <span>${pct}%</span>
+      </div>`;
+    }).join("");
+
+    const otherCount = poll.aggregate["__other__"] || 0;
+    if (otherCount > 0) {
+      const pct = Math.round((otherCount / total) * 100);
+      const otherLabels = poll.other_answers.length ? ` (${poll.other_answers.slice(0, 3).join(", ")})` : "";
+      barsHtml += `<div class="poll-bar-row">
+        <div>
+          <span>Other${otherLabels}</span>
+          <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+        <span>${pct}%</span>
+      </div>`;
+    }
+
+    return `<div style="margin-bottom:1.5rem">
+      <div class="poll-question">${poll.question}</div>
+      <div class="poll-bar-wrap">${barsHtml}</div>
+      <div class="poll-total">${total} response${total !== 1 ? "s" : ""}</div>
+    </div>`;
+  }
+}
+
+async function votePoll(poll_id, answer) {
+  try {
+    await api("/polls", { method: "POST", body: JSON.stringify({ poll_id, answer }) });
+    toast("Vote recorded!");
+    load();
+  } catch (e) { toast(e.message, "error"); }
+}
+
+async function voteOther(poll_id) {
+  const answer = document.getElementById("other-" + poll_id).value.trim();
+  if (!answer) return toast("Type your answer first", "error");
+  await votePoll(poll_id, answer);
+}
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "world-guff",
+  "version": "1.0.0",
+  "description": "World Cup prediction league",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "googleapis": "^144.0.0",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

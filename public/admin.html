@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World Guff — Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="site-logo">World <span>Guff</span></a>
+    <nav id="nav-links" class="nav-links"></nav>
+    <div id="nav-user"></div>
+  </div>
+</header>
+
+<main class="container">
+  <h1 style="font-size:1.4rem;font-weight:800;margin-bottom:1.25rem">⚙️ Admin</h1>
+
+  <!-- Recalculate -->
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-header"><h2>Recalculate scores</h2></div>
+    <div class="card-body">
+      <p style="font-size:0.9rem;color:var(--gray-600);margin-bottom:1rem">
+        Run this after you've added actual scores to the fixtures sheet. It will recalculate all points for all players.
+      </p>
+      <button class="btn btn-primary" onclick="recalc()" id="recalc-btn">Run recalculation</button>
+      <div id="recalc-result" style="margin-top:0.75rem;font-size:0.9rem"></div>
+    </div>
+  </div>
+
+  <!-- Reset PIN -->
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-header"><h2>Reset player PIN</h2></div>
+    <div class="card-body">
+      <div id="players-list"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- All predictions summary -->
+  <div class="card">
+    <div class="card-header"><h2>All predictions</h2></div>
+    <div class="card-body">
+      <div id="all-preds"><div class="spinner"></div></div>
+    </div>
+  </div>
+</main>
+
+<script src="/js/app.js"></script>
+<script>
+const user = requireAuth();
+if (!user || !user.is_admin) window.location.href = "/predictions.html";
+buildNav();
+
+async function recalc() {
+  const btn = document.getElementById("recalc-btn");
+  const result = document.getElementById("recalc-result");
+  btn.disabled = true;
+  btn.textContent = "Running…";
+  try {
+    const data = await api("/score", { method: "POST" });
+    result.innerHTML = `<span style="color:var(--green);font-weight:600">✅ Done — ${data.recalculated} predictions updated.</span>`;
+  } catch (e) {
+    result.innerHTML = `<span style="color:var(--red)">❌ ${e.message}</span>`;
+  }
+  btn.disabled = false;
+  btn.textContent = "Run recalculation";
+}
+
+async function loadAdmin() {
+  try {
+    const [lbData] = await Promise.all([api("/leaderboard")]);
+    renderPlayers(lbData.leaderboard);
+    renderAllPreds(lbData.leaderboard);
+  } catch (e) {
+    document.getElementById("players-list").innerHTML = `<p style="color:var(--red)">${e.message}</p>`;
+  }
+}
+
+function renderPlayers(players) {
+  const el = document.getElementById("players-list");
+  if (!players.length) { el.innerHTML = "<p>No players yet.</p>"; return; }
+
+  el.innerHTML = players.map(p => `
+    <div style="display:flex;align-items:center;gap:0.75rem;padding:0.5rem 0;border-bottom:1px solid var(--gray-200)">
+      <span style="flex:1;font-weight:600">${p.name}</span>
+      <span style="font-size:0.85rem;color:var(--gray-600)">${p.points} pts</span>
+      <input type="text" id="pin-${p.player_id}" placeholder="New PIN" maxlength="6" inputmode="numeric"
+        style="width:90px;padding:0.4rem 0.6rem;font-size:0.85rem">
+      <button class="btn btn-outline" style="padding:0.35rem 0.75rem;font-size:0.8rem"
+        onclick="resetPin('${p.player_id}','${p.name}')">Reset</button>
+    </div>`).join("");
+}
+
+async function resetPin(player_id, name) {
+  const pin = document.getElementById("pin-" + player_id).value.trim();
+  if (!/^\d{4,6}$/.test(pin)) return toast("PIN must be 4–6 digits", "error");
+  try {
+    await api("/reset-pin", { method: "POST", body: JSON.stringify({ player_id, new_pin: pin }) });
+    toast(`PIN reset for ${name} ✅`);
+    document.getElementById("pin-" + player_id).value = "";
+  } catch (e) { toast(e.message, "error"); }
+}
+
+function renderAllPreds(players) {
+  const el = document.getElementById("all-preds");
+  const rows = players.map(p => `
+    <div class="lb-row">
+      <span class="lb-rank">${p.rank}</span>
+      <span class="lb-name">${p.name}</span>
+      <span class="lb-pts">${p.points} pts</span>
+      <span class="lb-meta">${p.exact} 🎯 &nbsp; ${p.predictions} preds</span>
+    </div>`).join("");
+  el.innerHTML = `<div style="margin:-1.1rem">${rows}</div>`;
+}
+
+loadAdmin();
+</script>
+</body>
+</html>

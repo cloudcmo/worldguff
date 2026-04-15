@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World Guff — Leaderboard</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="site-logo">World <span>Guff</span></a>
+    <nav id="nav-links" class="nav-links"></nav>
+    <div id="nav-user"></div>
+  </div>
+</header>
+
+<main class="container">
+  <div id="main-content"><div class="spinner"></div></div>
+</main>
+
+<script src="/js/app.js"></script>
+<script>
+buildNav();
+const me = getUser();
+
+async function load() {
+  const content = document.getElementById("main-content");
+  try {
+    const data = await api("/leaderboard");
+    const { leaderboard, total_fixtures } = data;
+
+    if (!leaderboard.length) {
+      content.innerHTML = `<div class="empty-state"><div class="icon">🏆</div><p>No players yet — be the first to join!</p></div>`;
+      return;
+    }
+
+    const medals = ["🥇", "🥈", "🥉"];
+    const rankClass = (r) => r === 1 ? "gold" : r === 2 ? "silver" : r === 3 ? "bronze" : "";
+
+    let rows = leaderboard.map(p => {
+      const isMe = me && p.player_id === me.player_id;
+      const medal = p.rank <= 3 ? medals[p.rank - 1] : "";
+      const rankLabel = medal || `${p.rank}`;
+      return `<div class="lb-row">
+        <span class="lb-rank ${rankClass(p.rank)}">${rankLabel}</span>
+        <span class="lb-name ${isMe ? "me" : ""}">${p.name}${isMe ? " (you)" : ""}</span>
+        <span class="lb-pts">${p.points} pts</span>
+        <span class="lb-meta">${p.exact} 🎯<br>${p.predictions}/${total_fixtures}</span>
+      </div>`;
+    }).join("");
+
+    content.innerHTML = `
+      <div class="card">
+        <div class="card-header">
+          <h2>🏆 Leaderboard</h2>
+          <span class="stage-label">${total_fixtures} fixtures live</span>
+        </div>
+        <div style="padding:0">${rows}</div>
+      </div>
+      <p style="text-align:center;font-size:0.78rem;color:var(--gray-600);margin-top:0.5rem">
+        🎯 = exact scores &nbsp;·&nbsp; x/y = predictions made<br>
+        Tiebreak: most exact scores, then alphabetical
+      </p>`;
+  } catch (e) {
+    content.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${e.message}</p></div>`;
+  }
+}
+
+load();
+setInterval(load, 60000); // refresh every minute
+</script>
+</body>
+</html>
