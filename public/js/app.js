@@ -54,7 +54,7 @@ function formatKickoff(utcStr) {
   return d.toLocaleString("en-GB", {
     weekday: "short", day: "numeric", month: "short",
     hour: "2-digit", minute: "2-digit", timeZone: "Europe/London"
-  }) + " (UK)";
+  }) + " UK";
 }
 
 function timeUntil(utcStr) {
@@ -62,10 +62,7 @@ function timeUntil(utcStr) {
   if (diff <= 0) return null;
   const h = Math.floor(diff / 3600000);
   const m = Math.floor((diff % 3600000) / 60000);
-  if (h > 48) {
-    const d = Math.floor(h / 24);
-    return `${d}d`;
-  }
+  if (h > 48) return `${Math.floor(h / 24)}d`;
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m`;
 }
@@ -79,15 +76,18 @@ function buildNav() {
 
   if (user) {
     nav.innerHTML = `
-      <a href="/predictions.html" ${location.pathname.includes("predictions") ? 'class="active"' : ""}>My picks</a>
-      <a href="/leaderboard.html" ${location.pathname.includes("leaderboard") ? 'class="active"' : ""}>Table</a>
-      ${user.is_admin ? `<a href="/admin.html" ${location.pathname.includes("admin") ? 'class="active"' : ""}>Admin</a>` : ""}
+      <a href="/predictions.html" ${location.pathname.includes("predictions") ? 'class="active"' : ""}>⚽ My Picks</a>
+      <a href="/leaderboard.html" ${location.pathname.includes("leaderboard") ? 'class="active"' : ""}>🏆 Table</a>
+      ${user.is_admin ? `<a href="/admin.html" ${location.pathname.includes("admin") ? 'class="active"' : ""}>⚙️ Admin</a>` : ""}
     `;
     if (navUser) {
-      navUser.innerHTML = `<span class="nav-user">${user.name}</span>
-        <a href="#" onclick="logout();return false;" style="color:rgba(255,255,255,0.6);font-size:0.8rem;margin-left:0.5rem;">out</a>`;
+      navUser.innerHTML = `
+        <span class="nav-user">${user.name}</span>
+        <a href="#" onclick="logout();return false;" style="color:rgba(255,255,255,0.5);font-size:0.75rem;margin-left:0.5rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:0.04em">Out</a>`;
     }
   } else {
-    nav.innerHTML = `<a href="/leaderboard.html">Table</a><a href="/login.html">Login</a>`;
+    nav.innerHTML = `
+      <a href="/leaderboard.html">🏆 Table</a>
+      <a href="/login.html">Login</a>`;
   }
 }
