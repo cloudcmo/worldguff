@@ -515,28 +515,20 @@ body {
   box-shadow: 2px 2px 0 var(--ink);
 }
 
-.btn-lucky-icon {
-  width: 36px;
-  height: 46px;
-  background: var(--parchment-mid);
-  color: var(--ink);
-  border: 2px solid var(--ink);
-  font-size: 1.1rem;
+.btn-wand {
+  background: transparent;
+  border: none;
+  padding: 0 0.3rem;
+  margin-left: 0.35rem;
+  font-size: 1.5rem;
+  line-height: 1;
   cursor: pointer;
-  transition: all 0.1s;
-  box-shadow: 2px 2px 0 var(--ink);
-  padding: 0;
-  margin-left: 0.25rem;
+  transition: transform 0.15s;
+  box-shadow: none;
+  height: 46px;
 }
-.btn-lucky-icon:hover {
-  background: var(--ochre);
-  transform: translate(-1px,-1px);
-  box-shadow: 3px 3px 0 var(--ink);
-}
-.btn-lucky-icon:active {
-  transform: translate(1px,1px);
-  box-shadow: 1px 1px 0 var(--ink);
-}
+.btn-wand:hover { transform: rotate(-15deg) scale(1.15); }
+.btn-wand:active { transform: rotate(-25deg) scale(0.95); }
 
 .amend-note {
   font-family: var(--font-mono);
@@ -1030,7 +1022,7 @@ input:focus {
   .team { font-size: 0.88rem; }
   .team-flag { font-size: 1.2rem; }
   .score-select { width: 38px; height: 42px; font-size: 1.1rem; }
-  .btn-lucky-icon { width: 32px; height: 42px; font-size: 0.95rem; margin-left: 0.15rem; }
+  .btn-wand { font-size: 1.25rem; margin-left: 0.2rem; padding: 0 0.2rem; height: 42px; }
   .score-inputs { gap: 0.25rem; }
   .lb-pts { font-size: 1.3rem; }
   .points-bar .pts-big { font-size: 2.2rem; }
