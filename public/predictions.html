@@ -48,6 +48,9 @@
     <button id="btn-autoguess-all" class="btn-autoguess-all" onclick="autoguessAll()" style="display:none">
       🤖 Auto-guess all remaining matches
     </button>
+    <div id="btn-autoguess-hint" class="btn-autoguess-hint" style="display:none">
+      ✏️ You can still edit any match up until its kick-off
+    </div>
   </div>
 
   <div id="main-content"><div class="spinner"></div></div>
@@ -164,11 +167,13 @@ function renderProgress(fixtures) {
     document.getElementById("progress-count").innerHTML = `All predicted! <span style="color:var(--success)">✓</span>`;
     document.getElementById("progress-label").textContent = `Well done — ${done} match${done !== 1 ? "es" : ""} locked in`;
     document.getElementById("btn-autoguess-all").style.display = "none";
+    document.getElementById("btn-autoguess-hint").style.display = "none";
   } else {
     document.getElementById("progress-count").innerHTML = `<span class="remaining">${remaining}</span> left to predict`;
     document.getElementById("progress-label").textContent =
       `${done}/${total} done · ${pct}% complete`;
     document.getElementById("btn-autoguess-all").style.display = "block";
+    document.getElementById("btn-autoguess-hint").style.display = "block";
     document.getElementById("btn-autoguess-all").textContent =
       `🤖 Auto-guess my ${remaining} remaining match${remaining !== 1 ? "es" : ""}`;
   }
@@ -231,7 +236,6 @@ function renderFixture(f) {
   } else if (!f.locked) {
     const existingA = hasPred ? f.prediction.pred_a : "";
     const existingB = hasPred ? f.prediction.pred_b : "";
-    const amendNote = hasPred ? `<div class="amend-note">✏️ amend until kick-off</div>` : "";
 
     const saveBtn = hasPred
       ? `<button class="btn-edit" onclick="submitPred('${f.fixture_id}', true)">✏️ Edit</button>`
@@ -243,10 +247,9 @@ function renderFixture(f) {
           ${scoreSelect("a-" + f.fixture_id, existingA)}
           <span class="score-sep">–</span>
           ${scoreSelect("b-" + f.fixture_id, existingB)}
+          <button class="btn-lucky-icon" onclick="luckyDip('${f.fixture_id}')" title="Auto-guess this one">🤖</button>
         </div>
-        <button class="btn-lucky" onclick="luckyDip('${f.fixture_id}')">🤖 Auto-guess</button>
         ${saveBtn}
-        ${amendNote}
       </div>`;
   }
 

@@ -515,6 +515,29 @@ body {
   box-shadow: 2px 2px 0 var(--ink);
 }
 
+.btn-lucky-icon {
+  width: 36px;
+  height: 46px;
+  background: var(--parchment-mid);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.1s;
+  box-shadow: 2px 2px 0 var(--ink);
+  padding: 0;
+  margin-left: 0.25rem;
+}
+.btn-lucky-icon:hover {
+  background: var(--ochre);
+  transform: translate(-1px,-1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.btn-lucky-icon:active {
+  transform: translate(1px,1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
 .amend-note {
   font-family: var(--font-mono);
   font-size: 0.68rem;
@@ -722,25 +745,34 @@ input:focus {
   display: block;
   width: 100%;
   margin-top: 0.9rem;
-  padding: 0.7rem;
+  padding: 0.8rem;
   font-family: var(--font-mono);
-  font-size: 0.88rem;
-  letter-spacing: 0.1em;
+  font-size: 0.92rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  background: var(--ochre);
-  color: var(--ink);
+  background: var(--deep-red);
+  color: var(--parchment);
   border: 2px solid var(--ink);
   cursor: pointer;
   transition: all 0.1s;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
 }
 .btn-autoguess-all:hover {
+  background: var(--deep-red-dk);
   transform: translate(-1px,-1px);
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
 }
 .btn-autoguess-all:active {
   transform: translate(1px,1px);
   box-shadow: 1px 1px 0 var(--ink);
+}
+.btn-autoguess-hint {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 0.8rem;
+  color: var(--ink-mute);
+  text-align: center;
+  margin-top: 0.45rem;
 }
 
 /* Invite bar */
@@ -992,9 +1024,11 @@ input:focus {
 }
 
 @media (max-width: 480px) {
-  .team { font-size: 0.9rem; }
-  .team-flag { font-size: 1.3rem; }
-  .score-select { width: 42px; height: 42px; font-size: 1.2rem; }
+  .team { font-size: 0.88rem; }
+  .team-flag { font-size: 1.2rem; }
+  .score-select { width: 38px; height: 42px; font-size: 1.1rem; }
+  .btn-lucky-icon { width: 32px; height: 42px; font-size: 0.95rem; margin-left: 0.15rem; }
+  .score-inputs { gap: 0.25rem; }
   .lb-pts { font-size: 1.3rem; }
   .points-bar .pts-big { font-size: 2.2rem; }
   .match-final { padding: 0.7rem 0.6rem; gap: 0.4rem; }
