@@ -40,10 +40,10 @@ exports.handler = async (event) => {
   }
 
   const board = players
-    .filter((p) => p.is_admin !== "TRUE") // exclude admin from leaderboard
     .map((p) => ({
       player_id: p.player_id,
       name: p.name,
+      is_admin: p.is_admin === "TRUE",
       points: tally[p.player_id]?.points ?? 0,
       predictions: tally[p.player_id]?.predictions ?? 0,
       exact: tally[p.player_id]?.exact ?? 0,

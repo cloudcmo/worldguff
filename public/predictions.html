@@ -207,12 +207,16 @@ function renderFixture(f) {
   const timeLeft = timeUntil(f.kickoff_utc);
   const hasPred = !!f.prediction;
 
+  // ── Completed match (has result) — full-width scoreboard treatment ─────
+  if (f.has_result) {
+    return renderCompletedFixture(f);
+  }
+
+  // ── Everything else (upcoming / locked without result) ─────────────────
   let centerTop = "";
   let scoreSection = "";
 
-  if (f.has_result) {
-    centerTop = `<div class="actual-score">${f.actual_a}–${f.actual_b}</div>`;
-  } else if (timeLeft) {
+  if (timeLeft) {
     centerTop = `<div class="time-left">⏱ ${timeLeft}</div>`;
   }
 
@@ -220,16 +224,7 @@ function renderFixture(f) {
     scoreSection = `<div class="pred-display"><span class="pts-badge pts-zero">No prediction</span></div>`;
   } else if (f.locked && hasPred) {
     const p = f.prediction;
-    let badge = `<span class="pts-badge pts-pending">awaiting result</span>`;
-    if (p.points_awarded !== null) {
-      if (p.points_awarded === f.points_exact) {
-        badge = `<span class="pts-badge pts-exact">+${p.points_awarded} exact! 🎯</span>`;
-      } else if (p.points_awarded === f.points_result) {
-        badge = `<span class="pts-badge pts-result">+${p.points_awarded} right result ✓</span>`;
-      } else {
-        badge = `<span class="pts-badge pts-zero">0 pts</span>`;
-      }
-    }
+    const badge = `<span class="pts-badge pts-pending">awaiting result</span>`;
     scoreSection = `<div class="pred-display">
       <span class="pred-score">${p.pred_a}–${p.pred_b}</span>${badge}
     </div>`;
@@ -272,6 +267,89 @@ function renderFixture(f) {
         <span>${f.team_b}</span>
       </div>
     </div>`;
+}
+
+// Result(W/D/L) helper
+function resultOf(a, b) {
+  if (a > b) return "H"; if (b > a) return "A"; return "D";
+}
+
+function renderCompletedFixture(f) {
+  const hasPred = !!f.prediction;
+  const actualResult = resultOf(f.actual_a, f.actual_b);
+  const winnerFlag = actualResult === "H" ? f.flag_a : actualResult === "A" ? f.flag_b : "";
+  const winnerLabel = actualResult === "H" ? f.team_a : actualResult === "A" ? f.team_b : "Draw";
+
+  // The verdict block — what happened with this player's prediction
+  let verdictBlock = "";
+  if (!hasPred) {
+    verdictBlock = `<div class="verdict verdict-none">
+      <div class="verdict-icon">🤷</div>
+      <div class="verdict-text">You didn't predict · <strong>0 pts</strong></div>
+    </div>`;
+  } else {
+    const p = f.prediction;
+    const predResult = resultOf(p.pred_a, p.pred_b);
+    const isExact = p.pred_a === f.actual_a && p.pred_b === f.actual_b;
+    const isRightResult = !isExact && predResult === actualResult;
+    const points = p.points_awarded !== null ? p.points_awarded :
+      (isExact ? f.points_exact : isRightResult ? f.points_result : 0);
+
+    if (isExact) {
+      verdictBlock = `<div class="verdict verdict-exact">
+        <div class="verdict-banner">🎯 BULLSEYE!</div>
+        <div class="verdict-row">
+          <div class="verdict-pred-label">Your call</div>
+          <div class="verdict-pred-score exact">${p.pred_a}–${p.pred_b}</div>
+          <div class="verdict-pts">+${points}</div>
+        </div>
+        <div class="verdict-confetti">★ EXACT SCORE ★</div>
+      </div>`;
+    } else if (isRightResult) {
+      verdictBlock = `<div class="verdict verdict-right">
+        <div class="verdict-row">
+          <div class="verdict-pred-label">Your call</div>
+          <div class="verdict-pred-score right">${p.pred_a}–${p.pred_b}</div>
+          <div class="verdict-pts">+${points}</div>
+        </div>
+        <div class="verdict-note">✓ Right result</div>
+      </div>`;
+    } else {
+      verdictBlock = `<div class="verdict verdict-wrong">
+        <div class="verdict-row">
+          <div class="verdict-pred-label">Your call</div>
+          <div class="verdict-pred-score wrong">${p.pred_a}–${p.pred_b}</div>
+          <div class="verdict-pts-zero">0</div>
+        </div>
+        <div class="verdict-note">✗ Not this time</div>
+      </div>`;
+    }
+  }
+
+  return `
+    <div class="fixture-completed">
+      <div class="match-final-label">★ FINAL SCORE ★</div>
+      <div class="match-final">
+        <div class="mf-team">
+          <div class="mf-flag">${f.flag_a || "🏴"}</div>
+          <div class="mf-name">${f.team_a}</div>
+        </div>
+        <div class="mf-scoreboard">
+          <div class="mf-score">${f.actual_a}</div>
+          <div class="mf-dash">–</div>
+          <div class="mf-score">${f.actual_b}</div>
+        </div>
+        <div class="mf-team">
+          <div class="mf-flag">${f.flag_b || "🏴"}</div>
+          <div class="mf-name">${f.team_b}</div>
+        </div>
+      </div>
+      ${actualResult !== "D"
+        ? `<div class="mf-winner">${winnerFlag} <strong>${winnerLabel}</strong> wins</div>`
+        : `<div class="mf-winner">Honours even</div>`}
+      ${verdictBlock}
+    </div>
+  `;
 }
 
 function luckyDip(fixture_id) {
