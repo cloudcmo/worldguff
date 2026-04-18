@@ -775,12 +775,15 @@ input:focus {
   margin-top: 0.45rem;
 }
 
-/* Invite bar */
+/* Invite bar — sticky under header */
 .invite-bar {
+  position: sticky;
+  top: 56px;
+  z-index: 90;
   background: var(--parchment-mid);
   border: 2px solid var(--ink);
-  box-shadow: var(--shadow-stamp-sm);
-  padding: 0.7rem 1rem;
+  box-shadow: 3px 3px 0 var(--ink);
+  padding: 0.55rem 0.9rem;
   margin-bottom: 1rem;
   display: flex;
   align-items: center;
@@ -792,18 +795,18 @@ input:focus {
   font-family: var(--font-body);
   font-weight: 700;
   font-style: italic;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   color: var(--ink);
 }
 .invite-btn {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   background: var(--deep-red);
   color: var(--parchment);
   border: 2px solid var(--ink);
-  padding: 0.4rem 0.9rem;
+  padding: 0.35rem 0.85rem;
   cursor: pointer;
   transition: all 0.1s;
   box-shadow: 2px 2px 0 var(--ink);

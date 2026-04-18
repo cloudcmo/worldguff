@@ -1,0 +1,23 @@
+{
+  "name": "World Guff",
+  "short_name": "World Guff",
+  "description": "Soccerball Cup 2026 Prediction League",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4e8c8",
+  "theme_color": "#1d3557",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

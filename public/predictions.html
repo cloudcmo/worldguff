@@ -4,7 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>World Guff — My Picks</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1d3557">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="World Guff">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -46,7 +55,7 @@
     </div>
     <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
     <button id="btn-autoguess-all" class="btn-autoguess-all" onclick="autoguessAll()" style="display:none">
-      🤖 Auto-guess all remaining matches
+      🪄 Auto-guess all remaining matches
     </button>
     <div id="btn-autoguess-hint" class="btn-autoguess-hint" style="display:none">
       ✏️ You can still edit any match up until its kick-off
@@ -175,7 +184,7 @@ function renderProgress(fixtures) {
     document.getElementById("btn-autoguess-all").style.display = "block";
     document.getElementById("btn-autoguess-hint").style.display = "block";
     document.getElementById("btn-autoguess-all").textContent =
-      `🤖 Auto-guess my ${remaining} remaining match${remaining !== 1 ? "es" : ""}`;
+      `🪄 Auto-guess my ${remaining} remaining match${remaining !== 1 ? "es" : ""}`;
   }
   document.getElementById("progress-fill").style.width = pct + "%";
 }
@@ -247,7 +256,7 @@ function renderFixture(f) {
           ${scoreSelect("a-" + f.fixture_id, existingA)}
           <span class="score-sep">–</span>
           ${scoreSelect("b-" + f.fixture_id, existingB)}
-          <button class="btn-lucky-icon" onclick="luckyDip('${f.fixture_id}')" title="Auto-guess this one">🤖</button>
+          <button class="btn-lucky-icon" onclick="luckyDip('${f.fixture_id}')" title="Auto-guess this one">🪄</button>
         </div>
         ${saveBtn}
       </div>`;
@@ -393,7 +402,7 @@ async function autoguessAll() {
 
   const btn = document.getElementById("btn-autoguess-all");
   btn.disabled = true;
-  btn.textContent = "🤖 Auto-guessing...";
+  btn.textContent = "🪄 Auto-guessing...";
 
   let okCount = 0;
   let failCount = 0;
@@ -409,7 +418,7 @@ async function autoguessAll() {
     } catch { failCount++; }
   }
 
-  if (failCount === 0) toast(`🤖 All ${okCount} predictions saved!`);
+  if (failCount === 0) toast(`🪄 All ${okCount} predictions saved!`);
   else toast(`${okCount} saved, ${failCount} failed`, "error");
   load();
 }
