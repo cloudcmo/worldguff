@@ -4,14 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>World Guff — Leaderboard</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 </head>
 <body>
 <header class="site-header">
   <div class="header-inner">
-    <a href="/" class="site-logo">World <span>Guff</span></a>
+    <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
     <nav id="nav-links" class="nav-links"></nav>
     <div id="nav-user"></div>
   </div>
@@ -47,7 +46,7 @@ async function load() {
       return `<div class="lb-row">
         <span class="lb-rank ${rankClass(p.rank)}">${rankLabel}</span>
         <span class="lb-name ${isMe ? "me" : ""}">${p.name}${isMe ? " (you)" : ""}</span>
-        <span class="lb-pts">${p.points} pts</span>
+        <span class="lb-pts">${p.points}</span>
         <span class="lb-meta">${p.exact} 🎯<br>${p.predictions}/${total_fixtures}</span>
       </div>`;
     }).join("");
@@ -60,7 +59,7 @@ async function load() {
         </div>
         <div style="padding:0">${rows}</div>
       </div>
-      <p style="text-align:center;font-size:0.78rem;color:var(--gray-600);margin-top:0.5rem">
+      <p style="text-align:center;font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-mute);margin-top:0.75rem;letter-spacing:0.06em">
         🎯 = exact scores &nbsp;·&nbsp; x/y = predictions made<br>
         Tiebreak: most exact scores, then alphabetical
       </p>`;
@@ -70,7 +69,7 @@ async function load() {
 }
 
 load();
-setInterval(load, 60000); // refresh every minute
+setInterval(load, 60000);
 </script>
 </body>
 </html>

@@ -3,109 +3,102 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>World Guff — My Picks 🖐️</title>
+  <title>World Guff — My Picks</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/css/style.css">
-  <style>
-    .score-select {
-      width: 52px; height: 44px;
-      text-align: center;
-      font-family: 'Barlow Condensed', sans-serif;
-      font-size: 1.3rem; font-weight: 800;
-      border: 2px solid var(--gray-400);
-      border-radius: 8px;
-      background: white; color: var(--text);
-      cursor: pointer;
-      transition: border-color 0.15s;
-      appearance: none;
-      -webkit-appearance: none;
-      padding: 0 4px;
-    }
-    .score-select:focus { outline: none; border-color: var(--blue); }
-    .score-select.changed { border-color: var(--star); background: #fffbea; }
-
-    .btn-lucky {
-      display: block; width: 100%;
-      margin-top: 0.45rem; padding: 0.4rem;
-      background: transparent;
-      color: var(--gray-600);
-      border: 1.5px dashed var(--gray-400);
-      border-radius: 7px;
-      font-family: 'Barlow Condensed', sans-serif;
-      font-weight: 700; font-size: 0.85rem;
-      letter-spacing: 0.04em; text-transform: uppercase;
-      cursor: pointer; transition: all 0.15s;
-    }
-    .btn-lucky:hover { border-color: var(--star); color: var(--star-dark); background: #fffbea; }
-
-    .btn-edit {
-      display: block; width: 100%;
-      margin-top: 0.6rem; padding: 0.55rem;
-      background: white;
-      color: var(--blue);
-      border: 2px solid var(--blue);
-      border-radius: 7px;
-      font-family: 'Barlow Condensed', sans-serif;
-      font-weight: 800; font-size: 1rem;
-      letter-spacing: 0.06em; text-transform: uppercase;
-      cursor: pointer; transition: all 0.15s;
-    }
-    .btn-edit:hover { background: var(--blue); color: white; }
-
-    .amend-note {
-      font-size: 0.7rem; color: var(--gray-600);
-      text-align: center; margin-top: 0.3rem;
-      font-family: 'Barlow Condensed', sans-serif;
-      font-style: italic;
-    }
-
-    .actual-score {
-      text-align: center;
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 1.5rem; letter-spacing: 2px;
-      color: var(--blue); line-height: 1;
-    }
-    .time-left {
-      font-family: 'Barlow Condensed', sans-serif;
-      font-weight: 800; font-size: 0.85rem;
-      color: var(--star-dark);
-      text-align: center; margin-bottom: 0.2rem;
-      letter-spacing: 0.04em;
-    }
-  </style>
 </head>
 <body>
 <header class="site-header">
   <div class="header-inner">
-    <a href="/" class="site-logo">WORLD <span class="guff">GUFF</span></a>
+    <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
     <nav id="nav-links" class="nav-links"></nav>
     <div id="nav-user"></div>
   </div>
 </header>
 
 <main class="container">
+  <!-- Invite friends sticky bar -->
+  <div class="invite-bar">
+    <div class="invite-text">🖐️ Know a bluffer? <em>Invite them in.</em></div>
+    <button class="invite-btn" onclick="showInvite()">Invite friends</button>
+  </div>
+
+  <!-- Points total (appears once points are earned) -->
   <div id="points-bar" style="display:none" class="points-bar">
     <div>
       <div class="pts-label">Your total</div>
       <div class="pts-big" id="total-pts">0</div>
     </div>
     <div style="text-align:right">
-      <div class="pts-label" id="pts-rank"></div>
-      <div style="font-size:0.82rem;opacity:0.75;font-family:'Barlow Condensed',sans-serif" id="pts-predicted"></div>
+      <div class="pts-label" id="pts-rank">Keep at it!</div>
+      <div style="font-family:var(--font-mono);font-size:0.72rem;opacity:0.7;letter-spacing:0.06em;margin-top:0.2rem" id="pts-predicted"></div>
     </div>
+  </div>
+
+  <!-- Progress panel -->
+  <div id="progress-panel" class="progress-panel" style="display:none">
+    <div class="progress-header">
+      <div class="progress-emoji" id="progress-emoji">🤖</div>
+      <div class="progress-stats">
+        <div class="progress-count" id="progress-count"></div>
+        <div class="progress-label" id="progress-label"></div>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <button id="btn-autoguess-all" class="btn-autoguess-all" onclick="autoguessAll()" style="display:none">
+      🤖 Auto-guess all remaining matches
+    </button>
   </div>
 
   <div id="main-content"><div class="spinner"></div></div>
   <div id="polls-section"></div>
 </main>
 
+<!-- Invite modal -->
+<div class="modal-backdrop" id="invite-modal" onclick="if(event.target===this)hideInvite()">
+  <div class="modal">
+    <button class="modal-close" onclick="hideInvite()">×</button>
+    <h3>Invite your friends</h3>
+    <p>Share this link so your mates can join World Guff and get absolutely annihilated by your superior football knowledge.</p>
+    <div style="display:flex;gap:0.5rem;margin-bottom:0.75rem">
+      <input type="text" id="invite-link" readonly value="" style="flex:1;font-family:var(--font-mono);font-size:0.85rem">
+      <button class="btn blue" onclick="copyInvite()" style="padding:0.55rem 1rem;font-size:0.78rem">Copy</button>
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem">
+      <a id="share-whatsapp" href="#" target="_blank" rel="noopener" class="btn outline" style="flex:1;padding:0.55rem;font-size:0.78rem;min-width:100px">WhatsApp</a>
+      <a id="share-sms" href="#" class="btn outline" style="flex:1;padding:0.55rem;font-size:0.78rem;min-width:100px">Text</a>
+      <a id="share-email" href="#" class="btn outline" style="flex:1;padding:0.55rem;font-size:0.78rem;min-width:100px">Email</a>
+    </div>
+  </div>
+</div>
+
 <script src="/js/app.js"></script>
 <script>
 const user = requireAuth();
 buildNav();
 
-// Build a 0-9 <select> options string
-const OPTS = Array.from({length:10},(_,i)=>`<option value="${i}">${i}</option>`).join("");
+let allFixtures = [];
 
+// ── Invite ────────────────────────────────────────────────────────────
+const INVITE_URL = window.location.origin + "/";
+const INVITE_TEXT = `Join me in World Guff — the Soccerball Cup 2026 prediction league. Pick scores, earn points, top the table. ${INVITE_URL}`;
+
+function showInvite() {
+  document.getElementById("invite-link").value = INVITE_URL;
+  document.getElementById("share-whatsapp").href = `https://wa.me/?text=${encodeURIComponent(INVITE_TEXT)}`;
+  document.getElementById("share-sms").href = `sms:?&body=${encodeURIComponent(INVITE_TEXT)}`;
+  document.getElementById("share-email").href = `mailto:?subject=${encodeURIComponent("Join me in World Guff")}&body=${encodeURIComponent(INVITE_TEXT)}`;
+  document.getElementById("invite-modal").classList.add("show");
+}
+function hideInvite() { document.getElementById("invite-modal").classList.remove("show"); }
+function copyInvite() {
+  const link = document.getElementById("invite-link");
+  link.select();
+  document.execCommand("copy");
+  toast("Link copied! 📋");
+}
+
+// ── Score <select> helper ─────────────────────────────────────────────
 function scoreSelect(id, val) {
   const v = (val !== undefined && val !== null && val !== "") ? parseInt(val) : "";
   const opts = Array.from({length:10},(_,i) =>
@@ -114,13 +107,16 @@ function scoreSelect(id, val) {
   return `<select class="score-select" id="${id}">${opts}</select>`;
 }
 
+// ── Load and render ───────────────────────────────────────────────────
 async function load() {
   try {
     const [predsData, pollsData] = await Promise.all([
       api("/my-predictions"),
       api("/polls"),
     ]);
+    allFixtures = predsData.fixtures;
     renderPoints(predsData);
+    renderProgress(predsData.fixtures);
     renderFixtures(predsData.fixtures);
     renderPolls(pollsData.polls);
   } catch (e) {
@@ -137,6 +133,46 @@ function renderPoints(data) {
     const total = data.fixtures.length;
     document.getElementById("pts-predicted").textContent = `${predicted}/${total} predicted`;
   }
+}
+
+function renderProgress(fixtures) {
+  // Only count fixtures that are still predictable (not locked) — that's the interesting remaining count
+  const unlockedFixtures = fixtures.filter(f => !f.locked);
+  const openToPredict = unlockedFixtures.filter(f => !f.prediction);
+  const alreadyPredicted = unlockedFixtures.filter(f => f.prediction);
+
+  const panel = document.getElementById("progress-panel");
+  if (unlockedFixtures.length === 0) {
+    panel.style.display = "none";
+    return;
+  }
+  panel.style.display = "block";
+
+  const done = alreadyPredicted.length;
+  const total = unlockedFixtures.length;
+  const remaining = openToPredict.length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+
+  const emoji = remaining === 0 ? "🏆" :
+                pct >= 75 ? "😁" :
+                pct >= 50 ? "🙂" :
+                pct >= 25 ? "😐" : "🤖";
+
+  document.getElementById("progress-emoji").textContent = emoji;
+
+  if (remaining === 0) {
+    document.getElementById("progress-count").innerHTML = `All predicted! <span style="color:var(--success)">✓</span>`;
+    document.getElementById("progress-label").textContent = `Well done — ${done} match${done !== 1 ? "es" : ""} locked in`;
+    document.getElementById("btn-autoguess-all").style.display = "none";
+  } else {
+    document.getElementById("progress-count").innerHTML = `<span class="remaining">${remaining}</span> left to predict`;
+    document.getElementById("progress-label").textContent =
+      `${done}/${total} done · ${pct}% complete`;
+    document.getElementById("btn-autoguess-all").style.display = "block";
+    document.getElementById("btn-autoguess-all").textContent =
+      `🤖 Auto-guess my ${remaining} remaining match${remaining !== 1 ? "es" : ""}`;
+  }
+  document.getElementById("progress-fill").style.width = pct + "%";
 }
 
 function renderFixtures(fixtures) {
@@ -174,7 +210,6 @@ function renderFixture(f) {
   let centerTop = "";
   let scoreSection = "";
 
-  // Actual result (if known)
   if (f.has_result) {
     centerTop = `<div class="actual-score">${f.actual_a}–${f.actual_b}</div>`;
   } else if (timeLeft) {
@@ -182,18 +217,15 @@ function renderFixture(f) {
   }
 
   if (f.locked && !hasPred) {
-    // Missed it
     scoreSection = `<div class="pred-display"><span class="pts-badge pts-zero">No prediction</span></div>`;
-
   } else if (f.locked && hasPred) {
-    // Locked with prediction — show score + points badge
     const p = f.prediction;
     let badge = `<span class="pts-badge pts-pending">awaiting result</span>`;
     if (p.points_awarded !== null) {
       if (p.points_awarded === f.points_exact) {
         badge = `<span class="pts-badge pts-exact">+${p.points_awarded} exact! 🎯</span>`;
       } else if (p.points_awarded === f.points_result) {
-        badge = `<span class="pts-badge pts-result">+${p.points_awarded} correct result ✓</span>`;
+        badge = `<span class="pts-badge pts-result">+${p.points_awarded} right result ✓</span>`;
       } else {
         badge = `<span class="pts-badge pts-zero">0 pts</span>`;
       }
@@ -201,12 +233,9 @@ function renderFixture(f) {
     scoreSection = `<div class="pred-display">
       <span class="pred-score">${p.pred_a}–${p.pred_b}</span>${badge}
     </div>`;
-
   } else if (!f.locked) {
-    // Open for prediction/amendment
     const existingA = hasPred ? f.prediction.pred_a : "";
     const existingB = hasPred ? f.prediction.pred_b : "";
-    
     const amendNote = hasPred ? `<div class="amend-note">✏️ amend until kick-off</div>` : "";
 
     const saveBtn = hasPred
@@ -246,13 +275,12 @@ function renderFixture(f) {
 }
 
 function luckyDip(fixture_id) {
-  const a = Math.floor(Math.random() * 6); // 0-5
+  const a = Math.floor(Math.random() * 6);
   const b = Math.floor(Math.random() * 6);
   const selA = document.getElementById("a-" + fixture_id);
   const selB = document.getElementById("b-" + fixture_id);
   selA.value = a;
   selB.value = b;
-  // Brief visual flash to show it changed
   selA.classList.add("changed");
   selB.classList.add("changed");
   setTimeout(() => { selA.classList.remove("changed"); selB.classList.remove("changed"); }, 800);
@@ -269,6 +297,40 @@ async function submitPred(fixture_id, isAmend) {
     toast(data.amended ? "Prediction updated! ✏️" : "Prediction saved! ✅");
     load();
   } catch (e) { toast(e.message, "error"); }
+}
+
+// Auto-guess every remaining match
+async function autoguessAll() {
+  const remaining = allFixtures.filter(f => !f.locked && !f.prediction);
+  if (!remaining.length) return;
+
+  const confirmed = confirm(
+    `Auto-guess all ${remaining.length} remaining match${remaining.length !== 1 ? "es" : ""}?\n\n` +
+    `Random scores (0–5) will be saved. You can still edit each one before kick-off.`
+  );
+  if (!confirmed) return;
+
+  const btn = document.getElementById("btn-autoguess-all");
+  btn.disabled = true;
+  btn.textContent = "🤖 Auto-guessing...";
+
+  let okCount = 0;
+  let failCount = 0;
+  for (const f of remaining) {
+    const a = Math.floor(Math.random() * 6);
+    const b = Math.floor(Math.random() * 6);
+    try {
+      await api("/submit", {
+        method: "POST",
+        body: JSON.stringify({ fixture_id: f.fixture_id, pred_a: a, pred_b: b }),
+      });
+      okCount++;
+    } catch { failCount++; }
+  }
+
+  if (failCount === 0) toast(`🤖 All ${okCount} predictions saved!`);
+  else toast(`${okCount} saved, ${failCount} failed`, "error");
+  load();
 }
 
 // ── Polls ─────────────────────────────────────────────────────────────
@@ -297,7 +359,7 @@ function renderPoll(poll) {
       optHtml += `
         <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
           <input type="text" id="other-${poll.poll_id}" placeholder="Other — type your answer" style="flex:1;font-size:0.9rem">
-          <button class="btn btn-outline" style="padding:0.4rem 0.9rem;font-size:0.85rem" onclick="voteOther('${poll.poll_id}')">Submit</button>
+          <button class="btn" style="padding:0.5rem 1rem;font-size:0.78rem" onclick="voteOther('${poll.poll_id}')">Submit</button>
         </div>`;
     }
 
@@ -313,7 +375,7 @@ function renderPoll(poll) {
       const isMe = poll.my_answer === opt;
       return `<div class="poll-bar-row">
         <div>
-          <span style="${isMe ? "font-weight:800;color:var(--red)" : ""}">${opt}${isMe ? " ✓" : ""}</span>
+          <span style="${isMe ? "font-weight:700;color:var(--deep-red)" : ""}">${opt}${isMe ? " ✓" : ""}</span>
           <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
         </div>
         <span>${pct}%</span>
@@ -327,7 +389,7 @@ function renderPoll(poll) {
       const isMe = !poll.options.includes(poll.my_answer);
       barsHtml += `<div class="poll-bar-row">
         <div>
-          <span style="${isMe ? "font-weight:800;color:var(--red)" : ""}">Other${otherLabels}${isMe ? " ✓" : ""}</span>
+          <span style="${isMe ? "font-weight:700;color:var(--deep-red)" : ""}">Other${otherLabels}${isMe ? " ✓" : ""}</span>
           <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
         </div>
         <span>${pct}%</span>
