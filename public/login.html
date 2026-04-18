@@ -4,14 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>World Guff — Login</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 <div class="auth-wrap">
   <div class="auth-card">
     <div class="auth-logo">
-      <h1>WORLD <span class="guff">GUFF</span></h1>
-      <p>⚽🇺🇸 Soccerball Cup 2026 Prediction League 🇺🇸⚽</p>
+      <h1>World<br><span class="guff">Guff</span></h1>
+      <p>★ Soccerball Cup 2026 ★</p>
     </div>
 
     <div class="auth-tabs">
@@ -30,7 +31,7 @@
         <label for="login-pin">PIN</label>
         <input type="password" id="login-pin" placeholder="4–6 digits" maxlength="6" inputmode="numeric" autocomplete="current-password">
       </div>
-      <button class="btn btn-primary btn-full" onclick="doLogin()">Log in 🏃</button>
+      <button class="btn blue btn-full" onclick="doLogin()">Log in</button>
     </div>
 
     <div id="form-register" style="display:none">
@@ -46,9 +47,9 @@
         <label for="reg-pin2">Confirm PIN</label>
         <input type="password" id="reg-pin2" placeholder="Same again" maxlength="6" inputmode="numeric" autocomplete="new-password">
       </div>
-      <button class="btn btn-red btn-full" onclick="doRegister()">🖐️ I'm in — let's go!</button>
-      <p style="font-size:0.8rem;color:var(--gray-600);margin-top:0.8rem;text-align:center;font-family:'Barlow Condensed',sans-serif">
-        Forgotten your PIN? Ask Carl — he can reset it.
+      <button class="btn btn-full" onclick="doRegister()">I'm in — let's go!</button>
+      <p style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-mute);margin-top:0.9rem;text-align:center;letter-spacing:0.05em">
+        Forgotten your PIN? Ask Carl to reset it.
       </p>
     </div>
   </div>
