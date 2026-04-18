@@ -3,250 +3,357 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>World Guff — Soccerball Cup 2026 Prediction League</title>
+  <title>World Guff — Soccerball Cup 2026</title>
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Playfair+Display:wght@700;900&family=Special+Elite&display=swap" rel="stylesheet">
   <style>
-    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
-    @keyframes drift { 0%{transform:translateX(0) rotate(0deg)} 100%{transform:translateX(8px) rotate(8deg)} }
-    @keyframes pulse-star { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.7;transform:scale(1.15)} }
+    :root {
+      --cream:       #f0e5c9;
+      --cream-dark:  #dcc89c;
+      --ink:         #1a1610;
+      --deep-red:    #8a2432;
+      --deep-red-dk: #5e1821;
+      --deep-blue:   #1d3557;
+      --deep-blue-dk:#0f2540;
+      --ochre:       #c58b2d;
+      --olive:       #6b6a3a;
+    }
 
-    *, *::before, *::after { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       margin: 0;
-      background: var(--blue);
-      font-family: 'Barlow', sans-serif;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: 'Playfair Display', Georgia, serif;
+      background:
+        /* subtle paper grain */
+        repeating-linear-gradient(0deg, rgba(26,22,16,0.015) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(90deg, rgba(26,22,16,0.015) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at 30% 20%, rgba(197,139,45,0.18) 0%, transparent 55%),
+        radial-gradient(ellipse at 75% 85%, rgba(138,36,50,0.12) 0%, transparent 55%),
+        var(--cream);
       overflow-x: hidden;
     }
 
-    /* Stars background */
-    .stars {
-      position: fixed; inset: 0; pointer-events: none; z-index: 0;
-      overflow: hidden;
-    }
-    .star-dot {
-      position: absolute;
-      width: 3px; height: 3px;
-      background: rgba(255,215,0,0.4);
-      border-radius: 50%;
-      animation: pulse-star linear infinite;
-    }
-
-    /* Diagonal stripe band */
-    .stripe-band {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      height: 12px;
-      background: repeating-linear-gradient(
-        90deg,
-        var(--red) 0px, var(--red) 24px,
-        white 24px, white 48px,
-        var(--blue-mid) 48px, var(--blue-mid) 72px
-      );
-      z-index: 10;
-    }
-
-    /* Hero */
-    .hero {
+    /* Poster frame */
+    .poster {
+      max-width: 640px;
+      margin: 0 auto;
       min-height: 100vh;
+      padding: 2rem 1.75rem 3rem;
       display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      padding: 3rem 1.5rem 5rem;
       text-align: center;
-      color: white;
-      position: relative; z-index: 1;
+      position: relative;
     }
 
-    .trophy-row {
-      font-size: 2.8rem;
-      margin-bottom: 0.5rem;
-      animation: float 3s ease-in-out infinite;
-      filter: drop-shadow(0 4px 16px rgba(255,215,0,0.4));
+    /* Top ornamental rule */
+    .top-rule {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      color: var(--deep-red);
+    }
+    .top-rule::before, .top-rule::after {
+      content: '';
+      height: 3px;
+      background: var(--deep-red);
+      box-shadow: 0 6px 0 var(--deep-red);
+    }
+    .top-rule-star {
+      font-size: 1.2rem;
+      color: var(--deep-red);
+      letter-spacing: 0.3rem;
     }
 
     .eyebrow {
-      font-family: 'Barlow Condensed', sans-serif;
-      font-size: 0.85rem; font-weight: 800;
-      letter-spacing: 0.2em; text-transform: uppercase;
-      color: var(--star);
-      margin-bottom: 0.75rem;
-      display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-    }
-    .eyebrow::before, .eyebrow::after {
-      content: '★';
-      font-size: 0.6rem;
-      opacity: 0.7;
+      font-family: 'Special Elite', monospace;
+      font-size: 0.85rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--deep-blue);
+      margin-bottom: 1rem;
     }
 
-    h1 {
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: clamp(4.5rem, 18vw, 9rem);
-      letter-spacing: 6px;
-      line-height: 0.9;
-      margin-bottom: 0.2rem;
-      text-shadow: 4px 4px 0 rgba(0,0,0,0.25);
+    .established {
+      display: inline-block;
+      padding: 0.15rem 0.75rem;
+      border: 1.5px solid var(--ink);
+      font-family: 'Special Elite', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
     }
-    h1 .world { color: white; }
-    h1 .guff  {
-      color: var(--star);
-      text-shadow: 4px 4px 0 rgba(191,10,48,0.5), 0 0 40px rgba(255,215,0,0.3);
+
+    /* The main title "WORLD GUFF" */
+    .title-block {
+      margin: 0.5rem 0 1.2rem;
+    }
+    h1 {
+      font-family: 'Abril Fatface', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(5rem, 20vw, 10rem);
+      line-height: 0.88;
+      letter-spacing: -2px;
+      color: var(--deep-red);
+      text-shadow: 3px 3px 0 var(--cream-dark);
+    }
+    h1 .guff {
+      color: var(--deep-blue);
+      display: block;
+      margin-top: -0.3rem;
+    }
+
+    /* Tournament panel */
+    .tournament-panel {
+      background: var(--deep-blue);
+      color: var(--cream);
+      padding: 0.9rem 1.2rem;
+      margin: 1rem auto 2rem;
+      max-width: 440px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 1rem;
+      align-items: center;
+      border: 3px double var(--cream);
+      box-shadow: 6px 6px 0 var(--deep-red);
+    }
+    .tp-side {
+      font-family: 'Special Elite', monospace;
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+    .tp-center {
+      font-family: 'Playfair Display', serif;
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+    .tp-center small {
+      display: block;
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      font-weight: 700;
+      opacity: 0.7;
+      margin-top: 0.25rem;
     }
 
     .tagline {
-      font-family: 'Barlow Condensed', sans-serif;
-      font-size: 1.15rem; font-weight: 600;
-      opacity: 0.85; max-width: 440px;
-      margin: 0.9rem auto 2.2rem;
-      line-height: 1.4;
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      font-style: italic;
+      font-size: 1.15rem;
+      line-height: 1.5;
+      max-width: 460px;
+      margin: 0 auto 2rem;
+      color: var(--ink);
+    }
+    .tagline .amp {
+      color: var(--deep-red);
+      font-family: 'Abril Fatface', serif;
+      font-style: normal;
+      font-size: 1.4rem;
+      vertical-align: -2px;
     }
 
     .cta-row {
-      display: flex; gap: 0.85rem; flex-wrap: wrap; justify-content: center;
+      display: flex;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      justify-content: center;
       margin-bottom: 3rem;
     }
-    .btn-hero-join {
-      background: var(--red);
-      color: white; border: none; border-radius: 10px;
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 1.4rem; letter-spacing: 3px;
-      padding: 0.85rem 2.2rem;
-      cursor: pointer; text-decoration: none;
-      transition: all 0.15s;
-      box-shadow: 0 4px 0 var(--red-dark);
-    }
-    .btn-hero-join:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--red-dark); }
-    .btn-hero-join:active { transform: translateY(1px); box-shadow: 0 2px 0 var(--red-dark); }
 
-    .btn-hero-table {
-      background: rgba(255,255,255,0.1);
-      color: white; border: 2px solid rgba(255,255,255,0.35);
-      border-radius: 10px;
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 1.4rem; letter-spacing: 3px;
-      padding: 0.85rem 2rem;
-      cursor: pointer; text-decoration: none;
+    .btn-stamp {
+      font-family: 'Special Elite', monospace;
+      font-weight: 400;
+      font-size: 1rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 0.85rem 1.8rem;
+      border: 2.5px solid var(--ink);
+      background: var(--deep-red);
+      color: var(--cream);
+      text-decoration: none;
+      cursor: pointer;
       transition: all 0.15s;
+      box-shadow: 4px 4px 0 var(--ink);
     }
-    .btn-hero-table:hover { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.6); }
+    .btn-stamp:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+    .btn-stamp:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
 
-    /* How it works tiles */
-    .hiw {
+    .btn-stamp.secondary {
+      background: var(--cream);
+      color: var(--deep-blue);
+    }
+
+    /* Three-panel "how it works" — styled like campaign tickets */
+    .pledges {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 1rem; max-width: 580px; margin: 0 auto;
+      gap: 1.2rem;
+      margin: 0 auto 2.5rem;
+      max-width: 560px;
     }
-    .hiw-tile {
-      background: rgba(255,255,255,0.07);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 12px; padding: 1.2rem 1rem;
-      transition: transform 0.2s, background 0.2s;
+    .pledge {
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      padding: 1.25rem 0.8rem 1rem;
+      position: relative;
+      box-shadow: 4px 4px 0 var(--deep-blue);
     }
-    .hiw-tile:hover { transform: translateY(-3px); background: rgba(255,255,255,0.12); }
-    .hiw-icon { font-size: 2rem; margin-bottom: 0.5rem; animation: float 3s ease-in-out infinite; }
-    .hiw-tile:nth-child(2) .hiw-icon { animation-delay: 0.6s; }
-    .hiw-tile:nth-child(3) .hiw-icon { animation-delay: 1.2s; }
-    .hiw-title {
-      font-family: 'Barlow Condensed', sans-serif;
-      font-weight: 800; font-size: 1rem;
-      letter-spacing: 0.04em; text-transform: uppercase;
-      color: var(--star); margin-bottom: 0.3rem;
-    }
-    .hiw-desc { font-size: 0.82rem; opacity: 0.7; line-height: 1.4; }
+    .pledge:nth-child(2) { box-shadow: 4px 4px 0 var(--deep-red); }
+    .pledge:nth-child(3) { box-shadow: 4px 4px 0 var(--ochre); }
 
-    /* Floating emoji decorations */
-    .deco {
-      position: fixed; pointer-events: none; z-index: 0;
-      font-size: 2.5rem; opacity: 0.12;
-      animation: drift 4s ease-in-out infinite alternate;
+    .pledge-num {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--cream);
+      padding: 0 0.6rem;
+      font-family: 'Abril Fatface', serif;
+      font-size: 1.4rem;
+      color: var(--deep-red);
     }
-    .deco:nth-child(1) { top: 10%; left: 5%;  font-size: 3rem; animation-delay: 0s; }
-    .deco:nth-child(2) { top: 25%; right: 6%; font-size: 2rem; animation-delay: 1s; }
-    .deco:nth-child(3) { top: 60%; left: 3%;  font-size: 2.8rem; animation-delay: 2s; }
-    .deco:nth-child(4) { top: 70%; right: 5%; font-size: 2.5rem; animation-delay: 0.5s; }
-    .deco:nth-child(5) { top: 45%; left: 8%;  font-size: 1.8rem; animation-delay: 1.5s; }
-    .deco:nth-child(6) { top: 15%; right: 10%;font-size: 2.2rem; animation-delay: 2.5s; }
+    .pledge:nth-child(2) .pledge-num { color: var(--deep-blue); }
+    .pledge:nth-child(3) .pledge-num { color: var(--ochre); }
 
-    @media (max-width: 500px) {
-      .hiw { grid-template-columns: 1fr; max-width: 280px; }
-      h1 { letter-spacing: 3px; }
+    .pledge h3 {
+      font-family: 'Playfair Display', serif;
+      font-weight: 900;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin: 0.3rem 0 0.5rem;
+      color: var(--ink);
+    }
+    .pledge p {
+      font-family: 'Special Elite', monospace;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--ink);
+      opacity: 0.85;
+    }
+
+    /* Bottom seal/footer */
+    .bottom-seal {
+      margin-top: auto;
+      padding-top: 1.5rem;
+      border-top: 3px double var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      font-family: 'Special Elite', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--deep-blue);
+    }
+    .bottom-seal .stars {
+      color: var(--deep-red);
+      letter-spacing: 0.2rem;
+    }
+
+    /* Ornamental corner brackets */
+    .corner-brace {
+      position: absolute;
+      width: 40px; height: 40px;
+      border: 3px solid var(--deep-red);
+    }
+    .corner-brace.tl { top: 1rem; left: 1rem; border-right: none; border-bottom: none; }
+    .corner-brace.tr { top: 1rem; right: 1rem; border-left: none; border-bottom: none; }
+    .corner-brace.bl { bottom: 1rem; left: 1rem; border-right: none; border-top: none; }
+    .corner-brace.br { bottom: 1rem; right: 1rem; border-left: none; border-top: none; }
+
+    @media (max-width: 520px) {
+      .pledges { grid-template-columns: 1fr; max-width: 280px; }
+      .corner-brace { width: 24px; height: 24px; border-width: 2px; }
+      .tournament-panel { grid-template-columns: 1fr; text-align: center; gap: 0.4rem; }
+      .tp-side { display: none; }
     }
   </style>
 </head>
 <body>
 
-<!-- Floating decorations -->
-<div class="deco">🇺🇸</div>
-<div class="deco">🌭</div>
-<div class="deco">🏆</div>
-<div class="deco">🖐️</div>
-<div class="deco">⚽</div>
-<div class="deco">🎉</div>
+<div class="poster">
+  <div class="corner-brace tl"></div>
+  <div class="corner-brace tr"></div>
+  <div class="corner-brace bl"></div>
+  <div class="corner-brace br"></div>
 
-<!-- Starfield -->
-<div class="stars" id="stars"></div>
+  <div class="top-rule">
+    <span class="top-rule-star">★ ★ ★</span>
+  </div>
 
-<div class="stripe-band"></div>
+  <div class="eyebrow">— The one and only —</div>
 
-<main class="hero">
-  <div class="trophy-row">🏆⚽🇺🇸</div>
+  <div class="title-block">
+    <h1>World<span class="guff">Guff</span></h1>
+  </div>
 
-  <div class="eyebrow">Soccerball Cup 2026</div>
-
-  <h1>
-    <span class="world">WORLD</span><br>
-    <span class="guff">GUFF</span>
-  </h1>
+  <div class="tournament-panel">
+    <span class="tp-side">★</span>
+    <div class="tp-center">
+      Soccerball Cup 2026
+      <small>Prediction League</small>
+    </div>
+    <span class="tp-side">★</span>
+  </div>
 
   <p class="tagline">
-    Predict the scores. Outsmart your mates. Bask in glory.<br>
-    Or sink without trace. Hot dogs either way. 🌭
+    Predict the scores <span class="amp">&</span> outsmart your mates.<br>
+    Bask in glory, or sink without trace.
   </p>
 
   <div class="cta-row">
-    <a href="/login.html" class="btn-hero-join" id="cta-main">🖐️ Join the Game</a>
-    <a href="/leaderboard.html" class="btn-hero-table">📊 See the Table</a>
+    <a href="/login.html" class="btn-stamp" id="cta-main">Join the game</a>
+    <a href="/leaderboard.html" class="btn-stamp secondary">See the table</a>
   </div>
 
-  <div class="hiw">
-    <div class="hiw-tile">
-      <div class="hiw-icon">⚽</div>
-      <div class="hiw-title">Predict scores</div>
-      <div class="hiw-desc">Call every match before kick-off or you get zilch</div>
+  <div class="pledges">
+    <div class="pledge">
+      <span class="pledge-num">i.</span>
+      <h3>Predict</h3>
+      <p>Call every match before kick-off.</p>
     </div>
-    <div class="hiw-tile">
-      <div class="hiw-icon">🎯</div>
-      <div class="hiw-title">Earn points</div>
-      <div class="hiw-desc">2pts right result · 5pts exact score · brag rights priceless</div>
+    <div class="pledge">
+      <span class="pledge-num">ii.</span>
+      <h3>Score</h3>
+      <p>2pts right result. 5pts exact score.</p>
     </div>
-    <div class="hiw-tile">
-      <div class="hiw-icon">🏆</div>
-      <div class="hiw-title">Top the table</div>
-      <div class="hiw-desc">Live leaderboard. Full public shame. No hiding.</div>
+    <div class="pledge">
+      <span class="pledge-num">iii.</span>
+      <h3>Triumph</h3>
+      <p>Top the table. No hiding places.</p>
     </div>
   </div>
-</main>
+
+  <div class="bottom-seal">
+    <span class="stars">★ ★ ★</span>
+    <span>Est. 2026</span>
+    <span class="stars">★ ★ ★</span>
+  </div>
+</div>
 
 <script src="/js/app.js"></script>
 <script>
   if (getUser()) {
     document.getElementById("cta-main").href = "/predictions.html";
-    document.getElementById("cta-main").textContent = "⚽ My Picks";
-  }
-
-  // Generate starfield
-  const container = document.getElementById("stars");
-  for (let i = 0; i < 60; i++) {
-    const s = document.createElement("div");
-    s.className = "star-dot";
-    s.style.cssText = `
-      left:${Math.random()*100}%;
-      top:${Math.random()*100}%;
-      animation-duration:${2 + Math.random()*4}s;
-      animation-delay:${Math.random()*4}s;
-      opacity:${0.2 + Math.random()*0.5};
-      width:${1 + Math.random()*3}px;
-      height:${1 + Math.random()*3}px;
-    `;
-    container.appendChild(s);
+    document.getElementById("cta-main").textContent = "My picks";
   }
 </script>
 </body>
