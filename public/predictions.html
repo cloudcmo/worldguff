@@ -4,7 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>World Guff — My Picks</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1d3557">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="World Guff">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -19,8 +28,8 @@
 <main class="container">
   <!-- Invite friends sticky bar -->
   <div class="invite-bar">
-    <div class="invite-text">🖐️ Know a bluffer? <em>Invite them in.</em></div>
-    <button class="invite-btn" onclick="showInvite()">Invite friends</button>
+    <div class="invite-text">🖐️ Invite friends to World Guff</div>
+    <button class="invite-btn" onclick="inviteFriends()">Share</button>
   </div>
 
   <!-- Points total (appears once points are earned) -->
@@ -46,7 +55,7 @@
     </div>
     <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
     <button id="btn-autoguess-all" class="btn-autoguess-all" onclick="autoguessAll()" style="display:none">
-      🤖 Auto-guess all remaining matches
+      🪄 Auto-guess all remaining matches
     </button>
     <div id="btn-autoguess-hint" class="btn-autoguess-hint" style="display:none">
       ✏️ You can still edit any match up until its kick-off
@@ -57,20 +66,15 @@
   <div id="polls-section"></div>
 </main>
 
-<!-- Invite modal -->
+<!-- Invite modal (fallback only, for desktop browsers without Web Share API) -->
 <div class="modal-backdrop" id="invite-modal" onclick="if(event.target===this)hideInvite()">
   <div class="modal">
     <button class="modal-close" onclick="hideInvite()">×</button>
     <h3>Invite your friends</h3>
-    <p>Share this link so your mates can join World Guff and get absolutely annihilated by your superior football knowledge.</p>
-    <div style="display:flex;gap:0.5rem;margin-bottom:0.75rem">
+    <p>Copy this link and send it to your mates.</p>
+    <div style="display:flex;gap:0.5rem">
       <input type="text" id="invite-link" readonly value="" style="flex:1;font-family:var(--font-mono);font-size:0.85rem">
       <button class="btn blue" onclick="copyInvite()" style="padding:0.55rem 1rem;font-size:0.78rem">Copy</button>
-    </div>
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem">
-      <a id="share-whatsapp" href="#" target="_blank" rel="noopener" class="btn outline" style="flex:1;padding:0.55rem;font-size:0.78rem;min-width:100px">WhatsApp</a>
-      <a id="share-sms" href="#" class="btn outline" style="flex:1;padding:0.55rem;font-size:0.78rem;min-width:100px">Text</a>
-      <a id="share-email" href="#" class="btn outline" style="flex:1;padding:0.55rem;font-size:0.78rem;min-width:100px">Email</a>
     </div>
   </div>
 </div>
@@ -84,16 +88,31 @@ let allFixtures = [];
 
 // ── Invite ────────────────────────────────────────────────────────────
 const INVITE_URL = window.location.origin + "/";
-const INVITE_TEXT = `Join me in World Guff — the Soccerball Cup 2026 prediction league. Pick scores, earn points, top the table. ${INVITE_URL}`;
+const INVITE_TITLE = "World Guff";
+const INVITE_TEXT = "Join me in World Guff — the Soccerball Cup 2026 prediction league. Pick scores, earn points, top the table.";
 
-function showInvite() {
+async function inviteFriends() {
+  // Try native share first (mobile + supported desktop browsers)
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: INVITE_TITLE,
+        text: INVITE_TEXT,
+        url: INVITE_URL,
+      });
+      return;
+    } catch (err) {
+      // User cancelled - silent ignore. Any other error -> fall through to fallback.
+      if (err.name === "AbortError") return;
+    }
+  }
+  // Fallback: open the copy-link modal
   document.getElementById("invite-link").value = INVITE_URL;
-  document.getElementById("share-whatsapp").href = `https://wa.me/?text=${encodeURIComponent(INVITE_TEXT)}`;
-  document.getElementById("share-sms").href = `sms:?&body=${encodeURIComponent(INVITE_TEXT)}`;
-  document.getElementById("share-email").href = `mailto:?subject=${encodeURIComponent("Join me in World Guff")}&body=${encodeURIComponent(INVITE_TEXT)}`;
   document.getElementById("invite-modal").classList.add("show");
 }
+
 function hideInvite() { document.getElementById("invite-modal").classList.remove("show"); }
+
 function copyInvite() {
   const link = document.getElementById("invite-link");
   link.select();
@@ -175,7 +194,7 @@ function renderProgress(fixtures) {
     document.getElementById("btn-autoguess-all").style.display = "block";
     document.getElementById("btn-autoguess-hint").style.display = "block";
     document.getElementById("btn-autoguess-all").textContent =
-      `🤖 Auto-guess my ${remaining} remaining match${remaining !== 1 ? "es" : ""}`;
+      `🪄 Auto-guess my ${remaining} remaining match${remaining !== 1 ? "es" : ""}`;
   }
   document.getElementById("progress-fill").style.width = pct + "%";
 }
@@ -247,7 +266,7 @@ function renderFixture(f) {
           ${scoreSelect("a-" + f.fixture_id, existingA)}
           <span class="score-sep">–</span>
           ${scoreSelect("b-" + f.fixture_id, existingB)}
-          <button class="btn-lucky-icon" onclick="luckyDip('${f.fixture_id}')" title="Auto-guess this one">🤖</button>
+          <button class="btn-wand" onclick="luckyDip('${f.fixture_id}')" title="Auto-guess this one" aria-label="Auto-guess this match">🪄</button>
         </div>
         ${saveBtn}
       </div>`;
@@ -393,7 +412,7 @@ async function autoguessAll() {
 
   const btn = document.getElementById("btn-autoguess-all");
   btn.disabled = true;
-  btn.textContent = "🤖 Auto-guessing...";
+  btn.textContent = "🪄 Auto-guessing...";
 
   let okCount = 0;
   let failCount = 0;
@@ -409,7 +428,7 @@ async function autoguessAll() {
     } catch { failCount++; }
   }
 
-  if (failCount === 0) toast(`🤖 All ${okCount} predictions saved!`);
+  if (failCount === 0) toast(`🪄 All ${okCount} predictions saved!`);
   else toast(`${okCount} saved, ${failCount} failed`, "error");
   load();
 }

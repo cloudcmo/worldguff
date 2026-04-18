@@ -1,29 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Ball outline (white background) -->
-  <circle cx="32" cy="32" r="30" fill="#ffffff" stroke="#1a1610" stroke-width="2.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <circle cx="100" cy="100" r="96" fill="#ffffff" stroke="#1a1a1a" stroke-width="5"/>
+  <circle cx="100" cy="100" r="92" fill="none" stroke="#1a1a1a" stroke-width="1" opacity="0.3"/>
 
-  <!-- Soccer ball pentagon pattern - classic black pentagons -->
-  <!-- Top pentagon -->
-  <polygon points="32,8 40,14 37,23 27,23 24,14" fill="#1a1610"/>
-  <!-- Bottom-left pentagon -->
-  <polygon points="14,36 22,32 28,39 23,47 15,45" fill="#1a1610"/>
-  <!-- Bottom-right pentagon -->
-  <polygon points="50,36 42,32 36,39 41,47 49,45" fill="#1a1610"/>
+  <polygon points="100,72 124,87 115,115 85,115 76,87" fill="#1a1a1a"/>
+  <polygon points="100,16 118,30 108,50 92,50 82,30" fill="#1a1a1a"/>
+  <polygon points="30,60 55,52 68,72 58,95 36,90" fill="#1a1a1a"/>
+  <polygon points="170,60 145,52 132,72 142,95 164,90" fill="#1a1a1a"/>
+  <polygon points="44,145 68,130 82,145 76,170 52,170" fill="#1a1a1a"/>
+  <polygon points="156,145 132,130 118,145 124,170 148,170" fill="#1a1a1a"/>
 
-  <!-- Robot face - centred, the star of the show -->
-  <g transform="translate(32,34)">
-    <!-- Robot head rectangle -->
-    <rect x="-8" y="-7" width="16" height="13" rx="2" fill="#8a2432" stroke="#1a1610" stroke-width="1.5"/>
-    <!-- Antenna -->
-    <line x1="0" y1="-7" x2="0" y2="-11" stroke="#1a1610" stroke-width="1.5" stroke-linecap="round"/>
-    <circle cx="0" cy="-12" r="1.5" fill="#c58b2d"/>
-    <!-- Eyes -->
-    <circle cx="-3.5" cy="-2" r="1.5" fill="#f4e8c8"/>
-    <circle cx="3.5" cy="-2" r="1.5" fill="#f4e8c8"/>
-    <!-- Mouth (grid) -->
-    <rect x="-4" y="2" width="8" height="2.5" fill="#f4e8c8"/>
-    <line x1="-2" y1="2" x2="-2" y2="4.5" stroke="#1a1610" stroke-width="0.6"/>
-    <line x1="0" y1="2" x2="0" y2="4.5" stroke="#1a1610" stroke-width="0.6"/>
-    <line x1="2" y1="2" x2="2" y2="4.5" stroke="#1a1610" stroke-width="0.6"/>
+  <g stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <line x1="92" y1="50" x2="82" y2="78"/>
+    <line x1="108" y1="50" x2="118" y2="78"/>
+    <line x1="68" y1="72" x2="76" y2="87"/>
+    <line x1="132" y1="72" x2="124" y2="87"/>
+    <line x1="85" y1="115" x2="82" y2="145"/>
+    <line x1="115" y1="115" x2="118" y2="145"/>
+    <line x1="58" y1="95" x2="68" y2="130"/>
+    <line x1="142" y1="95" x2="132" y2="130"/>
+    <line x1="76" y1="170" x2="100" y2="180"/>
+    <line x1="124" y1="170" x2="100" y2="180"/>
+    <line x1="82" y1="30" x2="55" y2="52"/>
+    <line x1="118" y1="30" x2="145" y2="52"/>
+    <line x1="36" y1="90" x2="44" y2="145"/>
+    <line x1="164" y1="90" x2="156" y2="145"/>
   </g>
 </svg>
