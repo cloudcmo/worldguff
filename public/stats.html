@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World Guff — Stats</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1d3557">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="World Guff">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* Date picker header */
+    .date-header {
+      background: var(--deep-blue);
+      color: var(--parchment);
+      padding: 1rem 1.25rem;
+      margin: 0 0 1.5rem;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      border: 2px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--deep-red);
+    }
+    .date-nav-btn {
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 1.1rem;
+      background: var(--parchment);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      width: 2.4rem;
+      height: 2.4rem;
+      cursor: pointer;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .date-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .date-display {
+      text-align: center;
+      font-family: var(--font-body);
+      font-weight: 900;
+      font-size: 0.95rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .date-display small {
+      display: block;
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      opacity: 0.75;
+      margin-top: 0.25rem;
+      font-weight: 700;
+    }
+    .date-display input[type="date"] {
+      background: transparent;
+      color: var(--parchment);
+      border: none;
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      padding: 0.2rem 0;
+      cursor: pointer;
+      color-scheme: dark;
+      margin-top: 0.15rem;
+    }
+
+    /* Empty states */
+    .stats-empty {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      border: 2px dashed rgba(26,22,16,0.25);
+      margin: 1rem 0;
+    }
+    .stats-empty .icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    .stats-empty p {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-size: 1rem;
+      color: var(--ink);
+      margin: 0.5rem 0 0;
+    }
+
+    /* Match stats card */
+    .match-stats {
+      border: 2px solid var(--ink);
+      background: var(--parchment-faint, #f4ead5);
+      margin: 0 0 1.5rem;
+      box-shadow: 4px 4px 0 var(--deep-blue);
+    }
+    .ms-header {
+      background: var(--deep-blue);
+      color: var(--parchment);
+      padding: 0.9rem 1rem;
+      text-align: center;
+      border-bottom: 2px solid var(--ink);
+    }
+    .ms-stage {
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      opacity: 0.75;
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+    }
+    .ms-teams {
+      font-family: var(--font-body);
+      font-weight: 900;
+      font-size: 1.05rem;
+    }
+    .ms-kickoff {
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      opacity: 0.7;
+      margin-top: 0.25rem;
+    }
+
+    /* Banter quote block */
+    .ms-banter {
+      padding: 1.1rem 1rem;
+      background: var(--parchment);
+      border-bottom: 1px dashed rgba(26,22,16,0.2);
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 700;
+      font-size: 1rem;
+      line-height: 1.45;
+      color: var(--ink);
+      position: relative;
+    }
+    .ms-banter::before {
+      content: '❝';
+      font-size: 1.8rem;
+      color: var(--deep-red);
+      line-height: 1;
+      margin-right: 0.25rem;
+      vertical-align: -0.25rem;
+      font-family: serif;
+    }
+
+    /* Awaiting kickoff */
+    .ms-locked {
+      padding: 1.5rem 1rem;
+      text-align: center;
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink);
+      opacity: 0.7;
+    }
+    .ms-locked .big { display: block; font-size: 1.5rem; margin-bottom: 0.5rem; opacity: 1; }
+
+    /* Stats body */
+    .ms-body { padding: 1rem; }
+
+    /* Summary stats row (W/D/L counts + total) */
+    .ms-wdl {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .ms-wdl-cell {
+      background: var(--parchment);
+      border: 2px solid var(--ink);
+      padding: 0.6rem 0.4rem;
+      text-align: center;
+      position: relative;
+    }
+    .ms-wdl-cell.winner { background: var(--ochre, #e6c987); }
+    .ms-wdl-label {
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.62rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      opacity: 0.75;
+      margin-bottom: 0.2rem;
+    }
+    .ms-wdl-pct {
+      font-family: var(--font-display), Georgia, serif;
+      font-size: 1.6rem;
+      line-height: 1;
+      color: var(--deep-red);
+      font-weight: 700;
+    }
+    .ms-wdl-count {
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.7rem;
+      opacity: 0.75;
+      margin-top: 0.2rem;
+    }
+
+    /* Scoreline grid */
+    .ms-scores-title {
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--deep-red);
+      margin: 0.5rem 0 0.4rem;
+    }
+    .ms-scores {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .ms-score-pill {
+      background: var(--parchment);
+      border: 2px solid var(--ink);
+      padding: 0.35rem 0.6rem;
+      font-family: var(--font-display), Georgia, serif;
+      font-size: 0.95rem;
+      position: relative;
+      min-width: 44px;
+      text-align: center;
+    }
+    .ms-score-pill .count {
+      display: block;
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.6rem;
+      opacity: 0.7;
+      letter-spacing: 0.05em;
+      margin-top: 0.15rem;
+    }
+    .ms-score-pill.actual {
+      background: var(--deep-red);
+      color: var(--parchment);
+    }
+    .ms-score-pill.exact-match {
+      background: var(--ochre, #e6c987);
+      border-color: var(--ink);
+    }
+
+    /* Final score banner for completed matches */
+    .ms-final {
+      background: var(--ink);
+      color: var(--parchment);
+      padding: 0.8rem 1rem;
+      text-align: center;
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      border-bottom: 2px solid var(--ink);
+    }
+    .ms-final .score {
+      display: block;
+      font-family: var(--font-display), Georgia, serif;
+      font-size: 1.8rem;
+      letter-spacing: 0.05em;
+      color: var(--parchment);
+      margin-top: 0.3rem;
+    }
+
+    /* Loading & error states */
+    .stats-loading {
+      text-align: center;
+      padding: 3rem 1rem;
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      opacity: 0.6;
+    }
+
+    @media (max-width: 480px) {
+      .ms-wdl { gap: 0.3rem; }
+      .ms-wdl-pct { font-size: 1.3rem; }
+      .ms-score-pill { padding: 0.3rem 0.5rem; font-size: 0.85rem; min-width: 38px; }
+      .date-header { grid-template-columns: auto 1fr auto; gap: 0.4rem; }
+      .date-nav-btn { width: 2rem; height: 2rem; font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
+    <nav id="nav-links" class="nav-links"></nav>
+    <div id="nav-user"></div>
+  </div>
+</header>
+
+<main class="container">
+  <div class="date-header">
+    <button class="date-nav-btn" id="prev-day" aria-label="Previous day">◀</button>
+    <label class="date-display" for="date-input">
+      <span id="date-heading">—</span>
+      <input type="date" id="date-input" min="2026-06-11" max="2026-07-19">
+    </label>
+    <button class="date-nav-btn" id="next-day" aria-label="Next day">▶</button>
+  </div>
+
+  <div id="stats-content"><div class="stats-loading">Loading…</div></div>
+</main>
+
+<script src="/js/app.js"></script>
+<script>
+const user = requireAuth();
+buildNav();
+
+const TOURNAMENT_START = "2026-06-11";
+const TOURNAMENT_END   = "2026-07-19";
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+// ── Date helpers ─────────────────────────────────────────────────────
+function londonDateKey(d) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(d);
+  const y = parts.find(p => p.type === "year").value;
+  const m = parts.find(p => p.type === "month").value;
+  const day = parts.find(p => p.type === "day").value;
+  return `${y}-${m}-${day}`;
+}
+function prettyDate(key) {
+  // key is YYYY-MM-DD; render "Sat, 13 Jun 2026"
+  const [y, m, d] = key.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0)); // noon UTC to avoid TZ slippage
+  return dt.toLocaleDateString("en-GB", {
+    weekday: "short", day: "numeric", month: "short", year: "numeric"
+  });
+}
+function addDays(key, n) {
+  const [y, m, d] = key.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + n);
+  return londonDateKey(dt);
+}
+function clampDate(key) {
+  if (key < TOURNAMENT_START) return TOURNAMENT_START;
+  if (key > TOURNAMENT_END) return TOURNAMENT_END;
+  return key;
+}
+
+// Default: today (London), clamped to tournament window
+let currentDate = clampDate(londonDateKey(new Date()));
+
+// ── UI wiring ───────────────────────────────────────────────────────
+const dateInput = document.getElementById("date-input");
+const dateHeading = document.getElementById("date-heading");
+const prevBtn = document.getElementById("prev-day");
+const nextBtn = document.getElementById("next-day");
+
+function updateDateUI() {
+  dateInput.value = currentDate;
+  dateHeading.textContent = prettyDate(currentDate);
+  prevBtn.disabled = currentDate <= TOURNAMENT_START;
+  nextBtn.disabled = currentDate >= TOURNAMENT_END;
+}
+
+dateInput.addEventListener("change", () => {
+  currentDate = clampDate(dateInput.value);
+  updateDateUI();
+  loadStats();
+});
+prevBtn.addEventListener("click", () => {
+  currentDate = clampDate(addDays(currentDate, -1));
+  updateDateUI();
+  loadStats();
+});
+nextBtn.addEventListener("click", () => {
+  currentDate = clampDate(addDays(currentDate, 1));
+  updateDateUI();
+  loadStats();
+});
+
+// ── Load ─────────────────────────────────────────────────────────────
+async function loadStats() {
+  const content = document.getElementById("stats-content");
+  content.innerHTML = `<div class="stats-loading">Loading…</div>`;
+  try {
+    const data = await api("/match-stats?date=" + encodeURIComponent(currentDate));
+    render(data);
+  } catch (e) {
+    content.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
+  }
+}
+
+function render(data) {
+  const content = document.getElementById("stats-content");
+  if (!data.fixtures.length) {
+    content.innerHTML = `<div class="stats-empty">
+      <div class="icon">📅</div>
+      <p>No fixtures on ${esc(prettyDate(data.date))}.<br>Try another day.</p>
+    </div>`;
+    return;
+  }
+  content.innerHTML = data.fixtures.map(f => renderFixture(f, data.current_user_name)).join("");
+}
+
+// ── Fixture renderer ────────────────────────────────────────────────
+function renderFixture(f, currentUserName) {
+  const kickoffTime = new Date(f.kickoff_utc).toLocaleTimeString("en-GB", {
+    hour: "2-digit", minute: "2-digit", timeZone: "Europe/London"
+  });
+
+  let header = `<div class="ms-header">
+    <div class="ms-stage">${esc(f.stage)}</div>
+    <div class="ms-teams">${f.flag_a || "🏴"} ${esc(f.team_a)} <span style="opacity:0.6">vs</span> ${esc(f.team_b)} ${f.flag_b || "🏴"}</div>
+    <div class="ms-kickoff">Kick-off ${kickoffTime} UK</div>
+  </div>`;
+
+  // Match hasn't kicked off yet — no predictions revealed
+  if (!f.kicked_off) {
+    return `<div class="match-stats">
+      ${header}
+      <div class="ms-locked">
+        <span class="big">🔒</span>
+        Predictions hidden until kick-off
+      </div>
+    </div>`;
+  }
+
+  // Match has kicked off — show final score banner if known
+  let finalBanner = "";
+  if (f.has_result) {
+    finalBanner = `<div class="ms-final">
+      ★ Final ★
+      <span class="score">${f.actual_a} – ${f.actual_b}</span>
+    </div>`;
+  }
+
+  if (!f.predictions.length) {
+    return `<div class="match-stats">
+      ${header}
+      ${finalBanner}
+      <div class="ms-locked">
+        <span class="big">🦗</span>
+        No-one predicted this one. Crickets.
+      </div>
+    </div>`;
+  }
+
+  const summary = buildSummary(f);
+  const banter = pickBanter(f, summary, currentUserName);
+
+  // W/D/L cells
+  const total = summary.total;
+  const homePct = Math.round(100 * summary.home / total);
+  const drawPct = Math.round(100 * summary.draw / total);
+  const awayPct = Math.round(100 * summary.away / total);
+  const actualResult = f.has_result
+    ? (f.actual_a > f.actual_b ? "home" : f.actual_b > f.actual_a ? "away" : "draw")
+    : null;
+
+  const wdlHtml = `
+    <div class="ms-wdl">
+      <div class="ms-wdl-cell${actualResult === "home" ? " winner" : ""}">
+        <div class="ms-wdl-label">${esc(shortName(f.team_a))} win</div>
+        <div class="ms-wdl-pct">${homePct}%</div>
+        <div class="ms-wdl-count">${summary.home}/${total}</div>
+      </div>
+      <div class="ms-wdl-cell${actualResult === "draw" ? " winner" : ""}">
+        <div class="ms-wdl-label">Draw</div>
+        <div class="ms-wdl-pct">${drawPct}%</div>
+        <div class="ms-wdl-count">${summary.draw}/${total}</div>
+      </div>
+      <div class="ms-wdl-cell${actualResult === "away" ? " winner" : ""}">
+        <div class="ms-wdl-label">${esc(shortName(f.team_b))} win</div>
+        <div class="ms-wdl-pct">${awayPct}%</div>
+        <div class="ms-wdl-count">${summary.away}/${total}</div>
+      </div>
+    </div>`;
+
+  // Scoreline pills (top ~8 most popular)
+  const topScores = [...summary.scoreMap.entries()]
+    .sort((a, b) => b[1].count - a[1].count)
+    .slice(0, 10);
+  const actualKey = f.has_result ? `${f.actual_a}-${f.actual_b}` : null;
+
+  const pillsHtml = topScores.map(([key, data]) => {
+    const isActual = key === actualKey;
+    const cls = isActual ? "ms-score-pill actual" : "ms-score-pill";
+    return `<div class="${cls}">${esc(key.replace("-", "–"))}<span class="count">×${data.count}</span></div>`;
+  }).join("");
+
+  return `<div class="match-stats">
+    ${header}
+    ${finalBanner}
+    <div class="ms-banter">${banter}</div>
+    <div class="ms-body">
+      ${wdlHtml}
+      <div class="ms-scores-title">Predicted scorelines</div>
+      <div class="ms-scores">${pillsHtml}</div>
+    </div>
+  </div>`;
+}
+
+// Shorten long country names for the W/D/L cells
+function shortName(name) {
+  if (name.length <= 10) return name;
+  // Specific common cases
+  const map = {
+    "United States": "USA",
+    "South Korea": "S. Korea",
+    "South Africa": "S. Africa",
+    "Saudi Arabia": "S. Arabia",
+    "Netherlands": "Dutch",
+    "Switzerland": "Swiss",
+    "New Zealand": "NZ",
+  };
+  if (map[name]) return map[name];
+  return name.slice(0, 9) + "…";
+}
+
+// ── Summary stats ───────────────────────────────────────────────────
+function buildSummary(f) {
+  let home = 0, draw = 0, away = 0;
+  const scoreMap = new Map(); // "a-b" -> { count, players: [] }
+  let totalGoals = 0;
+  let maxTotal = 0, minTotal = Infinity;
+
+  for (const p of f.predictions) {
+    if (p.pred_a > p.pred_b) home++;
+    else if (p.pred_b > p.pred_a) away++;
+    else draw++;
+
+    const key = `${p.pred_a}-${p.pred_b}`;
+    if (!scoreMap.has(key)) scoreMap.set(key, { count: 0, players: [] });
+    const entry = scoreMap.get(key);
+    entry.count++;
+    entry.players.push(p.player_name);
+
+    const t = p.pred_a + p.pred_b;
+    totalGoals += t;
+    if (t > maxTotal) maxTotal = t;
+    if (t < minTotal) minTotal = t;
+  }
+
+  return {
+    total: f.predictions.length,
+    home, draw, away,
+    scoreMap,
+    avgGoals: totalGoals / f.predictions.length,
+    maxTotal, minTotal,
+    predictions: f.predictions,
+  };
+}
+
+// ── Banter engine ───────────────────────────────────────────────────
+// Given the fixture and summary, pick a line. Templates are seeded by
+// fixture_id so the same match always gets the same banter across refreshes.
+function pickBanter(f, s, currentUserName) {
+  const a = f.team_a, b = f.team_b;
+  const total = s.total;
+  const hp = s.home / total, dp = s.draw / total, ap = s.away / total;
+  const topResult = Math.max(hp, dp, ap);
+
+  // Find most popular scoreline
+  const sortedScores = [...s.scoreMap.entries()].sort((x, y) => y[1].count - x[1].count);
+  const topScore = sortedScores[0];
+  const topScoreKey = topScore[0];
+  const topScoreCount = topScore[1].count;
+  const topScorePct = topScoreCount / total;
+
+  // Lone wolves: predictions held by exactly one player
+  const loneEntries = sortedScores.filter(([, v]) => v.count === 1);
+  const hasLoneWolf = loneEntries.length > 0 && total >= 3;
+
+  // Candidate lines. Each returns a string or null if it doesn't fit.
+  const candidates = [];
+
+  // Overwhelming favourite
+  if (topResult >= 0.75 && total >= 3) {
+    if (hp === topResult) {
+      candidates.push(`Everyone's convinced <strong>${esc(a)}</strong> walk this. <strong>${total - s.home}</strong> brave soul${total - s.home === 1 ? "" : "s"} said otherwise.`);
+      candidates.push(`The crowd's backed <strong>${esc(a)}</strong> hard — <strong>${Math.round(hp*100)}%</strong> have them winning.`);
+    } else if (ap === topResult) {
+      candidates.push(`It's a bloodbath: <strong>${Math.round(ap*100)}%</strong> have <strong>${esc(b)}</strong> doing the business.`);
+      candidates.push(`Everyone's backing <strong>${esc(b)}</strong>. <strong>${esc(a)}</strong> getting zero love.`);
+    } else {
+      candidates.push(`The collective wisdom says draw. <strong>${Math.round(dp*100)}%</strong> seeing a points share.`);
+      candidates.push(`No-one can split them — <strong>${Math.round(dp*100)}%</strong> predicting a stalemate.`);
+    }
+  }
+
+  // Tight split
+  if (topResult < 0.5 && total >= 4) {
+    candidates.push(`Properly divided on this one — ${Math.round(hp*100)}% ${esc(a)}, ${Math.round(dp*100)}% draw, ${Math.round(ap*100)}% ${esc(b)}. Flip a coin.`);
+    candidates.push(`No consensus here. The punters are split down the middle.`);
+  }
+
+  // Score consensus
+  if (topScorePct >= 0.3 && topScoreCount >= 2) {
+    const [pa, pb] = topScoreKey.split("-");
+    candidates.push(`<strong>${topScoreCount}</strong> people all seeing the same thing: <strong>${pa}–${pb}</strong> is the people's choice.`);
+    if (topScoreCount >= 3) {
+      candidates.push(`<strong>${pa}–${pb}</strong> the groupthink favourite. Either genius or lemming behaviour.`);
+    }
+  }
+
+  // Goalfest expected
+  if (s.avgGoals >= 4) {
+    candidates.push(`Average predicted total: <strong>${s.avgGoals.toFixed(1)}</strong> goals. Someone's expecting a basketball match.`);
+    candidates.push(`<strong>${s.avgGoals.toFixed(1)}</strong> goals on average. Bring popcorn.`);
+  }
+
+  // Bore-draw expected
+  if (s.avgGoals < 1.5) {
+    candidates.push(`Average <strong>${s.avgGoals.toFixed(1)}</strong> goals predicted. Pack a thermos.`);
+    candidates.push(`The punters smell a snoozer — average <strong>${s.avgGoals.toFixed(1)}</strong> goals.`);
+  }
+
+  // Wild spread
+  if (s.maxTotal - s.minTotal >= 5) {
+    candidates.push(`Predictions ranging from <strong>${s.minTotal}</strong> to <strong>${s.maxTotal}</strong> goals. Nobody's got a clue.`);
+  }
+
+  // Lone wolf mention (if we have a fun outlier)
+  if (hasLoneWolf) {
+    // Pick the most extreme scoreline held by one person — biggest goal total
+    const wolves = loneEntries
+      .map(([key, v]) => {
+        const [pa, pb] = key.split("-").map(Number);
+        return { key, player: v.players[0], pa, pb, total: pa + pb };
+      })
+      .sort((x, y) => y.total - x.total);
+    const w = wolves[0];
+    if (w.total >= 4) {
+      const isYou = w.player === currentUserName;
+      const whoName = isYou ? "You are" : `<strong>${esc(w.player)}</strong> is`;
+      candidates.push(`${whoName} the only one predicting <strong>${w.pa}–${w.pb}</strong>. Confidence ${isYou ? "or madness" : "or delusion"}, you decide.`);
+    }
+    // Unanimous wolf for a result direction
+    if (s.home === 1 && total >= 4) {
+      const wolf = s.predictions.find(p => p.pred_a > p.pred_b);
+      if (wolf) {
+        const isYou = wolf.player_name === currentUserName;
+        const whoName = isYou ? "You're" : `<strong>${esc(wolf.player_name)}</strong> is`;
+        candidates.push(`${whoName} the lone voice backing <strong>${esc(a)}</strong>. Vindication or embarrassment incoming.`);
+      }
+    }
+    if (s.away === 1 && total >= 4) {
+      const wolf = s.predictions.find(p => p.pred_b > p.pred_a);
+      if (wolf) {
+        const isYou = wolf.player_name === currentUserName;
+        const whoName = isYou ? "You're" : `<strong>${esc(wolf.player_name)}</strong> is`;
+        candidates.push(`${whoName} flying solo on the <strong>${esc(b)}</strong> win. Brave.`);
+      }
+    }
+  }
+
+  // Very small sample
+  if (total <= 2) {
+    candidates.push(`Only <strong>${total}</strong> brave souls bothered to predict this one.`);
+  }
+
+  // Result-aware lines (if match has a final score)
+  if (f.has_result) {
+    const correctResult = s.predictions.filter(p => {
+      const pr = p.pred_a > p.pred_b ? "H" : p.pred_b > p.pred_a ? "A" : "D";
+      const ar = f.actual_a > f.actual_b ? "H" : f.actual_b > f.actual_a ? "A" : "D";
+      return pr === ar;
+    }).length;
+    const exactCount = s.predictions.filter(p => p.pred_a === f.actual_a && p.pred_b === f.actual_b).length;
+
+    if (exactCount >= 1) {
+      candidates.push(`<strong>${exactCount}</strong> ${exactCount === 1 ? "person" : "people"} nailed the exact score. Showing off.`);
+    }
+    if (correctResult === 0) {
+      candidates.push(`Nobody — <em>nobody</em> — got this right. Collective humbling.`);
+    }
+    if (correctResult === total) {
+      candidates.push(`Full house. Every prediction got the right result. Suspicious.`);
+    }
+  }
+
+  // Fallback
+  if (!candidates.length) {
+    candidates.push(`<strong>${total}</strong> predictions in. Take a look.`);
+  }
+
+  // Deterministic pick: seed by fixture_id so the line doesn't change on refresh
+  const seed = hashString(f.fixture_id);
+  return candidates[seed % candidates.length];
+}
+
+function hashString(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) {
+    h = ((h << 5) - h) + s.charCodeAt(i);
+    h |= 0;
+  }
+  return Math.abs(h);
+}
+
+// Init
+updateDateUI();
+loadStats();
+</script>
+</body>
+</html>
