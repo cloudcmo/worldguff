@@ -77,6 +77,7 @@ function buildNav() {
   if (user) {
     nav.innerHTML = `
       <a href="/predictions.html" ${location.pathname.includes("predictions") ? 'class="active"' : ""}>⚽ My Picks</a>
+      <a href="/stats.html" ${location.pathname.includes("stats") ? 'class="active"' : ""}>📊 Stats</a>
       <a href="/leaderboard.html" ${location.pathname.includes("leaderboard") ? 'class="active"' : ""}>🏆 Table</a>
       ${user.is_admin ? `<a href="/admin.html" ${location.pathname.includes("admin") ? 'class="active"' : ""}>⚙️ Admin</a>` : ""}
     `;
