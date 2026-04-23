@@ -15,6 +15,45 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="World Guff">
   <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* Sort toggle — segmented control */
+    .sort-toggle {
+      display: flex;
+      justify-content: center;
+      margin: 0 0 1.25rem;
+    }
+    .sort-toggle-inner {
+      display: inline-flex;
+      background: var(--parchment-faint, #f4ead5);
+      border: 2px solid var(--ink, #1a1610);
+      box-shadow: 3px 3px 0 var(--deep-blue, #1d3557);
+      padding: 3px;
+    }
+    .sort-btn {
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 0.55rem 1.1rem;
+      background: transparent;
+      color: var(--ink, #1a1610);
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      transition: background 0.12s, color 0.12s;
+    }
+    .sort-btn[aria-pressed="true"] {
+      background: var(--deep-red, #8a2432);
+      color: var(--parchment, #f7ecd4);
+    }
+    .sort-btn:focus-visible {
+      outline: 2px solid var(--deep-blue, #1d3557);
+      outline-offset: 2px;
+    }
+    @media (max-width: 420px) {
+      .sort-btn { padding: 0.5rem 0.8rem; font-size: 0.72rem; letter-spacing: 0.12em; }
+    }
+  </style>
 </head>
 <body>
 <header class="site-header">
@@ -85,6 +124,17 @@ const user = requireAuth();
 buildNav();
 
 let allFixtures = [];
+
+// ── Sort preference ───────────────────────────────────────────────────
+const SORT_KEY = "wg_fixture_sort";
+function getSortMode() {
+  const v = localStorage.getItem(SORT_KEY);
+  return v === "group" ? "group" : "chrono"; // default chronological
+}
+function setSortMode(mode) {
+  localStorage.setItem(SORT_KEY, mode);
+  renderFixtures(allFixtures);
+}
 
 // ── Invite ────────────────────────────────────────────────────────────
 const INVITE_URL = window.location.origin + "/";
@@ -199,6 +249,72 @@ function renderProgress(fixtures) {
   document.getElementById("progress-fill").style.width = pct + "%";
 }
 
+// ── Grouping helpers ─────────────────────────────────────────────────
+function dateHeading(utcStr) {
+  // e.g. "Tue 9 Jun 2026"
+  return new Date(utcStr).toLocaleDateString("en-GB", {
+    weekday: "short", day: "numeric", month: "short", year: "numeric",
+    timeZone: "Europe/London"
+  });
+}
+function dateKey(utcStr) {
+  // YYYY-MM-DD in London time, used as the stable sort/group key
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date(utcStr));
+  const y = parts.find(p => p.type === "year").value;
+  const m = parts.find(p => p.type === "month").value;
+  const d = parts.find(p => p.type === "day").value;
+  return `${y}-${m}-${d}`;
+}
+
+function groupFixtures(fixtures, mode) {
+  // Returns an ordered array of { title, subtitle, matches } sections
+  if (mode === "group") {
+    // Stage order preserved from the sheet's natural ordering
+    const byStage = new Map();
+    for (const f of fixtures) {
+      if (!byStage.has(f.stage)) byStage.set(f.stage, []);
+      byStage.get(f.stage).push(f);
+    }
+    // Within each stage, sort by kickoff so earliest match appears first
+    const sections = [];
+    for (const [stage, matches] of byStage) {
+      matches.sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
+      sections.push({
+        title: stage,
+        subtitle: `${matches.length} match${matches.length !== 1 ? "es" : ""}`,
+        matches,
+      });
+    }
+    return sections;
+  }
+
+  // Chronological — group by calendar date (London)
+  const sorted = [...fixtures].sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
+  const byDate = new Map();
+  for (const f of sorted) {
+    const k = dateKey(f.kickoff_utc);
+    if (!byDate.has(k)) byDate.set(k, { heading: dateHeading(f.kickoff_utc), matches: [] });
+    byDate.get(k).matches.push(f);
+  }
+  return [...byDate.values()].map(g => ({
+    title: g.heading,
+    subtitle: `${g.matches.length} match${g.matches.length !== 1 ? "es" : ""}`,
+    matches: g.matches,
+  }));
+}
+
+function renderSortToggle(mode) {
+  return `
+    <div class="sort-toggle" role="group" aria-label="Sort fixtures">
+      <div class="sort-toggle-inner">
+        <button type="button" class="sort-btn" aria-pressed="${mode === "chrono"}" onclick="setSortMode('chrono')">By date</button>
+        <button type="button" class="sort-btn" aria-pressed="${mode === "group"}" onclick="setSortMode('group')">By stage</button>
+      </div>
+    </div>`;
+}
+
 function renderFixtures(fixtures) {
   const content = document.getElementById("main-content");
   if (!fixtures.length) {
@@ -206,21 +322,18 @@ function renderFixtures(fixtures) {
     return;
   }
 
-  const byStage = {};
-  for (const f of fixtures) {
-    if (!byStage[f.stage]) byStage[f.stage] = [];
-    byStage[f.stage].push(f);
-  }
+  const mode = getSortMode();
+  const sections = groupFixtures(fixtures, mode);
 
-  let html = "";
-  for (const [stage, matches] of Object.entries(byStage)) {
+  let html = renderSortToggle(mode);
+  for (const section of sections) {
     html += `<div class="card">
       <div class="card-header">
-        <h2>${stage}</h2>
-        <span class="stage-label">${matches.length} matches</span>
+        <h2>${section.title}</h2>
+        <span class="stage-label">${section.subtitle}</span>
       </div>
       <div class="card-body" style="padding:0 1.1rem">`;
-    for (const f of matches) html += renderFixture(f);
+    for (const f of section.matches) html += renderFixture(f);
     html += `</div></div>`;
   }
   content.innerHTML = html;
