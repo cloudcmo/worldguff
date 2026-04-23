@@ -65,6 +65,17 @@
       margin-right: -1.1rem;
       padding-left: 1.1rem;
       padding-right: 1.1rem;
+      transition: opacity 0.5s ease, max-height 0.5s ease;
+      max-height: 1200px;
+      overflow: hidden;
+    }
+    .poll-inline.fading {
+      opacity: 0;
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      margin-top: 0;
+      margin-bottom: 0;
     }
     .poll-inline .poll-tag {
       font-family: var(--font-mono), ui-monospace, monospace;
@@ -83,6 +94,39 @@
       color: var(--ink);
     }
     .poll-inline .poll-option { margin-bottom: 0.45rem; }
+
+    /* Selected state — when you've clicked an option */
+    .poll-inline .poll-option.selected {
+      background: var(--deep-red, #8a2432);
+      color: var(--parchment, #f7ecd4);
+      border-color: var(--deep-red, #8a2432);
+    }
+    .poll-inline .poll-option.selected::after {
+      content: " ✓";
+      font-weight: 700;
+    }
+    .poll-inline .poll-option[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .poll-inline .poll-option.selected[disabled] {
+      opacity: 1; /* keep selected fully opaque */
+    }
+
+    /* Thanks banner — replaces buttons once confirmed */
+    .poll-thanks {
+      display: inline-block;
+      margin-top: 0.4rem;
+      padding: 0.55rem 1rem;
+      background: var(--success-bg, #d4f4dd);
+      color: var(--success, #1f7a3a);
+      border: 2px solid var(--success, #1f7a3a);
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.82rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
 
     /* Polls results block (after voting, lives below fixtures) */
     .polls-results-card { margin-top: 1.5rem; }
@@ -158,6 +202,11 @@ buildNav();
 
 let allFixtures = [];
 let allPolls = [];
+// Polls that the user has just voted on in THIS session, but which we haven't
+// yet demoted to the results panel. They remain rendered in place (in "Thanks!"
+// state) for POLL_LINGER_MS before we re-render and let them drop to the results.
+const justVotedLocally = new Map(); // poll_id -> { answer, at: Date.now() }
+const POLL_LINGER_MS = 10000;
 
 // ── HTML escape for safe attribute values ─────────────────────────────
 function esc(s) {
@@ -173,7 +222,7 @@ function esc(s) {
 const SORT_KEY = "wg_fixture_sort";
 function getSortMode() {
   const v = localStorage.getItem(SORT_KEY);
-  return v === "group" ? "group" : "chrono"; // default chronological
+  return v === "group" ? "group" : "chrono";
 }
 function setSortMode(mode) {
   localStorage.setItem(SORT_KEY, mode);
@@ -318,8 +367,6 @@ function groupFixtures(fixtures, mode) {
     }
     return sections;
   }
-
-  // Chronological — group by London calendar date
   const sorted = [...fixtures].sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
   const byDate = new Map();
   for (const f of sorted) {
@@ -345,15 +392,12 @@ function renderSortToggle(mode) {
 }
 
 // ── Poll interspersion ───────────────────────────────────────────────
-// Build a flat list of ALL rendered items (fixtures + unvoted polls) in display order.
-// Polls slot in every Nth position of the flat list.
 const POLL_INTERVAL = 4;
 
-function weaveWithPolls(sections, unvotedPolls) {
-  // Flatten fixtures into a single ordered list tagged with section membership,
-  // then insert polls at every POLL_INTERVAL-th slot across the whole list.
-  // Each section will rebuild its own matches+polls array below.
-  if (!unvotedPolls.length) return sections.map(s => ({ ...s, items: s.matches.map(m => ({ kind: 'fixture', fixture: m })) }));
+function weaveWithPolls(sections, pollsToWeave) {
+  if (!pollsToWeave.length) {
+    return sections.map(s => ({ ...s, items: s.matches.map(m => ({ kind: 'fixture', fixture: m })) }));
+  }
 
   let fixtureCounter = 0;
   let pollIdx = 0;
@@ -364,23 +408,19 @@ function weaveWithPolls(sections, unvotedPolls) {
     for (const m of section.matches) {
       items.push({ kind: 'fixture', fixture: m });
       fixtureCounter++;
-      // After every POLL_INTERVAL-th fixture, drop in the next poll (if any left)
-      if (fixtureCounter % POLL_INTERVAL === 0 && pollIdx < unvotedPolls.length) {
-        items.push({ kind: 'poll', poll: unvotedPolls[pollIdx++] });
+      if (fixtureCounter % POLL_INTERVAL === 0 && pollIdx < pollsToWeave.length) {
+        items.push({ kind: 'poll', poll: pollsToWeave[pollIdx++] });
       }
     }
     newSections.push({ ...section, items });
   }
 
-  // If there are still unvoted polls left (fewer than POLL_INTERVAL fixtures between them
-  // and the end of the list), append remaining polls to the final section
-  if (pollIdx < unvotedPolls.length && newSections.length) {
+  if (pollIdx < pollsToWeave.length && newSections.length) {
     const last = newSections[newSections.length - 1];
-    while (pollIdx < unvotedPolls.length) {
-      last.items.push({ kind: 'poll', poll: unvotedPolls[pollIdx++] });
+    while (pollIdx < pollsToWeave.length) {
+      last.items.push({ kind: 'poll', poll: pollsToWeave[pollIdx++] });
     }
   }
-
   return newSections;
 }
 
@@ -393,8 +433,13 @@ function renderFixtures(fixtures) {
 
   const mode = getSortMode();
   const sections = groupFixtures(fixtures, mode);
-  const unvotedPolls = allPolls.filter(p => !p.voted);
-  const woven = weaveWithPolls(sections, unvotedPolls);
+
+  // Show in-list: polls the user hasn't voted on yet (from server),
+  // PLUS any polls they just voted on in this session (still lingering).
+  const pollsInList = allPolls.filter(p =>
+    !p.voted || justVotedLocally.has(p.poll_id)
+  );
+  const woven = weaveWithPolls(sections, pollsInList);
 
   let html = renderSortToggle(mode);
   for (const section of woven) {
@@ -415,22 +460,40 @@ function renderFixtures(fixtures) {
 
 function renderInlinePoll(poll) {
   const pid = esc(poll.poll_id);
-  let optHtml = poll.options.map(opt =>
-    `<button class="poll-option" data-poll="${pid}" data-answer="${esc(opt)}">${esc(opt)}</button>`
-  ).join("");
+  const justVoted = justVotedLocally.get(poll.poll_id);
+  const locked = !!justVoted;
+  const selectedAnswer = justVoted ? justVoted.answer : null;
 
-  if (poll.has_other) {
-    optHtml += `
+  const optHtml = poll.options.map(opt => {
+    const isSelected = selectedAnswer === opt;
+    const cls = `poll-option${isSelected ? " selected" : ""}`;
+    const disabledAttr = locked ? " disabled" : "";
+    return `<button class="${cls}" data-poll="${pid}" data-answer="${esc(opt)}"${disabledAttr}>${esc(opt)}</button>`;
+  }).join("");
+
+  // Other input: only show when NOT locked
+  let otherHtml = "";
+  if (poll.has_other && !locked) {
+    otherHtml = `
       <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
         <input type="text" id="other-${pid}" placeholder="Other — type your answer" style="flex:1;font-size:0.9rem">
         <button class="btn" style="padding:0.5rem 1rem;font-size:0.78rem" data-poll-other="${pid}">Submit</button>
       </div>`;
+  } else if (poll.has_other && locked && !poll.options.includes(selectedAnswer)) {
+    // User submitted an "Other" answer — show it as a read-only line
+    otherHtml = `<div style="margin-top:0.5rem;font-family:var(--font-mono);font-size:0.82rem;opacity:0.75">Your answer: <strong>${esc(selectedAnswer)}</strong></div>`;
   }
 
-  return `<div class="poll-inline">
+  const thanksHtml = locked
+    ? `<div class="poll-thanks">✓ Thanks!</div>`
+    : "";
+
+  return `<div class="poll-inline" data-poll-card="${pid}">
     <div class="poll-tag">🎲 Fun question · no points</div>
     <div class="poll-question">${esc(poll.question)}</div>
     ${optHtml}
+    ${otherHtml}
+    ${thanksHtml}
   </div>`;
 }
 
@@ -633,7 +696,8 @@ async function autoguessAll() {
 // ── Voted polls results (shown below fixtures) ───────────────────────
 function renderVotedPollsResults() {
   const sec = document.getElementById("polls-section");
-  const voted = allPolls.filter(p => p.voted);
+  // Show polls that are voted AND no longer lingering in the main list
+  const voted = allPolls.filter(p => p.voted && !justVotedLocally.has(p.poll_id));
   if (!voted.length) { sec.innerHTML = ""; return; }
 
   let html = `<div class="card poll-card polls-results-card">
@@ -683,30 +747,89 @@ function renderVotedPoll(poll) {
   </div>`;
 }
 
-// ── Poll submission (delegated click handler — fixes the broken onclick bug) ─
-async function votePoll(poll_id, answer) {
+// ── Poll submission ───────────────────────────────────────────────────
+// New flow:
+//  1. User clicks option → immediately POST, then mark this poll as "just voted"
+//     and re-render in place so the clicked option shows selected + "✓ Thanks!" banner.
+//  2. After POLL_LINGER_MS, refresh from server so aggregates are up-to-date,
+//     and remove from justVotedLocally so the poll drops to the results panel.
+
+async function submitPollVote(poll_id, answer, triggerEl) {
+  // Optimistic UI: lock the whole poll card visually right away
+  const card = document.querySelector(`[data-poll-card="${CSS.escape(poll_id)}"]`);
+  if (card) {
+    // Disable all option buttons + any Submit button inside
+    card.querySelectorAll(".poll-option").forEach(b => {
+      b.disabled = true;
+      if (b.dataset.answer === answer) b.classList.add("selected");
+    });
+    // Replace Submit row with Thanks banner
+    const submitBtn = card.querySelector("[data-poll-other]");
+    if (submitBtn) {
+      const thanks = document.createElement("div");
+      thanks.className = "poll-thanks";
+      thanks.textContent = "✓ Thanks!";
+      submitBtn.parentElement.replaceWith(thanks);
+    } else if (!card.querySelector(".poll-thanks")) {
+      const thanks = document.createElement("div");
+      thanks.className = "poll-thanks";
+      thanks.textContent = "✓ Thanks!";
+      card.appendChild(thanks);
+    }
+  }
+
   try {
     await api("/polls", { method: "POST", body: JSON.stringify({ poll_id, answer }) });
-    toast("Vote recorded! 🗳️");
-    load();
-  } catch (e) { toast(e.message, "error"); }
+  } catch (e) {
+    toast(e.message, "error");
+    // Unwind optimistic UI on error
+    if (card) {
+      card.querySelectorAll(".poll-option").forEach(b => {
+        b.disabled = false;
+        b.classList.remove("selected");
+      });
+      const thanks = card.querySelector(".poll-thanks");
+      if (thanks) thanks.remove();
+    }
+    return;
+  }
+
+  // Mark as just-voted so re-renders keep it in place, not in results panel
+  justVotedLocally.set(poll_id, { answer, at: Date.now() });
+
+  // After linger, refresh data from server and drop poll to results panel
+  setTimeout(async () => {
+    const cardNow = document.querySelector(`[data-poll-card="${CSS.escape(poll_id)}"]`);
+    if (cardNow) {
+      cardNow.classList.add("fading");
+    }
+    // Wait for CSS transition to finish before re-rendering
+    setTimeout(async () => {
+      justVotedLocally.delete(poll_id);
+      try {
+        const pollsData = await api("/polls");
+        allPolls = pollsData.polls || [];
+      } catch { /* leave allPolls alone; next load() will fix it */ }
+      renderAll();
+    }, 500);
+  }, POLL_LINGER_MS);
 }
 
 document.addEventListener("click", (e) => {
   const pollBtn = e.target.closest("[data-poll]");
-  if (pollBtn) {
+  if (pollBtn && !pollBtn.disabled) {
     e.preventDefault();
-    votePoll(pollBtn.dataset.poll, pollBtn.dataset.answer);
+    submitPollVote(pollBtn.dataset.poll, pollBtn.dataset.answer, pollBtn);
     return;
   }
   const otherBtn = e.target.closest("[data-poll-other]");
-  if (otherBtn) {
+  if (otherBtn && !otherBtn.disabled) {
     e.preventDefault();
     const pid = otherBtn.dataset.pollOther;
     const input = document.getElementById("other-" + pid);
     const answer = (input.value || "").trim();
     if (!answer) { toast("Type your answer first", "error"); return; }
-    votePoll(pid, answer);
+    submitPollVote(pid, answer, otherBtn);
   }
 });
 
