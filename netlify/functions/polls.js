@@ -9,7 +9,7 @@ exports.handler = async (event) => {
     const user = verifyToken(event.headers.authorization);
 
     const [pollRows, responseRows] = await Promise.all([
-      getRange("polls!A:F"),
+      getRange("polls!A:E"),
       getRange("poll_responses!A:D"),
     ]);
 
@@ -69,7 +69,7 @@ exports.handler = async (event) => {
     if (!poll_id || !answer) return respond(400, { error: "poll_id and answer required" });
 
     // Check poll exists and is live
-    const pollRows = await getRange("polls!A:F");
+    const pollRows = await getRange("polls!A:E");
     const polls = toObjects(pollRows);
     const poll = polls.find((p) => p.poll_id === poll_id);
     if (!poll) return respond(404, { error: "Poll not found" });
