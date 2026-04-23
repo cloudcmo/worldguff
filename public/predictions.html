@@ -54,17 +54,12 @@
       .sort-btn { padding: 0.5rem 0.8rem; font-size: 0.72rem; letter-spacing: 0.12em; }
     }
 
-    /* Inline poll card — slotted between fixtures */
+    /* Inline poll card — slotted between fixtures (navy block treatment) */
     .poll-inline {
-      border-top: 1px dashed rgba(26,22,16,0.2);
-      border-bottom: 1px dashed rgba(26,22,16,0.2);
-      padding: 1rem 0.5rem 0.9rem;
-      margin: 0.5rem 0;
-      background: var(--parchment-faint, #f4ead5);
-      margin-left: -1.1rem;
-      margin-right: -1.1rem;
-      padding-left: 1.1rem;
-      padding-right: 1.1rem;
+      padding: 1rem 1.1rem 1.1rem;
+      margin: 0.75rem -1.1rem;
+      background: var(--deep-blue, #1d3557);
+      color: var(--parchment, #f7ecd4);
       transition: opacity 0.5s ease, max-height 0.5s ease;
       max-height: 1200px;
       overflow: hidden;
@@ -82,31 +77,48 @@
       font-size: 0.68rem;
       letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: var(--deep-red, #8a2432);
-      margin-bottom: 0.35rem;
+      color: var(--parchment, #f7ecd4);
+      opacity: 0.75;
+      margin-bottom: 0.4rem;
     }
     .poll-inline .poll-question {
       font-family: var(--font-body);
       font-weight: 700;
       font-style: italic;
       font-size: 1rem;
-      margin-bottom: 0.75rem;
-      color: var(--ink);
+      margin-bottom: 0.9rem;
+      color: var(--parchment, #f7ecd4);
     }
-    .poll-inline .poll-option { margin-bottom: 0.45rem; }
+    /* Override inherited .poll-option styling so buttons are readable on navy */
+    .poll-inline .poll-option {
+      margin-bottom: 0.45rem;
+      background: var(--parchment, #f7ecd4);
+      color: var(--ink, #1a1610);
+      border: 2px solid var(--ink, #1a1610);
+    }
+    .poll-inline .poll-option:hover:not([disabled]) {
+      background: #fff;
+    }
+
+    /* "Other" input sits on navy — needs its own tweaks */
+    .poll-inline input[type="text"] {
+      background: var(--parchment, #f7ecd4);
+      color: var(--ink, #1a1610);
+      border: 2px solid var(--ink, #1a1610);
+    }
 
     /* Selected state — when you've clicked an option */
     .poll-inline .poll-option.selected {
       background: var(--deep-red, #8a2432);
       color: var(--parchment, #f7ecd4);
-      border-color: var(--deep-red, #8a2432);
+      border-color: var(--ink, #1a1610);
     }
     .poll-inline .poll-option.selected::after {
       content: " ✓";
       font-weight: 700;
     }
     .poll-inline .poll-option[disabled] {
-      opacity: 0.5;
+      opacity: 0.55;
       cursor: not-allowed;
     }
     .poll-inline .poll-option.selected[disabled] {
@@ -489,7 +501,7 @@ function renderInlinePoll(poll) {
     : "";
 
   return `<div class="poll-inline" data-poll-card="${pid}">
-    <div class="poll-tag">🎲 Fun question · no points</div>
+    <div class="poll-tag">🎲 Guff poll · no points</div>
     <div class="poll-question">${esc(poll.question)}</div>
     ${optHtml}
     ${otherHtml}
@@ -702,7 +714,7 @@ function renderVotedPollsResults() {
 
   let html = `<div class="card poll-card polls-results-card">
     <div class="card-header">
-      <h2>🎲 Results so far</h2>
+      <h2>🎲 Guff poll results</h2>
       <span class="stage-label">${voted.length} answered</span>
     </div>
     <div class="card-body">`;
