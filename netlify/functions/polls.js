@@ -9,8 +9,8 @@ exports.handler = async (event) => {
     const user = verifyToken(event.headers.authorization);
 
     const [pollRows, responseRows] = await Promise.all([
-      getRange("polls!A:F"),
-      getRange("poll_responses!A:D"),
+      getRange("polls!A:E"),
+      getRange("poll_responses!A:E"),
     ]);
 
     const polls = toObjects(pollRows);
@@ -69,14 +69,14 @@ exports.handler = async (event) => {
     if (!poll_id || !answer) return respond(400, { error: "poll_id and answer required" });
 
     // Check poll exists and is live
-    const pollRows = await getRange("polls!A:F");
+    const pollRows = await getRange("polls!A:E");
     const polls = toObjects(pollRows);
     const poll = polls.find((p) => p.poll_id === poll_id);
     if (!poll) return respond(404, { error: "Poll not found" });
     if (poll.live !== "TRUE") return respond(400, { error: "Poll not active" });
 
     // Check hasn't already voted
-    const responseRows = await getRange("poll_responses!A:D");
+    const responseRows = await getRange("poll_responses!A:E");
     const responses = toObjects(responseRows);
     const existing = responses.find(
       (r) => r.poll_id === poll_id && r.player_id === user.player_id
@@ -91,8 +91,9 @@ exports.handler = async (event) => {
     if (isOther && answer.length > 200) return respond(400, { error: "Answer too long" });
 
     const submitted_at = new Date().toISOString();
-    // columns: player_id | poll_id | answer | submitted_at
-    await appendRow("poll_responses", [user.player_id, poll_id, answer, submitted_at]);
+    const player_name = user.name || "";
+    // columns: player_id | player_name | poll_id | answer | submitted_at
+    await appendRow("poll_responses", [user.player_id, player_name, poll_id, answer, submitted_at]);
 
     return respond(200, { ok: true });
   }

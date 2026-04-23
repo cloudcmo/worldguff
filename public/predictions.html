@@ -53,6 +53,95 @@
     @media (max-width: 420px) {
       .sort-btn { padding: 0.5rem 0.8rem; font-size: 0.72rem; letter-spacing: 0.12em; }
     }
+
+    /* Inline poll card — slotted between fixtures (navy block treatment) */
+    .poll-inline {
+      padding: 1rem 1.1rem 1.1rem;
+      margin: 0.75rem -1.1rem;
+      background: var(--deep-blue, #1d3557);
+      color: var(--parchment, #f7ecd4);
+      transition: opacity 0.5s ease, max-height 0.5s ease;
+      max-height: 1200px;
+      overflow: hidden;
+    }
+    .poll-inline.fading {
+      opacity: 0;
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+    .poll-inline .poll-tag {
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--parchment, #f7ecd4);
+      opacity: 0.75;
+      margin-bottom: 0.4rem;
+    }
+    .poll-inline .poll-question {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-style: italic;
+      font-size: 1rem;
+      margin-bottom: 0.9rem;
+      color: var(--parchment, #f7ecd4);
+    }
+    /* Override inherited .poll-option styling so buttons are readable on navy */
+    .poll-inline .poll-option {
+      margin-bottom: 0.45rem;
+      background: var(--parchment, #f7ecd4);
+      color: var(--ink, #1a1610);
+      border: 2px solid var(--ink, #1a1610);
+    }
+    .poll-inline .poll-option:hover:not([disabled]) {
+      background: #fff;
+    }
+
+    /* "Other" input sits on navy — needs its own tweaks */
+    .poll-inline input[type="text"] {
+      background: var(--parchment, #f7ecd4);
+      color: var(--ink, #1a1610);
+      border: 2px solid var(--ink, #1a1610);
+    }
+
+    /* Selected state — when you've clicked an option */
+    .poll-inline .poll-option.selected {
+      background: var(--deep-red, #8a2432);
+      color: var(--parchment, #f7ecd4);
+      border-color: var(--ink, #1a1610);
+    }
+    .poll-inline .poll-option.selected::after {
+      content: " ✓";
+      font-weight: 700;
+    }
+    .poll-inline .poll-option[disabled] {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .poll-inline .poll-option.selected[disabled] {
+      opacity: 1; /* keep selected fully opaque */
+    }
+
+    /* Thanks banner — replaces buttons once confirmed */
+    .poll-thanks {
+      display: inline-block;
+      margin-top: 0.4rem;
+      padding: 0.55rem 1rem;
+      background: var(--success-bg, #d4f4dd);
+      color: var(--success, #1f7a3a);
+      border: 2px solid var(--success, #1f7a3a);
+      font-family: var(--font-mono), ui-monospace, monospace;
+      font-size: 0.82rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    /* Polls results block (after voting, lives below fixtures) */
+    .polls-results-card { margin-top: 1.5rem; }
   </style>
 </head>
 <body>
@@ -124,16 +213,32 @@ const user = requireAuth();
 buildNav();
 
 let allFixtures = [];
+let allPolls = [];
+// Polls that the user has just voted on in THIS session, but which we haven't
+// yet demoted to the results panel. They remain rendered in place (in "Thanks!"
+// state) for POLL_LINGER_MS before we re-render and let them drop to the results.
+const justVotedLocally = new Map(); // poll_id -> { answer, at: Date.now() }
+const POLL_LINGER_MS = 10000;
+
+// ── HTML escape for safe attribute values ─────────────────────────────
+function esc(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 // ── Sort preference ───────────────────────────────────────────────────
 const SORT_KEY = "wg_fixture_sort";
 function getSortMode() {
   const v = localStorage.getItem(SORT_KEY);
-  return v === "group" ? "group" : "chrono"; // default chronological
+  return v === "group" ? "group" : "chrono";
 }
 function setSortMode(mode) {
   localStorage.setItem(SORT_KEY, mode);
-  renderFixtures(allFixtures);
+  renderAll();
 }
 
 // ── Invite ────────────────────────────────────────────────────────────
@@ -142,21 +247,14 @@ const INVITE_TITLE = "World Guff";
 const INVITE_TEXT = "Join me in World Guff — the Soccerball Cup 2026 prediction league. Pick scores, earn points, top the table.";
 
 async function inviteFriends() {
-  // Try native share first (mobile + supported desktop browsers)
   if (navigator.share) {
     try {
-      await navigator.share({
-        title: INVITE_TITLE,
-        text: INVITE_TEXT,
-        url: INVITE_URL,
-      });
+      await navigator.share({ title: INVITE_TITLE, text: INVITE_TEXT, url: INVITE_URL });
       return;
     } catch (err) {
-      // User cancelled - silent ignore. Any other error -> fall through to fallback.
       if (err.name === "AbortError") return;
     }
   }
-  // Fallback: open the copy-link modal
   document.getElementById("invite-link").value = INVITE_URL;
   document.getElementById("invite-modal").classList.add("show");
 }
@@ -187,14 +285,19 @@ async function load() {
       api("/polls"),
     ]);
     allFixtures = predsData.fixtures;
+    allPolls = pollsData.polls || [];
     renderPoints(predsData);
     renderProgress(predsData.fixtures);
-    renderFixtures(predsData.fixtures);
-    renderPolls(pollsData.polls);
+    renderAll();
   } catch (e) {
     document.getElementById("main-content").innerHTML =
       `<div class="empty-state"><div class="icon">⚠️</div><p>${e.message}</p></div>`;
   }
+}
+
+function renderAll() {
+  renderFixtures(allFixtures);
+  renderVotedPollsResults();
 }
 
 function renderPoints(data) {
@@ -208,16 +311,12 @@ function renderPoints(data) {
 }
 
 function renderProgress(fixtures) {
-  // Only count fixtures that are still predictable (not locked) — that's the interesting remaining count
   const unlockedFixtures = fixtures.filter(f => !f.locked);
   const openToPredict = unlockedFixtures.filter(f => !f.prediction);
   const alreadyPredicted = unlockedFixtures.filter(f => f.prediction);
 
   const panel = document.getElementById("progress-panel");
-  if (unlockedFixtures.length === 0) {
-    panel.style.display = "none";
-    return;
-  }
+  if (unlockedFixtures.length === 0) { panel.style.display = "none"; return; }
   panel.style.display = "block";
 
   const done = alreadyPredicted.length;
@@ -226,10 +325,7 @@ function renderProgress(fixtures) {
   const pct = total ? Math.round((done / total) * 100) : 0;
 
   const emoji = remaining === 0 ? "🏆" :
-                pct >= 75 ? "😁" :
-                pct >= 50 ? "🙂" :
-                pct >= 25 ? "😐" : "🤖";
-
+                pct >= 75 ? "😁" : pct >= 50 ? "🙂" : pct >= 25 ? "😐" : "🤖";
   document.getElementById("progress-emoji").textContent = emoji;
 
   if (remaining === 0) {
@@ -239,8 +335,7 @@ function renderProgress(fixtures) {
     document.getElementById("btn-autoguess-hint").style.display = "none";
   } else {
     document.getElementById("progress-count").innerHTML = `<span class="remaining">${remaining}</span> left to predict`;
-    document.getElementById("progress-label").textContent =
-      `${done}/${total} done · ${pct}% complete`;
+    document.getElementById("progress-label").textContent = `${done}/${total} done · ${pct}% complete`;
     document.getElementById("btn-autoguess-all").style.display = "block";
     document.getElementById("btn-autoguess-hint").style.display = "block";
     document.getElementById("btn-autoguess-all").textContent =
@@ -251,14 +346,12 @@ function renderProgress(fixtures) {
 
 // ── Grouping helpers ─────────────────────────────────────────────────
 function dateHeading(utcStr) {
-  // e.g. "Tue 9 Jun 2026"
   return new Date(utcStr).toLocaleDateString("en-GB", {
     weekday: "short", day: "numeric", month: "short", year: "numeric",
     timeZone: "Europe/London"
   });
 }
 function dateKey(utcStr) {
-  // YYYY-MM-DD in London time, used as the stable sort/group key
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit"
   }).formatToParts(new Date(utcStr));
@@ -269,15 +362,12 @@ function dateKey(utcStr) {
 }
 
 function groupFixtures(fixtures, mode) {
-  // Returns an ordered array of { title, subtitle, matches } sections
   if (mode === "group") {
-    // Stage order preserved from the sheet's natural ordering
     const byStage = new Map();
     for (const f of fixtures) {
       if (!byStage.has(f.stage)) byStage.set(f.stage, []);
       byStage.get(f.stage).push(f);
     }
-    // Within each stage, sort by kickoff so earliest match appears first
     const sections = [];
     for (const [stage, matches] of byStage) {
       matches.sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
@@ -289,8 +379,6 @@ function groupFixtures(fixtures, mode) {
     }
     return sections;
   }
-
-  // Chronological — group by calendar date (London)
   const sorted = [...fixtures].sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
   const byDate = new Map();
   for (const f of sorted) {
@@ -315,6 +403,39 @@ function renderSortToggle(mode) {
     </div>`;
 }
 
+// ── Poll interspersion ───────────────────────────────────────────────
+const POLL_INTERVAL = 4;
+
+function weaveWithPolls(sections, pollsToWeave) {
+  if (!pollsToWeave.length) {
+    return sections.map(s => ({ ...s, items: s.matches.map(m => ({ kind: 'fixture', fixture: m })) }));
+  }
+
+  let fixtureCounter = 0;
+  let pollIdx = 0;
+  const newSections = [];
+
+  for (const section of sections) {
+    const items = [];
+    for (const m of section.matches) {
+      items.push({ kind: 'fixture', fixture: m });
+      fixtureCounter++;
+      if (fixtureCounter % POLL_INTERVAL === 0 && pollIdx < pollsToWeave.length) {
+        items.push({ kind: 'poll', poll: pollsToWeave[pollIdx++] });
+      }
+    }
+    newSections.push({ ...section, items });
+  }
+
+  if (pollIdx < pollsToWeave.length && newSections.length) {
+    const last = newSections[newSections.length - 1];
+    while (pollIdx < pollsToWeave.length) {
+      last.items.push({ kind: 'poll', poll: pollsToWeave[pollIdx++] });
+    }
+  }
+  return newSections;
+}
+
 function renderFixtures(fixtures) {
   const content = document.getElementById("main-content");
   if (!fixtures.length) {
@@ -325,18 +446,67 @@ function renderFixtures(fixtures) {
   const mode = getSortMode();
   const sections = groupFixtures(fixtures, mode);
 
+  // Show in-list: polls the user hasn't voted on yet (from server),
+  // PLUS any polls they just voted on in this session (still lingering).
+  const pollsInList = allPolls.filter(p =>
+    !p.voted || justVotedLocally.has(p.poll_id)
+  );
+  const woven = weaveWithPolls(sections, pollsInList);
+
   let html = renderSortToggle(mode);
-  for (const section of sections) {
+  for (const section of woven) {
     html += `<div class="card">
       <div class="card-header">
         <h2>${section.title}</h2>
         <span class="stage-label">${section.subtitle}</span>
       </div>
       <div class="card-body" style="padding:0 1.1rem">`;
-    for (const f of section.matches) html += renderFixture(f);
+    for (const item of section.items) {
+      if (item.kind === 'fixture') html += renderFixture(item.fixture);
+      else html += renderInlinePoll(item.poll);
+    }
     html += `</div></div>`;
   }
   content.innerHTML = html;
+}
+
+function renderInlinePoll(poll) {
+  const pid = esc(poll.poll_id);
+  const justVoted = justVotedLocally.get(poll.poll_id);
+  const locked = !!justVoted;
+  const selectedAnswer = justVoted ? justVoted.answer : null;
+
+  const optHtml = poll.options.map(opt => {
+    const isSelected = selectedAnswer === opt;
+    const cls = `poll-option${isSelected ? " selected" : ""}`;
+    const disabledAttr = locked ? " disabled" : "";
+    return `<button class="${cls}" data-poll="${pid}" data-answer="${esc(opt)}"${disabledAttr}>${esc(opt)}</button>`;
+  }).join("");
+
+  // Other input: only show when NOT locked
+  let otherHtml = "";
+  if (poll.has_other && !locked) {
+    otherHtml = `
+      <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
+        <input type="text" id="other-${pid}" placeholder="Other — type your answer" style="flex:1;font-size:0.9rem">
+        <button class="btn" style="padding:0.5rem 1rem;font-size:0.78rem" data-poll-other="${pid}">Submit</button>
+      </div>`;
+  } else if (poll.has_other && locked && !poll.options.includes(selectedAnswer)) {
+    // User submitted an "Other" answer — show it as a read-only line
+    otherHtml = `<div style="margin-top:0.5rem;font-family:var(--font-mono);font-size:0.82rem;opacity:0.75">Your answer: <strong>${esc(selectedAnswer)}</strong></div>`;
+  }
+
+  const thanksHtml = locked
+    ? `<div class="poll-thanks">✓ Thanks!</div>`
+    : "";
+
+  return `<div class="poll-inline" data-poll-card="${pid}">
+    <div class="poll-tag">🎲 Guff poll · no points</div>
+    <div class="poll-question">${esc(poll.question)}</div>
+    ${optHtml}
+    ${otherHtml}
+    ${thanksHtml}
+  </div>`;
 }
 
 function renderFixture(f) {
@@ -344,18 +514,12 @@ function renderFixture(f) {
   const timeLeft = timeUntil(f.kickoff_utc);
   const hasPred = !!f.prediction;
 
-  // ── Completed match (has result) — full-width scoreboard treatment ─────
-  if (f.has_result) {
-    return renderCompletedFixture(f);
-  }
+  if (f.has_result) return renderCompletedFixture(f);
 
-  // ── Everything else (upcoming / locked without result) ─────────────────
   let centerTop = "";
   let scoreSection = "";
 
-  if (timeLeft) {
-    centerTop = `<div class="time-left">⏱ ${timeLeft}</div>`;
-  }
+  if (timeLeft) centerTop = `<div class="time-left">⏱ ${timeLeft}</div>`;
 
   if (f.locked && !hasPred) {
     scoreSection = `<div class="pred-display"><span class="pts-badge pts-zero">No prediction</span></div>`;
@@ -404,7 +568,6 @@ function renderFixture(f) {
     </div>`;
 }
 
-// Result(W/D/L) helper
 function resultOf(a, b) {
   if (a > b) return "H"; if (b > a) return "A"; return "D";
 }
@@ -415,7 +578,6 @@ function renderCompletedFixture(f) {
   const winnerFlag = actualResult === "H" ? f.flag_a : actualResult === "A" ? f.flag_b : "";
   const winnerLabel = actualResult === "H" ? f.team_a : actualResult === "A" ? f.team_b : "Draw";
 
-  // The verdict block — what happened with this player's prediction
   let verdictBlock = "";
   if (!hasPred) {
     verdictBlock = `<div class="verdict verdict-none">
@@ -483,8 +645,7 @@ function renderCompletedFixture(f) {
         ? `<div class="mf-winner">${winnerFlag} <strong>${winnerLabel}</strong> wins</div>`
         : `<div class="mf-winner">Honours even</div>`}
       ${verdictBlock}
-    </div>
-  `;
+    </div>`;
 }
 
 function luckyDip(fixture_id) {
@@ -512,7 +673,6 @@ async function submitPred(fixture_id, isAmend) {
   } catch (e) { toast(e.message, "error"); }
 }
 
-// Auto-guess every remaining match
 async function autoguessAll() {
   const remaining = allFixtures.filter(f => !f.locked && !f.prediction);
   if (!remaining.length) return;
@@ -527,8 +687,7 @@ async function autoguessAll() {
   btn.disabled = true;
   btn.textContent = "🪄 Auto-guessing...";
 
-  let okCount = 0;
-  let failCount = 0;
+  let okCount = 0, failCount = 0;
   for (const f of remaining) {
     const a = Math.floor(Math.random() * 6);
     const b = Math.floor(Math.random() * 6);
@@ -546,90 +705,145 @@ async function autoguessAll() {
   load();
 }
 
-// ── Polls ─────────────────────────────────────────────────────────────
-function renderPolls(polls) {
+// ── Voted polls results (shown below fixtures) ───────────────────────
+function renderVotedPollsResults() {
   const sec = document.getElementById("polls-section");
-  if (!polls.length) { sec.innerHTML = ""; return; }
+  // Show polls that are voted AND no longer lingering in the main list
+  const voted = allPolls.filter(p => p.voted && !justVotedLocally.has(p.poll_id));
+  if (!voted.length) { sec.innerHTML = ""; return; }
 
-  let html = `<div class="card poll-card">
+  let html = `<div class="card poll-card polls-results-card">
     <div class="card-header">
-      <h2>🎲 Fun questions</h2>
-      <span class="stage-label">No effect on points</span>
+      <h2>🎲 Guff poll results</h2>
+      <span class="stage-label">${voted.length} answered</span>
     </div>
     <div class="card-body">`;
-  for (const poll of polls) html += renderPoll(poll);
+  for (const poll of voted) html += renderVotedPoll(poll);
   html += `</div></div>`;
   sec.innerHTML = html;
 }
 
-function renderPoll(poll) {
-  if (!poll.voted) {
-    let optHtml = poll.options.map(opt =>
-      `<button class="poll-option" onclick="votePoll('${poll.poll_id}', ${JSON.stringify(opt)})">${opt}</button>`
-    ).join("");
-
-    if (poll.has_other) {
-      optHtml += `
-        <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
-          <input type="text" id="other-${poll.poll_id}" placeholder="Other — type your answer" style="flex:1;font-size:0.9rem">
-          <button class="btn" style="padding:0.5rem 1rem;font-size:0.78rem" onclick="voteOther('${poll.poll_id}')">Submit</button>
-        </div>`;
-    }
-
-    return `<div style="margin-bottom:1.5rem">
-      <div class="poll-question">${poll.question}</div>
-      ${optHtml}
+function renderVotedPoll(poll) {
+  const total = poll.total_responses;
+  let barsHtml = poll.options.map(opt => {
+    const count = poll.aggregate[opt] || 0;
+    const pct = total ? Math.round((count / total) * 100) : 0;
+    const isMe = poll.my_answer === opt;
+    return `<div class="poll-bar-row">
+      <div>
+        <span style="${isMe ? "font-weight:700;color:var(--deep-red)" : ""}">${esc(opt)}${isMe ? " ✓" : ""}</span>
+        <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <span>${pct}%</span>
     </div>`;
-  } else {
-    const total = poll.total_responses;
-    let barsHtml = poll.options.map(opt => {
-      const count = poll.aggregate[opt] || 0;
-      const pct = total ? Math.round((count / total) * 100) : 0;
-      const isMe = poll.my_answer === opt;
-      return `<div class="poll-bar-row">
-        <div>
-          <span style="${isMe ? "font-weight:700;color:var(--deep-red)" : ""}">${opt}${isMe ? " ✓" : ""}</span>
-          <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
-        </div>
-        <span>${pct}%</span>
-      </div>`;
-    }).join("");
+  }).join("");
 
-    const otherCount = poll.aggregate["__other__"] || 0;
-    if (otherCount > 0) {
-      const pct = Math.round((otherCount / total) * 100);
-      const otherLabels = poll.other_answers.length ? ` (${poll.other_answers.slice(0,3).join(", ")})` : "";
-      const isMe = !poll.options.includes(poll.my_answer);
-      barsHtml += `<div class="poll-bar-row">
-        <div>
-          <span style="${isMe ? "font-weight:700;color:var(--deep-red)" : ""}">Other${otherLabels}${isMe ? " ✓" : ""}</span>
-          <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
-        </div>
-        <span>${pct}%</span>
-      </div>`;
-    }
-
-    return `<div style="margin-bottom:1.5rem">
-      <div class="poll-question">${poll.question}</div>
-      <div class="poll-bar-wrap">${barsHtml}</div>
-      <div class="poll-total">${total} response${total !== 1 ? "s" : ""}</div>
+  const otherCount = poll.aggregate["__other__"] || 0;
+  if (otherCount > 0) {
+    const pct = Math.round((otherCount / total) * 100);
+    const otherLabels = poll.other_answers.length ? ` (${poll.other_answers.slice(0,3).map(esc).join(", ")})` : "";
+    const isMe = !poll.options.includes(poll.my_answer);
+    barsHtml += `<div class="poll-bar-row">
+      <div>
+        <span style="${isMe ? "font-weight:700;color:var(--deep-red)" : ""}">Other${otherLabels}${isMe ? " ✓" : ""}</span>
+        <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <span>${pct}%</span>
     </div>`;
   }
+
+  return `<div style="margin-bottom:1.5rem">
+    <div class="poll-question">${esc(poll.question)}</div>
+    <div class="poll-bar-wrap">${barsHtml}</div>
+    <div class="poll-total">${total} response${total !== 1 ? "s" : ""}</div>
+  </div>`;
 }
 
-async function votePoll(poll_id, answer) {
+// ── Poll submission ───────────────────────────────────────────────────
+// New flow:
+//  1. User clicks option → immediately POST, then mark this poll as "just voted"
+//     and re-render in place so the clicked option shows selected + "✓ Thanks!" banner.
+//  2. After POLL_LINGER_MS, refresh from server so aggregates are up-to-date,
+//     and remove from justVotedLocally so the poll drops to the results panel.
+
+async function submitPollVote(poll_id, answer, triggerEl) {
+  // Optimistic UI: lock the whole poll card visually right away
+  const card = document.querySelector(`[data-poll-card="${CSS.escape(poll_id)}"]`);
+  if (card) {
+    // Disable all option buttons + any Submit button inside
+    card.querySelectorAll(".poll-option").forEach(b => {
+      b.disabled = true;
+      if (b.dataset.answer === answer) b.classList.add("selected");
+    });
+    // Replace Submit row with Thanks banner
+    const submitBtn = card.querySelector("[data-poll-other]");
+    if (submitBtn) {
+      const thanks = document.createElement("div");
+      thanks.className = "poll-thanks";
+      thanks.textContent = "✓ Thanks!";
+      submitBtn.parentElement.replaceWith(thanks);
+    } else if (!card.querySelector(".poll-thanks")) {
+      const thanks = document.createElement("div");
+      thanks.className = "poll-thanks";
+      thanks.textContent = "✓ Thanks!";
+      card.appendChild(thanks);
+    }
+  }
+
   try {
     await api("/polls", { method: "POST", body: JSON.stringify({ poll_id, answer }) });
-    toast("Vote recorded! 🗳️");
-    load();
-  } catch (e) { toast(e.message, "error"); }
+  } catch (e) {
+    toast(e.message, "error");
+    // Unwind optimistic UI on error
+    if (card) {
+      card.querySelectorAll(".poll-option").forEach(b => {
+        b.disabled = false;
+        b.classList.remove("selected");
+      });
+      const thanks = card.querySelector(".poll-thanks");
+      if (thanks) thanks.remove();
+    }
+    return;
+  }
+
+  // Mark as just-voted so re-renders keep it in place, not in results panel
+  justVotedLocally.set(poll_id, { answer, at: Date.now() });
+
+  // After linger, refresh data from server and drop poll to results panel
+  setTimeout(async () => {
+    const cardNow = document.querySelector(`[data-poll-card="${CSS.escape(poll_id)}"]`);
+    if (cardNow) {
+      cardNow.classList.add("fading");
+    }
+    // Wait for CSS transition to finish before re-rendering
+    setTimeout(async () => {
+      justVotedLocally.delete(poll_id);
+      try {
+        const pollsData = await api("/polls");
+        allPolls = pollsData.polls || [];
+      } catch { /* leave allPolls alone; next load() will fix it */ }
+      renderAll();
+    }, 500);
+  }, POLL_LINGER_MS);
 }
 
-async function voteOther(poll_id) {
-  const answer = document.getElementById("other-" + poll_id).value.trim();
-  if (!answer) return toast("Type your answer first", "error");
-  await votePoll(poll_id, answer);
-}
+document.addEventListener("click", (e) => {
+  const pollBtn = e.target.closest("[data-poll]");
+  if (pollBtn && !pollBtn.disabled) {
+    e.preventDefault();
+    submitPollVote(pollBtn.dataset.poll, pollBtn.dataset.answer, pollBtn);
+    return;
+  }
+  const otherBtn = e.target.closest("[data-poll-other]");
+  if (otherBtn && !otherBtn.disabled) {
+    e.preventDefault();
+    const pid = otherBtn.dataset.pollOther;
+    const input = document.getElementById("other-" + pid);
+    const answer = (input.value || "").trim();
+    if (!answer) { toast("Type your answer first", "error"); return; }
+    submitPollVote(pid, answer, otherBtn);
+  }
+});
 
 load();
 </script>
