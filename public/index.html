@@ -132,13 +132,6 @@
       margin: 0 auto 2rem;
       color: var(--ink);
     }
-    .tagline .amp {
-      color: var(--deep-red);
-      font-family: var(--font-display);
-      font-style: normal;
-      font-size: 1.4rem;
-      vertical-align: -2px;
-    }
 
     .cta-row {
       display: flex;
@@ -164,107 +157,6 @@
     .btn-stamp:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--ink); }
     .btn-stamp:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 var(--ink); }
     .btn-stamp.secondary { background: var(--parchment-faint); color: var(--deep-blue); }
-
-    /* Preview frame */
-    .preview-section {
-      margin: 2rem auto 3rem;
-      max-width: 520px;
-    }
-    .preview-label {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      letter-spacing: 0.25em;
-      text-transform: uppercase;
-      color: var(--ink-mute);
-      margin-bottom: 0.6rem;
-    }
-    .preview-frame {
-      background: var(--parchment-faint);
-      border: 3px solid var(--ink);
-      padding: 0.75rem;
-      box-shadow: 6px 6px 0 var(--deep-blue);
-      position: relative;
-    }
-    .preview-frame::after {
-      content: 'PREVIEW';
-      position: absolute;
-      top: -12px;
-      left: 50%;
-      transform: translateX(-50%) rotate(-2deg);
-      background: var(--ochre);
-      border: 2px solid var(--ink);
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.2em;
-      padding: 0.15rem 0.6rem;
-      color: var(--ink);
-    }
-    .preview-inner {
-      background: white;
-      border: 1px solid var(--ink);
-      padding: 1rem 0.9rem;
-    }
-
-    /* Preview match row */
-    .pv-group-title {
-      background: var(--deep-blue);
-      color: var(--parchment);
-      padding: 0.5rem 0.8rem;
-      font-family: var(--font-body);
-      font-weight: 900;
-      font-size: 0.85rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 0.5rem;
-    }
-    .pv-fixture {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.7rem 0;
-      border-bottom: 1px dashed rgba(26,22,16,0.2);
-    }
-    .pv-fixture:last-child { border-bottom: none; }
-    .pv-team {
-      font-family: var(--font-body);
-      font-weight: 900;
-      font-size: 0.85rem;
-    }
-    .pv-team.right { text-align: right; }
-    .pv-team .flag { font-size: 1.2rem; }
-    .pv-score {
-      display: flex;
-      gap: 0.3rem;
-      align-items: center;
-      justify-content: center;
-    }
-    .pv-box {
-      width: 32px; height: 32px;
-      background: white;
-      border: 1.5px solid var(--ink);
-      box-shadow: 1.5px 1.5px 0 var(--ink);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--font-display);
-      font-size: 1rem;
-      color: var(--ink);
-    }
-    .pv-box.filled { background: #fff5d6; }
-    .pv-sep { font-family: var(--font-display); font-size: 0.9rem; color: var(--deep-red); }
-    .pv-pts {
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      padding: 0.1rem 0.35rem;
-      border: 1.5px solid var(--ink);
-      display: inline-block;
-      margin-top: 0.2rem;
-    }
-    .pv-pts.exact { background: var(--ochre); }
-    .pv-pts.right-result { background: var(--success-bg); color: var(--success); border-color: var(--success); }
 
     /* Three pledges */
     .pledges {
@@ -363,24 +255,23 @@
     <span>★ ★ ★</span>
   </div>
 
-  <div class="eyebrow">— The one and only —</div>
+  <div class="eyebrow">⚽ — The one and only — 🤖</div>
 
   <div class="title-block">
     <h1>World<span class="guff">Guff</span></h1>
   </div>
 
   <div class="tournament-panel">
-    <span class="tp-side">★</span>
+    <span class="tp-side">⚽</span>
     <div class="tp-center">
       Soccerball Cup 2026
       <small>Prediction League</small>
     </div>
-    <span class="tp-side">★</span>
+    <span class="tp-side">⚽</span>
   </div>
 
   <p class="tagline">
-    Predict the scores <span class="amp">&</span> outsmart your mates.<br>
-    Bask in glory, or sink without trace.
+    The only prediction game <br>that guarantees guff 🌭
   </p>
 
   <div class="cta-row">
@@ -388,69 +279,21 @@
     <a href="/leaderboard.html" class="btn-stamp secondary">See the table</a>
   </div>
 
-  <!-- Preview of the game -->
-  <div class="preview-section">
-    <div class="preview-label">A peek inside</div>
-    <div class="preview-frame">
-      <div class="preview-inner">
-        <div class="pv-group-title">Group A · 2 matches</div>
-
-        <div class="pv-fixture">
-          <div class="pv-team">🇲🇽 <span>Mexico</span></div>
-          <div>
-            <div class="pv-score">
-              <div class="pv-box filled">2</div>
-              <span class="pv-sep">–</span>
-              <div class="pv-box filled">1</div>
-            </div>
-            <div style="text-align:center"><span class="pv-pts exact">+5 exact 🎯</span></div>
-          </div>
-          <div class="pv-team right"><span>S. Africa</span> 🇿🇦</div>
-        </div>
-
-        <div class="pv-fixture">
-          <div class="pv-team">🇰🇷 <span>S. Korea</span></div>
-          <div>
-            <div class="pv-score">
-              <div class="pv-box filled">1</div>
-              <span class="pv-sep">–</span>
-              <div class="pv-box filled">2</div>
-            </div>
-            <div style="text-align:center"><span class="pv-pts right-result">+2 right result ✓</span></div>
-          </div>
-          <div class="pv-team right"><span>Czechia</span> 🇨🇿</div>
-        </div>
-
-        <div class="pv-fixture">
-          <div class="pv-team">🏴󠁧󠁢󠁥󠁮󠁧󠁿 <span>England</span></div>
-          <div>
-            <div class="pv-score">
-              <div class="pv-box">0</div>
-              <span class="pv-sep">–</span>
-              <div class="pv-box">0</div>
-            </div>
-          </div>
-          <div class="pv-team right"><span>Croatia</span> 🇭🇷</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Three pledges -->
   <div class="pledges">
     <div class="pledge">
       <span class="pledge-num">i.</span>
-      <h3>Predict</h3>
+      <h3>⚽ Predict</h3>
       <p>Call every match before kick-off.</p>
     </div>
     <div class="pledge">
       <span class="pledge-num">ii.</span>
-      <h3>Score</h3>
+      <h3>🤖 Score</h3>
       <p>2pts right result. 5pts exact score.</p>
     </div>
     <div class="pledge">
       <span class="pledge-num">iii.</span>
-      <h3>Triumph</h3>
+      <h3>🌭 Triumph</h3>
       <p>Top the table. No hiding places.</p>
     </div>
   </div>
@@ -460,9 +303,9 @@
   </p>
 
   <div class="bottom-seal">
-    <span class="stars">★ ★ ★</span>
+    <span class="stars">⚽ 🌭 🤖</span>
     <span>Est. 2026</span>
-    <span class="stars">★ ★ ★</span>
+    <span class="stars">🤖 🌭 ⚽</span>
   </div>
 </div>
 
