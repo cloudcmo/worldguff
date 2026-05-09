@@ -1516,6 +1516,103 @@ a:hover { color: var(--peach); }
   .banter-cta { padding: 0.4rem 0.85rem; font-size: 0.65rem; }
 }
 
+/* ── Add-to-home promo (mobile-only, dismissable) ───────────── */
+.ath-promo-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+.ath-promo {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  background: var(--bg-panel);
+  border: 1px dashed var(--mustard);
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.02em;
+  color: var(--ink-mute);
+  text-decoration: none;
+  transition: all 0.15s;
+  min-width: 0;
+}
+.ath-promo:hover {
+  border-style: solid;
+  background: rgba(245, 165, 36, 0.06);
+}
+.ath-promo .ath-promo-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ath-promo .ath-promo-text strong {
+  color: var(--mustard);
+  font-weight: 700;
+}
+.ath-promo .ath-promo-cta {
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mustard);
+  white-space: nowrap;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--r-pill);
+  background: rgba(245, 165, 36, 0.1);
+  flex-shrink: 0;
+}
+.ath-promo:hover .ath-promo-cta {
+  background: var(--mustard);
+  color: var(--bg-deep);
+}
+.ath-promo-dismiss-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  align-self: center;
+  border: 1px solid var(--line);
+  background: var(--bg-panel);
+  color: var(--ink-faint);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s;
+  font-family: var(--font-mono);
+  padding: 0;
+}
+.ath-promo-dismiss-btn:hover {
+  color: var(--signal-red);
+  border-color: var(--signal-red);
+}
+
+/* Hide on desktop (mouse devices) — add-to-home is mobile-only */
+@media (hover: hover) and (pointer: fine) {
+  .ath-promo-wrap { display: none !important; }
+}
+/* Hide if already running as a PWA */
+@media (display-mode: standalone) {
+  .ath-promo-wrap { display: none !important; }
+}
+/* Hide if user dismissed */
+html.ath-dismissed .ath-promo-wrap { display: none !important; }
+
+@media (max-width: 380px) {
+  .ath-promo { font-size: 0.68rem; padding: 0.5rem 0.8rem; }
+  .ath-promo .ath-promo-cta { font-size: 0.6rem; padding: 0.25rem 0.55rem; }
+}
+
 /* ── Progress panel ─────────────────────────────────────────── */
 .progress-panel {
   background: var(--bg-panel);
