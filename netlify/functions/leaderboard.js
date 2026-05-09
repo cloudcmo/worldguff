@@ -3,15 +3,28 @@ const { getRange, toObjects, respond } = require("./_sheets");
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
-  const [playerRows, predRows, gpResponseRows] = await Promise.all([
+  const [playerRows, predRows, gpResponseRows, fixtureRows] = await Promise.all([
     getRange("players!A:E"),
     getRange("predictions!A:G"),
     getRange("gp_responses!A:F"),
+    getRange("fixtures!A:L"),
   ]);
 
   const players = toObjects(playerRows);
   const predictions = toObjects(predRows);
   const gpResponses = toObjects(gpResponseRows);
+  const fixtures = toObjects(fixtureRows);
+
+  // Total live fixtures (used for "X/Y predicted" display)
+  const total_fixtures = fixtures.filter(
+    (f) => f.live === "TRUE" && f.fixture_id
+  ).length;
+
+  // Build a lookup of fixture results & points configuration
+  const fixtureMap = {};
+  for (const f of fixtures) {
+    if (f.fixture_id) fixtureMap[f.fixture_id] = f;
+  }
 
   const board = players
     .filter((p) => p.player_id && p.name)
@@ -19,6 +32,7 @@ exports.handler = async (event) => {
       const myPreds = predictions.filter((pr) => pr.player_id === p.player_id);
       const myGps = gpResponses.filter((r) => r.player_id === p.player_id);
 
+      // Sum points
       const matchPoints = myPreds.reduce(
         (sum, pr) =>
           sum +
@@ -27,33 +41,55 @@ exports.handler = async (event) => {
       );
       const gpPoints = myGps.reduce(
         (sum, r) =>
-          sum + (r.points_awarded !== "" ? parseInt(r.points_awarded || "0") : 0),
+          sum +
+          (r.points_awarded !== "" ? parseInt(r.points_awarded || "0") : 0),
         0
       );
 
-      // Tiebreak: count exact-score predictions
+      // Count exact-score predictions: where the prediction matches the actual score
       const exactCount = myPreds.filter((pr) => {
-        // We can identify exact scores by looking at points_awarded matching points_exact
-        // But we don't have fixture data here, so fall back to: high-value awards
-        return pr.points_awarded && parseInt(pr.points_awarded) >= 5;
+        if (!pr.fixture_id || pr.pred_a === "" || pr.pred_b === "") return false;
+        const f = fixtureMap[pr.fixture_id];
+        if (!f || f.score_a === "" || f.score_b === "") return false;
+        return (
+          parseInt(pr.pred_a) === parseInt(f.score_a) &&
+          parseInt(pr.pred_b) === parseInt(f.score_b)
+        );
       }).length;
 
       return {
+        player_id: p.player_id,
         name: p.name,
-        total_points: matchPoints + gpPoints,
+        is_admin: p.is_admin === "TRUE",
+        points: matchPoints + gpPoints,
         match_points: matchPoints,
         gp_points: gpPoints,
-        exact_count: exactCount,
-        predictions_made: myPreds.length,
+        exact: exactCount,
+        predictions: myPreds.length,
       };
     });
 
   // Sort: total points desc, then exact count desc, then name alphabetical
   board.sort((a, b) => {
-    if (b.total_points !== a.total_points) return b.total_points - a.total_points;
-    if (b.exact_count !== a.exact_count) return b.exact_count - a.exact_count;
+    if (b.points !== a.points) return b.points - a.points;
+    if (b.exact !== a.exact) return b.exact - a.exact;
     return a.name.localeCompare(b.name);
   });
 
-  return respond(200, { board });
+  // Assign ranks (handles ties: same points = same rank)
+  let lastPts = null;
+  let lastExact = null;
+  let lastRank = 0;
+  board.forEach((p, i) => {
+    if (p.points === lastPts && p.exact === lastExact) {
+      p.rank = lastRank;
+    } else {
+      p.rank = i + 1;
+      lastRank = p.rank;
+      lastPts = p.points;
+      lastExact = p.exact;
+    }
+  });
+
+  return respond(200, { leaderboard: board, total_fixtures });
 };
