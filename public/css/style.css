@@ -1171,10 +1171,12 @@ input:focus {
   display: flex;
   gap: 0.5rem;
   align-items: stretch;
+  margin-top: 0.2rem;
 }
 
 .gp-input {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;            /* override default min-width: auto so it can shrink/grow */
   padding: 0.55rem 0.7rem;
   font-family: var(--font-text);
   font-size: 0.95rem;
@@ -1187,6 +1189,16 @@ input:focus {
 .gp-input:focus {
   outline: none;
   box-shadow: 3px 3px 0 var(--deep-red);
+}
+
+/* Override the global .btn-submit / .btn-edit width:100% inside GP input rows */
+.gp-input-row .btn-submit,
+.gp-input-row .btn-edit {
+  width: auto;
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding: 0.55rem 1rem;
+  white-space: nowrap;
 }
 
 /* GP choice buttons */
