@@ -1,41 +1,42 @@
-# World Guff — Ops Console reskin
+# World Guff — Ops Console reskin (full)
 
-Full retro sci-fi reskin: friendly robot terminal × LCARS × HAL 9000.
+Complete drop-in retro sci-fi reskin. Replace the files below in your `public/` folder.
 
 ## Files in this bundle
 
 ```
-public/css/style.css      ← REPLACE (full rewrite, ~1600 lines)
-public/predictions.html   ← REPLACE (cleaned up, removed obsolete inline styles)
+public/css/style.css      ← REPLACE (full rewrite, ~1700 lines)
+public/predictions.html   ← REPLACE
+public/index.html         ← REPLACE (was the unreadable-blue page — fully reworked)
+public/admin.html         ← REPLACE (sci-fi admin console)
+public/login.html         ← REPLACE (no markup change, ships with bundle)
+public/leaderboard.html   ← REPLACE (no markup change, ships with bundle)
 ```
 
-Drop both into `/Users/carl/code/worldguff` and `git push`. That's it.
+After deploy: hard-refresh (Cmd+Shift+R / Ctrl+Shift+R) to bypass CSS cache.
 
-## What you get
+## What changed since the last bundle
 
-**The two files I have on hand are fully reskinned.** Every other page (`index.html`, `login.html`, `leaderboard.html`, `admin.html`) will *automatically* get the new look too, because the new `style.css` keeps the same class names as the old one — `.card`, `.card-header`, `.btn-submit`, `.lb-row`, `.auth-card`, `.points-bar` etc. — and just restyles them in the new aesthetic.
+1. **`index.html` was the broken page.** It had a giant inline `<style>` block hardcoded with parchment-era variables (`--deep-blue`, `--parchment-deep`) which my CSS aliases were remapping to dark panel colours — making "GUFF" invisible. Rebuilt from scratch in the proper sci-fi aesthetic.
+2. **Leaderboard CSS.** The actual markup puts `.me` on `.lb-name` (not on `.lb-row`) and uses 4 columns. CSS now matches.
+3. **Login button.** `.btn.blue` is now signal-red so the primary "Log in" CTA stands out.
+4. **Admin page.** Hardcoded `var(--deep-blue)` on the H1 was unreadable. Replaced with a proper LCARS-style title bar.
 
-If something on those other pages looks broken or off after deploy, send me the file and I'll fix it specifically. But the existing markup should mostly just work.
+## Design language
 
-## Aesthetic notes
+- **Background:** deep midnight (`#0a0e1a`) with subtle CRT scanlines and ambient mood lighting
+- **Primary action:** signal red — login CTA, DOUBLE POINTS, time-left countdowns
+- **Secondary action:** mustard yellow — save buttons, points badges, default LCARS pills
+- **Tertiary:** lavender — fun polls, lucky-dip
+- **Success:** phosphor green (subtle glow) — points totals, exact-score verdicts
+- **VFD orange:** score selectors and number inputs
+- **Type:** Orbitron (display), JetBrains Mono (body)
 
-- **Colours:** deep midnight base (`#0a0e1a`), warm off-white text, signal-red accent for urgency/HAL eye, mustard for primary action, lavender for polls/no-points, phosphor green for points/success, VFD orange for digital readouts (score selectors)
-- **Fonts:** Orbitron for display (headers, team names, big numbers), JetBrains Mono for body/UI text
-- **Signature shape:** every card header has a coloured "LCARS pill" tab on the left (yellow by default, red for general predictions, peach for answered, lavender for polls, phosphor-green for points bar)
-- **Score selectors:** orange-on-black VFD digital display look with subtle scanlines and glow
-- **DOUBLE POINTS:** signal-red banner that pulses, plus diagonal stripe pattern behind the match card
-- **Page background:** subtle CRT scanlines + ambient mood lighting (mustard glow top, lavender glow bottom-right)
-- **Robot mascot:** the 🤖 emoji in the header has a subtle blink animation (every 7 seconds)
+## Things you might want to tweak
 
-## What about the other pages?
+- CRT scanlines very subtle (1.2% opacity) — bump in `body { background-image }` to taste
+- 🤖 blink fires every 7 seconds. Big landing-page robot also bobs every 6 seconds
+- Landing-page CTA has a pulsing red ring — disable by removing `animation: cta-pulse...` in index.html's inline styles
+- **Stardate** in index footer hardcoded `2026.130`. Live wiring possible if you want
 
-The other 4 HTML files all use class names already covered by the new CSS. If you want me to give them the same level of LCARS-specific markup polish (like `Directive 001` numbering, system codes in section headers, etc.) — upload the files and I'll do a focused pass on each.
-
-In particular:
-- **leaderboard.html** — would benefit from a `RANKINGS // SECTOR n` header treatment and gold/silver/bronze rank glows (CSS for those is already in)
-- **admin.html** — could become `// ADMIN PANEL // CLEARANCE: TIPSTERS_GUILD_LEAD`
-- **login.html** — should have a subtle "AUTHENTICATING..." vibe
-
-## Browser caching
-
-After deploy, hard-refresh (Cmd+Shift+R / Ctrl+Shift+R) to see the new CSS. Browsers cache CSS aggressively.
+If anything's unreadable, send a screenshot and I'll fix it.

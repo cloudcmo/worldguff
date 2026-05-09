@@ -347,11 +347,11 @@ a:hover { color: var(--peach); }
 .btn-lucky:hover { background: #d6b3ff; transform: translateY(-1px); }
 
 .btn.blue {
-  background: var(--bg-panel-2);
+  background: var(--signal-red);
   color: var(--ink);
-  border: 1px solid var(--line-strong);
+  border: none;
 }
-.btn.blue:hover { border-color: var(--mustard); color: var(--mustard); }
+.btn.blue:hover { background: #ff5360; transform: translateY(-1px); }
 
 .btn.outline {
   background: transparent;
@@ -1253,32 +1253,30 @@ a:hover { color: var(--peach); }
 /* ── Leaderboard ────────────────────────────────────────────── */
 .lb-row {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 2.6rem 1fr auto auto;
   align-items: center;
   gap: 0.85rem;
-  padding: 0.75rem 0;
+  padding: 0.75rem 1.25rem;
   border-bottom: 1px dashed var(--line);
 }
 .lb-row:last-child { border-bottom: none; }
-.lb-row.me {
+/* The actual markup puts .me on .lb-name, not on .lb-row. Highlight the row anyway. */
+.lb-row:has(.lb-name.me) {
   background: rgba(245, 165, 36, 0.06);
-  margin: 0 -1.25rem;
-  padding-left: 1.25rem;
-  padding-right: 1.25rem;
   border-left: 3px solid var(--mustard);
+  padding-left: calc(1.25rem - 3px);
 }
 .lb-rank {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: 1.4rem;
-  width: 2.4rem;
+  font-size: 1.3rem;
   text-align: center;
   color: var(--ink-mute);
   letter-spacing: 0.04em;
 }
-.lb-row.gold .lb-rank   { color: var(--mustard); text-shadow: 0 0 10px rgba(245, 165, 36, 0.4); }
-.lb-row.silver .lb-rank { color: #c8d3e8; }
-.lb-row.bronze .lb-rank { color: var(--peach); }
+.lb-rank.gold   { color: var(--mustard); text-shadow: 0 0 10px rgba(245, 165, 36, 0.4); }
+.lb-rank.silver { color: #c8d3e8; }
+.lb-rank.bronze { color: var(--peach); }
 .lb-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -1286,13 +1284,15 @@ a:hover { color: var(--peach); }
   letter-spacing: 0.04em;
   color: var(--ink);
 }
+.lb-name.me { color: var(--mustard); }
 .lb-meta {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
   color: var(--ink-faint);
-  margin-top: 0.15rem;
   text-transform: uppercase;
+  text-align: right;
 }
 .lb-pts {
   font-family: var(--font-display);
@@ -1301,6 +1301,19 @@ a:hover { color: var(--peach); }
   color: var(--phosphor);
   text-shadow: 0 0 8px rgba(108, 240, 138, 0.3);
   letter-spacing: 0.04em;
+}
+
+@media (max-width: 480px) {
+  .lb-row {
+    grid-template-columns: 2.2rem 1fr auto auto;
+    gap: 0.55rem;
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
+  .lb-rank { font-size: 1.15rem; }
+  .lb-name { font-size: 0.88rem; }
+  .lb-pts  { font-size: 1.2rem; }
+  .lb-meta { font-size: 0.62rem; }
 }
 
 /* ── Toasts ─────────────────────────────────────────────────── */
