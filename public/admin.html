@@ -10,11 +10,83 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1d3557">
+  <meta name="theme-color" content="#0a0e1a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="World Guff">
   <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .admin-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.4rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink);
+      margin-bottom: 1.25rem;
+      padding-left: 0.5rem;
+      border-left: 3px solid var(--signal-red);
+    }
+    .admin-title .clearance {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      color: var(--signal-red);
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+    .admin-note {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--ink-mute);
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 0;
+      border-bottom: 1px dashed var(--line);
+    }
+    .player-row:last-child { border-bottom: none; }
+    .player-row .player-name {
+      flex: 1;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+    .player-row .player-pts {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--phosphor);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    .player-row input[type="text"] {
+      width: 90px;
+      padding: 0.45rem 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      background: var(--bg-recess);
+      color: var(--vfd-orange);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+      outline: none;
+    }
+    .player-row input[type="text"]:focus {
+      border-color: var(--signal-red);
+    }
+    .recalc-result {
+      margin-top: 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+    }
+  </style>
 </head>
 <body>
 <header class="site-header">
@@ -26,30 +98,42 @@
 </header>
 
 <main class="container">
-  <h1 style="font-family:var(--font-display);font-size:1.8rem;margin-bottom:1.25rem;color:var(--deep-blue)">⚙️ Admin</h1>
+  <h1 class="admin-title">
+    <span class="clearance">// Clearance: Tipsters Guild Lead</span>
+    Admin Console
+  </h1>
 
-  <div class="card" style="margin-bottom:1rem">
-    <div class="card-header"><h2>Recalculate scores</h2></div>
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-header">
+      <h2>⚙️ Recalculate scores</h2>
+      <span class="stage-label">Run after results in</span>
+    </div>
     <div class="card-body">
-      <p style="font-family:var(--font-text);font-size:0.9rem;color:var(--ink-mute);margin-bottom:1rem">
-        Run this after you've added actual scores to the fixtures sheet. It will recalculate all points for all players.
+      <p class="admin-note">
+        Run this after you've added actual scores to the fixtures sheet (or correct answers to general predictions). It will recalculate all points for every player.
       </p>
       <button class="btn" onclick="recalc()" id="recalc-btn">Run recalculation</button>
-      <div id="recalc-result" style="margin-top:0.75rem;font-size:0.9rem;font-family:var(--font-mono)"></div>
+      <div id="recalc-result" class="recalc-result"></div>
     </div>
   </div>
 
-  <div class="card" style="margin-bottom:1rem">
-    <div class="card-header"><h2>Reset player PIN</h2></div>
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-header">
+      <h2>🔑 Reset player PIN</h2>
+      <span class="stage-label">Use sparingly</span>
+    </div>
     <div class="card-body">
       <div id="players-list"><div class="spinner"></div></div>
     </div>
   </div>
 
   <div class="card">
-    <div class="card-header"><h2>All predictions</h2></div>
-    <div class="card-body">
-      <div id="all-preds"><div class="spinner"></div></div>
+    <div class="card-header">
+      <h2>📊 All predictions</h2>
+      <span class="stage-label">Read-only overview</span>
+    </div>
+    <div class="card-body" style="padding:0">
+      <div id="all-preds"><div class="spinner" style="margin: 1.5rem auto"></div></div>
     </div>
   </div>
 </main>
@@ -67,9 +151,11 @@ async function recalc() {
   btn.textContent = "Running…";
   try {
     const data = await api("/score", { method: "POST" });
-    result.innerHTML = `<span style="color:var(--success)">✅ Done — ${data.recalculated} predictions updated.</span>`;
+    const total = (data.match_predictions_updated || data.recalculated || 0)
+                + (data.general_predictions_updated || 0);
+    result.innerHTML = `<span style="color:var(--phosphor)">✓ Done — ${total} record${total !== 1 ? "s" : ""} updated.</span>`;
   } catch (e) {
-    result.innerHTML = `<span style="color:var(--deep-red)">❌ ${e.message}</span>`;
+    result.innerHTML = `<span style="color:var(--signal-red)">✗ ${e.message}</span>`;
   }
   btn.disabled = false;
   btn.textContent = "Run recalculation";
@@ -81,21 +167,21 @@ async function loadAdmin() {
     renderPlayers(lbData.leaderboard);
     renderAllPreds(lbData.leaderboard);
   } catch (e) {
-    document.getElementById("players-list").innerHTML = `<p style="color:var(--deep-red)">${e.message}</p>`;
+    document.getElementById("players-list").innerHTML =
+      `<p style="color:var(--signal-red);font-family:var(--font-mono)">${e.message}</p>`;
   }
 }
 
 function renderPlayers(players) {
   const el = document.getElementById("players-list");
-  if (!players.length) { el.innerHTML = "<p>No players yet.</p>"; return; }
+  if (!players.length) { el.innerHTML = "<p style='font-family:var(--font-mono);color:var(--ink-mute)'>No players yet.</p>"; return; }
 
   el.innerHTML = players.map(p => `
-    <div style="display:flex;align-items:center;gap:0.75rem;padding:0.6rem 0;border-bottom:1px dashed var(--border-line)">
-      <span style="flex:1;font-family:var(--font-body);font-weight:700">${p.name}</span>
-      <span style="font-family:var(--font-mono);font-size:0.82rem;color:var(--ink-mute)">${p.points} pts</span>
-      <input type="text" id="pin-${p.player_id}" placeholder="New PIN" maxlength="6" inputmode="numeric"
-        style="width:90px;padding:0.4rem 0.6rem;font-size:0.85rem">
-      <button class="btn outline" style="padding:0.4rem 0.75rem;font-size:0.72rem"
+    <div class="player-row">
+      <span class="player-name">${p.name}</span>
+      <span class="player-pts">${p.points} pts</span>
+      <input type="text" id="pin-${p.player_id}" placeholder="New PIN" maxlength="6" inputmode="numeric">
+      <button class="btn" style="padding:0.45rem 0.9rem;font-size:0.7rem"
         onclick="resetPin('${p.player_id}','${p.name}')">Reset</button>
     </div>`).join("");
 }
@@ -105,7 +191,7 @@ async function resetPin(player_id, name) {
   if (!/^\d{4,6}$/.test(pin)) return toast("PIN must be 4–6 digits", "error");
   try {
     await api("/reset-pin", { method: "POST", body: JSON.stringify({ player_id, new_pin: pin }) });
-    toast(`PIN reset for ${name} ✅`);
+    toast(`PIN reset for ${name} ✓`);
     document.getElementById("pin-" + player_id).value = "";
   } catch (e) { toast(e.message, "error"); }
 }
@@ -117,9 +203,9 @@ function renderAllPreds(players) {
       <span class="lb-rank">${p.rank}</span>
       <span class="lb-name">${p.name}</span>
       <span class="lb-pts">${p.points}</span>
-      <span class="lb-meta">${p.exact} 🎯 &nbsp; ${p.predictions} preds</span>
+      <span class="lb-meta">${p.exact} 🎯<br>${p.predictions} preds</span>
     </div>`).join("");
-  el.innerHTML = `<div style="margin:-1rem">${rows}</div>`;
+  el.innerHTML = rows;
 }
 
 loadAdmin();
