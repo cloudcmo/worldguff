@@ -1,7 +1,7 @@
 {
   "name": "World Guff",
   "short_name": "World Guff",
-  "description": "Soccerball Cup 2026 Prediction League",
+  "description": "Soccerball Cup 2026 prediction league",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f4e8c8",
@@ -18,6 +18,11 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
     }
   ]
 }
