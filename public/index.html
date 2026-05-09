@@ -102,12 +102,20 @@
     .wordmark .strapline {
       font-family: var(--font-mono);
       font-size: 0.78rem;
-      letter-spacing: 0.2em;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--ink-mute);
       margin-top: 0.85rem;
+      line-height: 1.7;
     }
     .wordmark .strapline .star { color: var(--signal-red); }
+    .wordmark .strapline-2 {
+      display: inline-block;
+      color: var(--mustard);
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      font-style: italic;
+    }
 
     /* Tournament ID plaque */
     .tournament-plaque {
@@ -227,67 +235,46 @@
       transform: translateY(-2px);
     }
 
-    /* Three protocol cards */
-    .protocols {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.85rem;
+    /* Feature list — terminal readout */
+    .feature-list {
+      list-style: none;
+      max-width: 520px;
       margin: 0 auto 2.5rem;
-      max-width: 600px;
+      padding: 0;
     }
-    .protocol {
-      background: var(--bg-panel);
-      border: 1px solid var(--line);
-      border-radius: var(--r-card);
-      padding: 1.4rem 1rem 1.1rem;
+    .feature-list li {
       position: relative;
-      text-align: center;
-    }
-    .protocol-num {
-      position: absolute;
-      top: -10px;
-      left: 50%;
-      transform: translateX(-50%);
       font-family: var(--font-mono);
-      font-size: 0.6rem;
-      letter-spacing: 0.15em;
-      font-weight: 700;
-      background: var(--bg-deep);
-      padding: 0.2rem 0.7rem;
-      border: 1px solid var(--line);
-      border-radius: var(--r-pill);
-      text-transform: uppercase;
-      color: var(--ink-mute);
-      white-space: nowrap;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--ink);
+      padding: 0.55rem 0 0.55rem 1.6rem;
+      letter-spacing: 0.01em;
     }
-    .protocol:nth-child(1) { border-top: 2px solid var(--signal-red); }
-    .protocol:nth-child(1) .protocol-num { color: var(--signal-red); border-color: var(--signal-red); }
-    .protocol:nth-child(2) { border-top: 2px solid var(--mustard); }
-    .protocol:nth-child(2) .protocol-num { color: var(--mustard); border-color: var(--mustard); }
-    .protocol:nth-child(3) { border-top: 2px solid var(--phosphor); }
-    .protocol:nth-child(3) .protocol-num { color: var(--phosphor); border-color: var(--phosphor); }
-
-    .protocol-icon {
-      font-size: 1.6rem;
-      margin-bottom: 0.5rem;
-      filter: drop-shadow(0 0 6px rgba(245, 165, 36, 0.2));
-    }
-    .protocol h3 {
+    .feature-list li::before {
+      content: "›";
+      position: absolute;
+      left: 0;
+      top: 0.55rem;
+      color: var(--signal-red);
       font-family: var(--font-display);
       font-weight: 900;
-      font-size: 0.85rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--ink);
-      margin-bottom: 0.45rem;
-    }
-    .protocol p {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
+      font-size: 1.15rem;
       line-height: 1.55;
-      color: var(--ink-mute);
-      letter-spacing: 0.02em;
     }
+    /* Cycle the prompt colour through the palette */
+    .feature-list li:nth-child(2)::before { color: var(--mustard); }
+    .feature-list li:nth-child(3)::before { color: var(--phosphor); }
+    .feature-list li:nth-child(4)::before { color: var(--lavender); }
+    .feature-list li:nth-child(5)::before { color: var(--peach); }
+
+    .feature-list em {
+      font-style: normal;
+      font-weight: 700;
+      color: var(--mustard);
+    }
+    .feature-list li:nth-child(4) em { color: var(--lavender); }
+    .feature-list li:nth-child(5) em { color: var(--phosphor); }
 
     /* Home-screen hint */
     .home-hint {
@@ -322,7 +309,10 @@
     @media (max-width: 520px) {
       .console { padding: 1.5rem 1rem 2.5rem; }
       .big-bot { font-size: 3.5rem; }
-      .protocols { grid-template-columns: 1fr; max-width: 320px; }
+      .feature-list li { font-size: 0.86rem; padding-left: 1.4rem; }
+      .feature-list li::before { font-size: 1rem; }
+      .wordmark .strapline { font-size: 0.7rem; letter-spacing: 0.14em; }
+      .wordmark .strapline-2 { letter-spacing: 0.18em; }
       .tournament-plaque { padding-left: 3.25rem; }
       .tournament-plaque::before { width: 32px; }
       .tp-name { font-size: 0.85rem; }
@@ -343,7 +333,10 @@
 
   <div class="wordmark">
     <h1>World <span class="guff">Guff</span></h1>
-    <div class="strapline"><span class="star">★</span> The one and only <span class="star">★</span></div>
+    <div class="strapline">
+      <span class="star">★</span> Bigger · Bolder · Rougher · Guffer <span class="star">★</span><br>
+      <span class="strapline-2">There is no other</span>
+    </div>
   </div>
 
   <div class="tournament-plaque">
@@ -363,26 +356,13 @@
     <a href="/leaderboard.html" class="cta-btn secondary">See the table</a>
   </div>
 
-  <div class="protocols">
-    <div class="protocol">
-      <span class="protocol-num">Protocol 01</span>
-      <div class="protocol-icon">⚽</div>
-      <h3>Predict</h3>
-      <p>Call every match before kick-off.</p>
-    </div>
-    <div class="protocol">
-      <span class="protocol-num">Protocol 02</span>
-      <div class="protocol-icon">🤖</div>
-      <h3>Score</h3>
-      <p>2pts right result · 5pts exact score</p>
-    </div>
-    <div class="protocol">
-      <span class="protocol-num">Protocol 03</span>
-      <div class="protocol-icon">🌭</div>
-      <h3>Triumph</h3>
-      <p>Top the table. No hiding places.</p>
-    </div>
-  </div>
+  <ul class="feature-list">
+    <li>Predict each match <em>whenever you like</em> — every one locks at kick-off</li>
+    <li>Change your mind right up until the whistle</li>
+    <li>Live table refreshes as games end. Watch your rivals sweat</li>
+    <li>Can't be bothered? <em>GuffBot</em> 🤖 will pick for you</li>
+    <li>2pts for the right result · <em>5pts for the exact score</em></li>
+  </ul>
 
   <p class="home-hint">
     On your phone? <a href="/add-to-home.html">Save World Guff to your home screen →</a>
