@@ -7,23 +7,36 @@ exports.handler = async (event) => {
   const user = verifyToken(event.headers.authorization);
   if (!user) return respond(401, { error: "Not logged in" });
 
-  const [fixtureRows, predRows] = await Promise.all([
+  // Pull everything we need in parallel
+  const [fixtureRows, predRows, gpRows, gpResponseRows] = await Promise.all([
     getRange("fixtures!A:L"),
     getRange("predictions!A:G"),
+    getRange("general_predictions!A:H"),
+    getRange("gp_responses!A:F"),
   ]);
 
   const fixtures = toObjects(fixtureRows);
   const predictions = toObjects(predRows);
+  const generalPredictions = toObjects(gpRows);
+  const gpResponses = toObjects(gpResponseRows);
 
   const myPreds = predictions.filter((p) => p.player_id === user.player_id);
+  const myGpResponses = gpResponses.filter((r) => r.player_id === user.player_id);
 
-  const result = fixtures
-    .filter((f) => f.live === "TRUE")
+  const now = new Date();
+
+  // ── Match predictions ───────────────────────────────────────────────
+  const matchResult = fixtures
+    .filter((f) => f.live === "TRUE" && f.fixture_id)
     .map((f) => {
       const pred = myPreds.find((p) => p.fixture_id === f.fixture_id);
       const kickoff = new Date(f.kickoff_utc);
-      const locked = new Date() >= kickoff;
+      const locked = now >= kickoff;
       const hasResult = f.score_a !== "" && f.score_b !== "";
+
+      const points_result = parseInt(f.points_result || "2");
+      const points_exact = parseInt(f.points_exact || "5");
+      const double_points = points_result >= 4 || points_exact >= 10;
 
       return {
         fixture_id: f.fixture_id,
@@ -37,22 +50,74 @@ exports.handler = async (event) => {
         has_result: hasResult,
         actual_a: hasResult ? parseInt(f.score_a) : null,
         actual_b: hasResult ? parseInt(f.score_b) : null,
-        points_result: parseInt(f.points_result || "2"),
-        points_exact: parseInt(f.points_exact || "5"),
+        points_result,
+        points_exact,
+        double_points,
         prediction: pred
           ? {
               pred_a: parseInt(pred.pred_a),
               pred_b: parseInt(pred.pred_b),
-              points_awarded: pred.points_awarded !== "" ? parseInt(pred.points_awarded) : null,
+              points_awarded:
+                pred.points_awarded !== "" ? parseInt(pred.points_awarded) : null,
             }
           : null,
       };
     });
 
-  const total_points = myPreds.reduce(
-    (sum, p) => sum + (p.points_awarded !== "" ? parseInt(p.points_awarded) : 0),
+  // ── General predictions ─────────────────────────────────────────────
+  const gpResult = generalPredictions
+    .filter((g) => g.live === "TRUE" && g.gp_id)
+    .map((g) => {
+      const myResp = myGpResponses.find((r) => r.gp_id === g.gp_id);
+      const deadline = g.deadline_utc ? new Date(g.deadline_utc) : null;
+      const locked = deadline ? now >= deadline : false;
+      const hasResult = g.correct_answer !== undefined && g.correct_answer !== "";
+
+      // Parse pipe-separated options for choice type
+      const options =
+        g.answer_type === "choice" && g.options
+          ? g.options.split("|").map((o) => o.trim()).filter(Boolean)
+          : [];
+
+      return {
+        gp_id: g.gp_id,
+        question: g.question,
+        answer_type: g.answer_type, // "number", "text", or "choice"
+        options,
+        points_available: parseInt(g.points_available || "0"),
+        deadline_utc: g.deadline_utc,
+        locked,
+        has_result: hasResult,
+        correct_answer: hasResult ? g.correct_answer : null,
+        my_response: myResp
+          ? {
+              answer: myResp.answer,
+              points_awarded:
+                myResp.points_awarded !== "" && myResp.points_awarded !== undefined
+                  ? parseInt(myResp.points_awarded)
+                  : null,
+            }
+          : null,
+      };
+    });
+
+  // ── Total points ────────────────────────────────────────────────────
+  const matchPoints = myPreds.reduce(
+    (sum, p) =>
+      sum + (p.points_awarded !== "" ? parseInt(p.points_awarded || "0") : 0),
     0
   );
+  const gpPoints = myGpResponses.reduce(
+    (sum, r) =>
+      sum + (r.points_awarded !== "" ? parseInt(r.points_awarded || "0") : 0),
+    0
+  );
+  const total_points = matchPoints + gpPoints;
 
-  return respond(200, { fixtures: result, total_points, name: user.name });
+  return respond(200, {
+    fixtures: matchResult,
+    general_predictions: gpResult,
+    total_points,
+    name: user.name,
+  });
 };
