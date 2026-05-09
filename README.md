@@ -1,42 +1,70 @@
-# World Guff — Ops Console reskin (full)
+# World Guff — The Daily Guff (stats page)
 
-Complete drop-in retro sci-fi reskin. Replace the files below in your `public/` folder.
+Two new files plus a small one-line edit to your `app.js`.
 
-## Files in this bundle
+## Files
 
 ```
-public/css/style.css      ← REPLACE (full rewrite, ~1700 lines)
-public/predictions.html   ← REPLACE
-public/index.html         ← REPLACE (was the unreadable-blue page — fully reworked)
-public/admin.html         ← REPLACE (sci-fi admin console)
-public/login.html         ← REPLACE (no markup change, ships with bundle)
-public/leaderboard.html   ← REPLACE (no markup change, ships with bundle)
+netlify/functions/daily-guff.js   ← NEW (data engine — crunches yesterday's results + tomorrow's previews)
+public/stats.html                 ← NEW (the page itself)
 ```
 
-After deploy: hard-refresh (Cmd+Shift+R / Ctrl+Shift+R) to bypass CSS cache.
+## One change to `public/js/app.js`
 
-## What changed since the last bundle
+Find the `buildNav()` function. The `nav.innerHTML` line for logged-in users probably looks like:
 
-1. **`index.html` was the broken page.** It had a giant inline `<style>` block hardcoded with parchment-era variables (`--deep-blue`, `--parchment-deep`) which my CSS aliases were remapping to dark panel colours — making "GUFF" invisible. Rebuilt from scratch in the proper sci-fi aesthetic.
-2. **Leaderboard CSS.** The actual markup puts `.me` on `.lb-name` (not on `.lb-row`) and uses 4 columns. CSS now matches.
-3. **Login button.** `.btn.blue` is now signal-red so the primary "Log in" CTA stands out.
-4. **Admin page.** Hardcoded `var(--deep-blue)` on the H1 was unreadable. Replaced with a proper LCARS-style title bar.
+```js
+nav.innerHTML = `
+  <a href="/predictions.html" ...>⚽ My Picks</a>
+  <a href="/leaderboard.html" ...>🏆 Table</a>
+  ${user.is_admin ? `<a href="/admin.html" ...>⚙️ Admin</a>` : ""}
+`;
+```
 
-## Design language
+Insert a Stats link between My Picks and Table:
 
-- **Background:** deep midnight (`#0a0e1a`) with subtle CRT scanlines and ambient mood lighting
-- **Primary action:** signal red — login CTA, DOUBLE POINTS, time-left countdowns
-- **Secondary action:** mustard yellow — save buttons, points badges, default LCARS pills
-- **Tertiary:** lavender — fun polls, lucky-dip
-- **Success:** phosphor green (subtle glow) — points totals, exact-score verdicts
-- **VFD orange:** score selectors and number inputs
-- **Type:** Orbitron (display), JetBrains Mono (body)
+```js
+nav.innerHTML = `
+  <a href="/predictions.html" ${location.pathname.includes("predictions") ? 'class="active"' : ""}>⚽ My Picks</a>
+  <a href="/stats.html" ${location.pathname.includes("stats") ? 'class="active"' : ""}>📊 Stats</a>
+  <a href="/leaderboard.html" ${location.pathname.includes("leaderboard") ? 'class="active"' : ""}>🏆 Table</a>
+  ${user.is_admin ? `<a href="/admin.html" ${location.pathname.includes("admin") ? 'class="active"' : ""}>⚙️ Admin</a>` : ""}
+`;
+```
 
-## Things you might want to tweak
+(The screenshot you sent earlier already showed "STATS" in the nav, so this might already be in your file. If so, no change needed.)
 
-- CRT scanlines very subtle (1.2% opacity) — bump in `body { background-image }` to taste
-- 🤖 blink fires every 7 seconds. Big landing-page robot also bobs every 6 seconds
-- Landing-page CTA has a pulsing red ring — disable by removing `animation: cta-pulse...` in index.html's inline styles
-- **Stardate** in index footer hardcoded `2026.130`. Live wiring possible if you want
+## What the page does
 
-If anything's unreadable, send a screenshot and I'll fix it.
+The page is called **The Daily Guff** in big letters at the top.
+
+### Yesterday's Verdict
+Looks at the most recent day with completed games (London time):
+- Editorial opener with rotating copy (different every load — variety)
+- Per-match recap: score, who got it exact, who got the result, who missed
+- 🎯 Bullseye list — names of players who nailed the exact score
+- Coloured callouts: ⭐ Star of the day, ↑ Biggest climber (with rank delta), ↓ Biggest faller, ⚽ Goalfest, 📖 Chalkiest call (high-consensus pick that came in), ⚡ Biggest shock (when 60%+ called it wrong)
+
+### The Day Ahead
+Looks at the next day with upcoming games:
+- 🏦 Today's banker — match with highest consensus (≥60%)
+- 🎢 Swing match — the most divided picks
+- Per-match preview: kick-off time, DOUBLE POINTS flag if applicable, 3-segment consensus bar (Home / Draw / Away percentages), most popular scoreline, % of players who've submitted
+
+## Privacy note
+
+Individual predictions are **never** revealed for upcoming matches — only aggregate consensus. Once a match is settled, players who got the exact score get named in the bullseye list (for credit + ribbing). Players who missed are counted but not named. This feels right for a banter league.
+
+## Editorial / variety
+
+The opener for both sections is randomly picked from a pool of variants (5–6 each). Match recap headlines are also randomised. So reloading the page or visiting the next day gives slightly different copy, keeping it feeling fresh rather than rote.
+
+## Empty states handled
+
+- No completed days yet (pre-tournament): only "Day Ahead" section renders
+- No upcoming days (tournament finished): only "Yesterday's Verdict" renders, with the most recent completed day
+- Neither: friendly "no matches yet" placeholder
+
+## Performance
+
+The function does its work in a single pass. It pulls fixtures, predictions, players, and gp_responses in parallel from the sheet, then computes everything in-memory. For a league of 10–50 players over 64 fixtures, runs in well under a second.

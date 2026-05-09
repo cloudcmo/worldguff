@@ -3,282 +3,468 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>World Guff — Stats</title>
+  <title>World Guff — The Daily Guff</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1d3557">
+  <meta name="theme-color" content="#0a0e1a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="World Guff">
   <link rel="stylesheet" href="/css/style.css">
   <style>
-    /* Date picker header */
-    .date-header {
-      background: var(--deep-blue);
-      color: var(--parchment);
-      padding: 1rem 1.25rem;
-      margin: 0 0 1.5rem;
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      gap: 0.75rem;
-      align-items: center;
-      border: 2px solid var(--ink);
-      box-shadow: 4px 4px 0 var(--deep-red);
-    }
-    .date-nav-btn {
-      font-family: var(--font-mono), ui-monospace, monospace;
-      font-size: 1.1rem;
-      background: var(--parchment);
-      color: var(--ink);
-      border: 2px solid var(--ink);
-      width: 2.4rem;
-      height: 2.4rem;
-      cursor: pointer;
-      font-weight: 700;
-      line-height: 1;
-    }
-    .date-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .date-display {
+    /* ── Daily Guff masthead ──────────────────────────────────── */
+    .guff-masthead {
       text-align: center;
-      font-family: var(--font-body);
-      font-weight: 900;
-      font-size: 0.95rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      line-height: 1.2;
-      cursor: pointer;
-    }
-    .date-display small {
-      display: block;
-      font-size: 0.65rem;
-      letter-spacing: 0.25em;
-      opacity: 0.75;
-      margin-top: 0.25rem;
-      font-weight: 700;
-    }
-    .date-display input[type="date"] {
-      background: transparent;
-      color: var(--parchment);
-      border: none;
-      font-family: var(--font-mono), ui-monospace, monospace;
-      font-size: 0.75rem;
-      letter-spacing: 0.1em;
-      padding: 0.2rem 0;
-      cursor: pointer;
-      color-scheme: dark;
-      margin-top: 0.15rem;
-    }
-
-    /* Empty states */
-    .stats-empty {
-      text-align: center;
-      padding: 2.5rem 1rem;
-      border: 2px dashed rgba(26,22,16,0.25);
-      margin: 1rem 0;
-    }
-    .stats-empty .icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
-    .stats-empty p {
-      font-family: var(--font-body);
-      font-style: italic;
-      font-size: 1rem;
-      color: var(--ink);
-      margin: 0.5rem 0 0;
-    }
-
-    /* Match stats card */
-    .match-stats {
-      border: 2px solid var(--ink);
-      background: var(--parchment-faint, #f4ead5);
-      margin: 0 0 1.5rem;
-      box-shadow: 4px 4px 0 var(--deep-blue);
-    }
-    .ms-header {
-      background: var(--deep-blue);
-      color: var(--parchment);
-      padding: 0.9rem 1rem;
-      text-align: center;
-      border-bottom: 2px solid var(--ink);
-    }
-    .ms-stage {
-      font-family: var(--font-mono), ui-monospace, monospace;
-      font-size: 0.65rem;
-      letter-spacing: 0.25em;
-      opacity: 0.75;
-      text-transform: uppercase;
-      margin-bottom: 0.25rem;
-    }
-    .ms-teams {
-      font-family: var(--font-body);
-      font-weight: 900;
-      font-size: 1.05rem;
-    }
-    .ms-kickoff {
-      font-family: var(--font-mono), ui-monospace, monospace;
-      font-size: 0.7rem;
-      letter-spacing: 0.12em;
-      opacity: 0.7;
-      margin-top: 0.25rem;
-    }
-
-    /* Banter quote block */
-    .ms-banter {
-      padding: 1.1rem 1rem;
-      background: var(--parchment);
-      border-bottom: 1px dashed rgba(26,22,16,0.2);
-      font-family: var(--font-body);
-      font-style: italic;
-      font-weight: 700;
-      font-size: 1rem;
-      line-height: 1.45;
-      color: var(--ink);
+      padding: 1rem 0 1.25rem;
+      border-bottom: 2px solid var(--line);
+      margin-bottom: 1.5rem;
       position: relative;
     }
-    .ms-banter::before {
-      content: '❝';
-      font-size: 1.8rem;
-      color: var(--deep-red);
-      line-height: 1;
-      margin-right: 0.25rem;
-      vertical-align: -0.25rem;
-      font-family: serif;
+    .guff-masthead .edition {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-bottom: 0.4rem;
     }
+    .guff-masthead .edition .pulse-dot {
+      display: inline-block;
+      width: 5px; height: 5px;
+      background: var(--phosphor);
+      border-radius: 50%;
+      margin: 0 0.35rem 1px;
+      vertical-align: middle;
+      animation: status-pulse 1.5s ease-in-out infinite;
+    }
+    .guff-masthead h1 {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(1.6rem, 6.5vw, 2.2rem);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink);
+      line-height: 1.05;
+    }
+    .guff-masthead h1 .the {
+      color: var(--ink-mute);
+      font-size: 0.6em;
+      letter-spacing: 0.3em;
+      display: block;
+      margin-bottom: 0.15rem;
+    }
+    .guff-masthead h1 .guff {
+      color: var(--mustard);
+    }
+    .guff-masthead .strap {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin-top: 0.6rem;
+    }
+    .guff-masthead .strap .star { color: var(--signal-red); }
 
-    /* Awaiting kickoff */
-    .ms-locked {
-      padding: 1.5rem 1rem;
-      text-align: center;
-      font-family: var(--font-mono), ui-monospace, monospace;
-      font-size: 0.8rem;
+    /* ── Section header ──────────────────────────────────────── */
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      margin: 1.5rem 0 1rem;
+    }
+    .section-head .tab-pill {
+      width: 36px;
+      height: 14px;
+      border-radius: var(--r-pill);
+      flex-shrink: 0;
+    }
+    .section-head .tab-pill.lookback { background: var(--peach); }
+    .section-head .tab-pill.lookahead { background: var(--mustard); }
+    .section-head h2 {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.85rem;
       letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--ink);
-      opacity: 0.7;
+      flex: 1;
     }
-    .ms-locked .big { display: block; font-size: 1.5rem; margin-bottom: 0.5rem; opacity: 1; }
-
-    /* Stats body */
-    .ms-body { padding: 1rem; }
-
-    /* Summary stats row (W/D/L counts + total) */
-    .ms-wdl {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-    .ms-wdl-cell {
-      background: var(--parchment);
-      border: 2px solid var(--ink);
-      padding: 0.6rem 0.4rem;
-      text-align: center;
-      position: relative;
-    }
-    .ms-wdl-cell.winner { background: var(--ochre, #e6c987); }
-    .ms-wdl-label {
-      font-family: var(--font-mono), ui-monospace, monospace;
-      font-size: 0.62rem;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      opacity: 0.75;
-      margin-bottom: 0.2rem;
-    }
-    .ms-wdl-pct {
-      font-family: var(--font-display), Georgia, serif;
-      font-size: 1.6rem;
-      line-height: 1;
-      color: var(--deep-red);
-      font-weight: 700;
-    }
-    .ms-wdl-count {
-      font-family: var(--font-mono), ui-monospace, monospace;
+    .section-head .date-tag {
+      font-family: var(--font-mono);
       font-size: 0.7rem;
-      opacity: 0.75;
-      margin-top: 0.2rem;
+      letter-spacing: 0.06em;
+      color: var(--ink-mute);
+      white-space: nowrap;
     }
 
-    /* Scoreline grid */
-    .ms-scores-title {
-      font-family: var(--font-mono), ui-monospace, monospace;
-      font-size: 0.7rem;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--deep-red);
-      margin: 0.5rem 0 0.4rem;
-    }
-    .ms-scores {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-    }
-    .ms-score-pill {
-      background: var(--parchment);
-      border: 2px solid var(--ink);
-      padding: 0.35rem 0.6rem;
-      font-family: var(--font-display), Georgia, serif;
-      font-size: 0.95rem;
-      position: relative;
-      min-width: 44px;
-      text-align: center;
-    }
-    .ms-score-pill .count {
-      display: block;
-      font-family: var(--font-mono), ui-monospace, monospace;
-      font-size: 0.6rem;
-      opacity: 0.7;
-      letter-spacing: 0.05em;
-      margin-top: 0.15rem;
-    }
-    .ms-score-pill.actual {
-      background: var(--deep-red);
-      color: var(--parchment);
-    }
-    .ms-score-pill.exact-match {
-      background: var(--ochre, #e6c987);
-      border-color: var(--ink);
-    }
-
-    /* Final score banner for completed matches */
-    .ms-final {
-      background: var(--ink);
-      color: var(--parchment);
+    /* ── Editorial headline ─────────────────────────────────── */
+    .editorial {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--ink);
       padding: 0.8rem 1rem;
-      text-align: center;
-      font-family: var(--font-mono), ui-monospace, monospace;
-      font-size: 0.75rem;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      border-bottom: 2px solid var(--ink);
+      background: var(--bg-panel);
+      border-left: 3px solid var(--peach);
+      border-radius: 0 var(--r-card) var(--r-card) 0;
+      margin-bottom: 1rem;
+      letter-spacing: 0.01em;
     }
-    .ms-final .score {
-      display: block;
-      font-family: var(--font-display), Georgia, serif;
-      font-size: 1.8rem;
-      letter-spacing: 0.05em;
-      color: var(--parchment);
+    .editorial.lookahead { border-left-color: var(--mustard); }
+    .editorial::before { content: "// "; color: var(--peach); font-weight: 700; }
+    .editorial.lookahead::before { color: var(--mustard); }
+    .editorial em {
+      font-style: normal;
+      font-weight: 700;
+      color: var(--mustard);
+    }
+    .editorial.lookahead em { color: var(--phosphor); }
+
+    /* ── Recap cards ────────────────────────────────────────── */
+    .recap {
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 1rem 1.1rem;
+      margin-bottom: 0.85rem;
+      position: relative;
+    }
+    .recap.shock {
+      border-color: var(--signal-red);
+      background:
+        repeating-linear-gradient(135deg, transparent 0, transparent 18px, rgba(255,59,72,0.04) 18px, rgba(255,59,72,0.04) 19px),
+        var(--bg-panel);
+    }
+
+    .recap-headline {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin-bottom: 0.6rem;
+    }
+    .recap-headline .badge-shock {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      background: var(--signal-red);
+      color: var(--ink);
+      border-radius: var(--r-pill);
+      letter-spacing: 0.18em;
+      margin-right: 0.4rem;
+    }
+    .recap-headline .badge-stage {
+      color: var(--mustard);
+    }
+
+    .recap-score {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 0.85rem;
+      margin-bottom: 0.85rem;
+      padding: 0.55rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+    }
+    .rs-team {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+    .rs-team.right { flex-direction: row-reverse; text-align: right; justify-content: flex-start; }
+    .rs-team .flag { font-size: 1.4rem; }
+    .rs-team.winner { color: var(--mustard); }
+    .rs-score {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .rs-num {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.7rem;
+      color: var(--vfd-orange);
+      text-shadow: 0 0 10px rgba(255,149,66,0.45);
+      line-height: 1;
+      min-width: 1.3em;
+      text-align: center;
+    }
+    .rs-dash {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      color: var(--signal-red);
+      font-weight: 900;
+    }
+
+    .recap-stat-line {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--ink-mute);
+      margin-bottom: 0.4rem;
+    }
+    .recap-stat-line strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .recap-stat-line .pct-good { color: var(--phosphor); font-weight: 700; }
+    .recap-stat-line .pct-meh  { color: var(--ink-mute); }
+    .recap-stat-line .pct-bad  { color: var(--signal-red); font-weight: 700; }
+
+    .bullseye-list {
+      margin-top: 0.55rem;
+      padding-top: 0.55rem;
+      border-top: 1px dashed var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .bullseye-list .label {
+      color: var(--phosphor);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 0.7rem;
+      margin-right: 0.45rem;
+    }
+    .bullseye-list .name {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      background: rgba(108, 240, 138, 0.1);
+      border: 1px solid var(--phosphor);
+      color: var(--phosphor);
+      border-radius: var(--r-pill);
+      margin: 0.15rem 0.25rem 0.15rem 0;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    /* ── Highlight callouts ─────────────────────────────────── */
+    .callouts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.7rem;
+      margin: 1rem 0 1.5rem;
+    }
+    .callout {
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 0.85rem 1rem;
+      position: relative;
+    }
+    .callout-label {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+    .callout-line {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .callout-meta {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-mute);
       margin-top: 0.3rem;
     }
+    .callout.star    { border-top: 2px solid var(--phosphor); }
+    .callout.star    .callout-label { color: var(--phosphor); }
+    .callout.climber { border-top: 2px solid var(--mustard); }
+    .callout.climber .callout-label { color: var(--mustard); }
+    .callout.faller  { border-top: 2px solid var(--signal-red); }
+    .callout.faller  .callout-label { color: var(--signal-red); }
+    .callout.goalfest { border-top: 2px solid var(--vfd-orange); }
+    .callout.goalfest .callout-label { color: var(--vfd-orange); }
+    .callout.chalk    { border-top: 2px solid var(--peach); }
+    .callout.chalk    .callout-label { color: var(--peach); }
+    .callout.shock    { border-top: 2px solid var(--lavender); }
+    .callout.shock    .callout-label { color: var(--lavender); }
+    .callout.banker   { border-top: 2px solid var(--phosphor); }
+    .callout.banker   .callout-label { color: var(--phosphor); }
+    .callout.swing    { border-top: 2px solid var(--lavender); }
+    .callout.swing    .callout-label { color: var(--lavender); }
 
-    /* Loading & error states */
-    .stats-loading {
-      text-align: center;
-      padding: 3rem 1rem;
-      font-family: var(--font-mono), ui-monospace, monospace;
-      font-size: 0.85rem;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      opacity: 0.6;
+    .callout-arrow {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.95rem;
+      margin-right: 0.3rem;
+    }
+    .callout-arrow.up    { color: var(--phosphor); }
+    .callout-arrow.down  { color: var(--signal-red); }
+
+    /* ── Preview cards (upcoming) ───────────────────────────── */
+    .preview {
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 1rem 1.1rem;
+      margin-bottom: 0.85rem;
+      position: relative;
+    }
+    .preview.double-points {
+      border-color: var(--signal-red);
+      background:
+        repeating-linear-gradient(135deg, transparent 0, transparent 18px, rgba(255,59,72,0.04) 18px, rgba(255,59,72,0.04) 19px),
+        var(--bg-panel);
     }
 
+    .preview-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      color: var(--ink-mute);
+      margin-bottom: 0.55rem;
+      text-transform: uppercase;
+    }
+    .preview-meta .stage { color: var(--mustard); }
+    .preview-meta .double-flag {
+      color: var(--signal-red);
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      animation: priority-pulse 1.6s ease-in-out infinite;
+    }
+    .preview-meta .ko-time {
+      font-family: var(--font-display);
+      color: var(--vfd-orange);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      font-size: 0.85rem;
+      text-shadow: 0 0 6px rgba(255, 149, 66, 0.35);
+    }
+
+    .preview-teams {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 0.85rem;
+      margin-bottom: 0.85rem;
+    }
+    .pv-team {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+    .pv-team.right { flex-direction: row-reverse; text-align: right; justify-content: flex-start; }
+    .pv-team .flag { font-size: 1.5rem; }
+    .pv-vs {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-faint);
+      letter-spacing: 0.15em;
+    }
+
+    /* Consensus bar — three segments H | D | A */
+    .consensus-bar {
+      display: flex;
+      height: 22px;
+      border-radius: var(--r-pill);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--bg-recess);
+      margin-bottom: 0.5rem;
+    }
+    .cb-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--bg-deep);
+      letter-spacing: 0.04em;
+      transition: flex 0.4s ease;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .cb-seg.home { background: var(--mustard); }
+    .cb-seg.draw { background: var(--lavender); }
+    .cb-seg.away { background: var(--peach); }
+    .cb-seg.zero { background: transparent; flex: 0 !important; }
+
+    .consensus-legend {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      color: var(--ink-mute);
+      margin-bottom: 0.55rem;
+    }
+    .consensus-legend > div { flex: 1; }
+    .consensus-legend > div.home { text-align: left; }
+    .consensus-legend > div.draw { text-align: center; }
+    .consensus-legend > div.away { text-align: right; }
+    .consensus-legend strong { color: var(--ink); font-weight: 600; }
+
+    .preview-aside {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-mute);
+      padding-top: 0.55rem;
+      border-top: 1px dashed var(--line);
+      letter-spacing: 0.02em;
+    }
+    .preview-aside strong { color: var(--ink); }
+    .preview-aside .pop-score {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+      color: var(--vfd-orange);
+      font-family: var(--font-display);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Empty state ────────────────────────────────────────── */
+    .guff-empty {
+      text-align: center;
+      padding: 2rem 1rem;
+      font-family: var(--font-mono);
+      color: var(--ink-mute);
+    }
+    .guff-empty .icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+
     @media (max-width: 480px) {
-      .ms-wdl { gap: 0.3rem; }
-      .ms-wdl-pct { font-size: 1.3rem; }
-      .ms-score-pill { padding: 0.3rem 0.5rem; font-size: 0.85rem; min-width: 38px; }
-      .date-header { grid-template-columns: auto 1fr auto; gap: 0.4rem; }
-      .date-nav-btn { width: 2rem; height: 2rem; font-size: 1rem; }
+      .recap-score { padding: 0.45rem; gap: 0.55rem; }
+      .rs-team { font-size: 0.85rem; }
+      .rs-num { font-size: 1.5rem; }
+      .pv-team { font-size: 0.88rem; }
+      .pv-team .flag { font-size: 1.3rem; }
+      .callouts { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -292,16 +478,20 @@
 </header>
 
 <main class="container">
-  <div class="date-header">
-    <button class="date-nav-btn" id="prev-day" aria-label="Previous day">◀</button>
-    <label class="date-display" for="date-input">
-      <span id="date-heading">—</span>
-      <input type="date" id="date-input" min="2026-06-11" max="2026-07-19">
-    </label>
-    <button class="date-nav-btn" id="next-day" aria-label="Next day">▶</button>
+  <div class="guff-masthead">
+    <div class="edition">
+      <span class="pulse-dot"></span>The Daily Edition<span class="pulse-dot"></span>
+    </div>
+    <h1>
+      <span class="the">The Daily</span>
+      <span class="guff">Guff</span>
+    </h1>
+    <div class="strap">
+      <span class="star">★</span> Yesterday's verdict · today's tipping <span class="star">★</span>
+    </div>
   </div>
 
-  <div id="stats-content"><div class="stats-loading">Loading…</div></div>
+  <div id="content"><div class="spinner"></div></div>
 </main>
 
 <script src="/js/app.js"></script>
@@ -309,400 +499,322 @@
 const user = requireAuth();
 buildNav();
 
-const TOURNAMENT_START = "2026-06-11";
-const TOURNAMENT_END   = "2026-07-19";
-
 function esc(s) {
-  return String(s)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  return String(s ?? "")
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 
-// ── Date helpers ─────────────────────────────────────────────────────
-function londonDateKey(d) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit"
-  }).formatToParts(d);
-  const y = parts.find(p => p.type === "year").value;
-  const m = parts.find(p => p.type === "month").value;
-  const day = parts.find(p => p.type === "day").value;
-  return `${y}-${m}-${day}`;
-}
-function prettyDate(key) {
-  // key is YYYY-MM-DD; render "Sat, 13 Jun 2026"
-  const [y, m, d] = key.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d, 12, 0)); // noon UTC to avoid TZ slippage
-  return dt.toLocaleDateString("en-GB", {
-    weekday: "short", day: "numeric", month: "short", year: "numeric"
-  });
-}
-function addDays(key, n) {
-  const [y, m, d] = key.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  dt.setUTCDate(dt.getUTCDate() + n);
-  return londonDateKey(dt);
-}
-function clampDate(key) {
-  if (key < TOURNAMENT_START) return TOURNAMENT_START;
-  if (key > TOURNAMENT_END) return TOURNAMENT_END;
-  return key;
+// ── Editorial copy generators ────────────────────────────────
+// Rotated each load for variety.
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function lookbackOpener(d) {
+  const goals = d.total_goals;
+  const matches = d.matches.length;
+  const variants = [
+    `${matches} match${matches !== 1 ? "es" : ""} into the books, ${goals} goal${goals !== 1 ? "s" : ""} on the night, and the table has shifted.`,
+    `The dust has settled on ${matches} game${matches !== 1 ? "s" : ""}. <em>${goals} goals</em> were scored. Here's how it went down.`,
+    `Yesterday delivered <em>${goals} goal${goals !== 1 ? "s" : ""}</em> across ${matches} fixture${matches !== 1 ? "s" : ""}. The Guffers have been processed.`,
+    `${matches} match${matches !== 1 ? "es" : ""}, ${goals} goal${goals !== 1 ? "s" : ""}, plenty of opinions. Here's the verdict.`,
+    `Another day at the Guff coalface. ${matches} game${matches !== 1 ? "s" : ""}, <em>${goals} goal${goals !== 1 ? "s" : ""}</em>, and the leaderboard has thoughts.`,
+  ];
+  if (d.shock) {
+    variants.push(`A shock, a goalfest, ${matches - 1} other thing${matches - 1 !== 1 ? "s" : ""}. The edit suite has been busy.`);
+  }
+  if (d.zero_count > 0 && d.matches.length >= 2) {
+    variants.push(`${d.zero_count} Guffer${d.zero_count !== 1 ? "s" : ""} drew a blank. <em>${goals} goal${goals !== 1 ? "s" : ""}</em> were not enough for everyone.`);
+  }
+  return pick(variants);
 }
 
-// Default: today (London), clamped to tournament window
-let currentDate = clampDate(londonDateKey(new Date()));
-
-// ── UI wiring ───────────────────────────────────────────────────────
-const dateInput = document.getElementById("date-input");
-const dateHeading = document.getElementById("date-heading");
-const prevBtn = document.getElementById("prev-day");
-const nextBtn = document.getElementById("next-day");
-
-function updateDateUI() {
-  dateInput.value = currentDate;
-  dateHeading.textContent = prettyDate(currentDate);
-  prevBtn.disabled = currentDate <= TOURNAMENT_START;
-  nextBtn.disabled = currentDate >= TOURNAMENT_END;
+function lookaheadOpener(d) {
+  const matches = d.matches.length;
+  const variants = [
+    `${matches} fixture${matches !== 1 ? "s" : ""} on deck. Here's where the consensus stands and where it doesn't.`,
+    `Picks are in. <em>${matches} match${matches !== 1 ? "es" : ""}</em> to call. Some Guffers are confident, others are hedging.`,
+    `Tomorrow's slate: ${matches} game${matches !== 1 ? "s" : ""}. Time to look at what everyone's expecting.`,
+    `${matches} match${matches !== 1 ? "es" : ""} loading. Read the room before the whistle.`,
+  ];
+  const dp = d.matches.filter(m => m.double_points).length;
+  if (dp > 0) {
+    variants.push(`${matches} game${matches !== 1 ? "s" : ""} ahead — <em>${dp} of them carrying double points</em>. Pay attention.`);
+  }
+  return pick(variants);
 }
 
-dateInput.addEventListener("change", () => {
-  currentDate = clampDate(dateInput.value);
-  updateDateUI();
-  loadStats();
-});
-prevBtn.addEventListener("click", () => {
-  currentDate = clampDate(addDays(currentDate, -1));
-  updateDateUI();
-  loadStats();
-});
-nextBtn.addEventListener("click", () => {
-  currentDate = clampDate(addDays(currentDate, 1));
-  updateDateUI();
-  loadStats();
-});
+function recapHeadline(m) {
+  if (m.is_shock) return `★ Shock of the day · ${m.consensus_label} backed by ${m.consensus_pct}%`;
+  const v = [
+    `${m.exact_count > 0 ? `${m.exact_count} bullseye${m.exact_count !== 1 ? "s" : ""}` : "No bullseyes"} · ${m.result_pct + m.exact_pct}% saw it coming`,
+    `${m.total_preds} called it · ${m.exact_count} exact, ${m.result_count} on result`,
+    `${m.stage} · ${m.exact_pct + m.result_pct}% scored, ${m.missed_pct}% missed`,
+  ];
+  return pick(v);
+}
 
-// ── Load ─────────────────────────────────────────────────────────────
-async function loadStats() {
-  const content = document.getElementById("stats-content");
-  content.innerHTML = `<div class="stats-loading">Loading…</div>`;
+function statLine(m) {
+  const parts = [];
+  if (m.exact_count > 0) {
+    parts.push(`<strong>${m.exact_count}</strong> nailed the score (<span class="pct-good">${m.exact_pct}%</span>)`);
+  }
+  if (m.result_count > 0) {
+    parts.push(`<strong>${m.result_count}</strong> got the result (<span class="${m.result_pct >= 50 ? 'pct-good' : 'pct-meh'}">${m.result_pct}%</span>)`);
+  }
+  if (m.missed_count > 0) {
+    parts.push(`<strong>${m.missed_count}</strong> got nothing (<span class="${m.missed_pct >= 60 ? 'pct-bad' : 'pct-meh'}">${m.missed_pct}%</span>)`);
+  }
+  if (!parts.length) return "Nobody predicted this one.";
+  return parts.join(" · ");
+}
+
+// ── Render ───────────────────────────────────────────────────
+async function load() {
+  const content = document.getElementById("content");
   try {
-    const data = await api("/match-stats?date=" + encodeURIComponent(currentDate));
-    render(data);
+    const data = await api("/daily-guff");
+    if (!data.has_anything) {
+      content.innerHTML = `
+        <div class="guff-empty">
+          <div class="icon">📰</div>
+          <p>No matches yet — The Daily Guff goes to print once the football starts.</p>
+        </div>`;
+      return;
+    }
+
+    let html = "";
+
+    // ── LOOKBACK ──
+    if (data.yesterday) {
+      html += renderLookback(data.yesterday);
+    }
+
+    // ── LOOKAHEAD ──
+    if (data.upcoming) {
+      html += renderLookahead(data.upcoming);
+    }
+
+    content.innerHTML = html;
   } catch (e) {
-    content.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
+    content.innerHTML = `<div class="guff-empty"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
   }
 }
 
-function render(data) {
-  const content = document.getElementById("stats-content");
-  if (!data.fixtures.length) {
-    content.innerHTML = `<div class="stats-empty">
-      <div class="icon">📅</div>
-      <p>No fixtures on ${esc(prettyDate(data.date))}.<br>Try another day.</p>
-    </div>`;
-    return;
-  }
-  content.innerHTML = data.fixtures.map(f => renderFixture(f, data.current_user_name)).join("");
-}
-
-// ── Fixture renderer ────────────────────────────────────────────────
-function renderFixture(f, currentUserName) {
-  const kickoffTime = new Date(f.kickoff_utc).toLocaleTimeString("en-GB", {
-    hour: "2-digit", minute: "2-digit", timeZone: "Europe/London"
-  });
-
-  let header = `<div class="ms-header">
-    <div class="ms-stage">${esc(f.stage)}</div>
-    <div class="ms-teams">${f.flag_a || "🏴"} ${esc(f.team_a)} <span style="opacity:0.6">vs</span> ${esc(f.team_b)} ${f.flag_b || "🏴"}</div>
-    <div class="ms-kickoff">Kick-off ${kickoffTime} UK</div>
-  </div>`;
-
-  // Match hasn't kicked off yet — no predictions revealed
-  if (!f.kicked_off) {
-    return `<div class="match-stats">
-      ${header}
-      <div class="ms-locked">
-        <span class="big">🔒</span>
-        Predictions hidden until kick-off
-      </div>
-    </div>`;
-  }
-
-  // Match has kicked off — show final score banner if known
-  let finalBanner = "";
-  if (f.has_result) {
-    finalBanner = `<div class="ms-final">
-      ★ Final ★
-      <span class="score">${f.actual_a} – ${f.actual_b}</span>
-    </div>`;
-  }
-
-  if (!f.predictions.length) {
-    return `<div class="match-stats">
-      ${header}
-      ${finalBanner}
-      <div class="ms-locked">
-        <span class="big">🦗</span>
-        No-one predicted this one. Crickets.
-      </div>
-    </div>`;
-  }
-
-  const summary = buildSummary(f);
-  const banter = pickBanter(f, summary, currentUserName);
-
-  // W/D/L cells
-  const total = summary.total;
-  const homePct = Math.round(100 * summary.home / total);
-  const drawPct = Math.round(100 * summary.draw / total);
-  const awayPct = Math.round(100 * summary.away / total);
-  const actualResult = f.has_result
-    ? (f.actual_a > f.actual_b ? "home" : f.actual_b > f.actual_a ? "away" : "draw")
-    : null;
-
-  const wdlHtml = `
-    <div class="ms-wdl">
-      <div class="ms-wdl-cell${actualResult === "home" ? " winner" : ""}">
-        <div class="ms-wdl-label">${esc(shortName(f.team_a))} win</div>
-        <div class="ms-wdl-pct">${homePct}%</div>
-        <div class="ms-wdl-count">${summary.home}/${total}</div>
-      </div>
-      <div class="ms-wdl-cell${actualResult === "draw" ? " winner" : ""}">
-        <div class="ms-wdl-label">Draw</div>
-        <div class="ms-wdl-pct">${drawPct}%</div>
-        <div class="ms-wdl-count">${summary.draw}/${total}</div>
-      </div>
-      <div class="ms-wdl-cell${actualResult === "away" ? " winner" : ""}">
-        <div class="ms-wdl-label">${esc(shortName(f.team_b))} win</div>
-        <div class="ms-wdl-pct">${awayPct}%</div>
-        <div class="ms-wdl-count">${summary.away}/${total}</div>
-      </div>
-    </div>`;
-
-  // Scoreline pills (top ~8 most popular)
-  const topScores = [...summary.scoreMap.entries()]
-    .sort((a, b) => b[1].count - a[1].count)
-    .slice(0, 10);
-  const actualKey = f.has_result ? `${f.actual_a}-${f.actual_b}` : null;
-
-  const pillsHtml = topScores.map(([key, data]) => {
-    const isActual = key === actualKey;
-    const cls = isActual ? "ms-score-pill actual" : "ms-score-pill";
-    return `<div class="${cls}">${esc(key.replace("-", "–"))}<span class="count">×${data.count}</span></div>`;
-  }).join("");
-
-  return `<div class="match-stats">
-    ${header}
-    ${finalBanner}
-    <div class="ms-banter">${banter}</div>
-    <div class="ms-body">
-      ${wdlHtml}
-      <div class="ms-scores-title">Predicted scorelines</div>
-      <div class="ms-scores">${pillsHtml}</div>
+function renderLookback(d) {
+  let html = `
+    <div class="section-head">
+      <div class="tab-pill lookback"></div>
+      <h2>Yesterday's Verdict</h2>
+      <span class="date-tag">${esc(d.label)}</span>
     </div>
-  </div>`;
+    <div class="editorial">${lookbackOpener(d)}</div>`;
+
+  // Match recaps
+  for (const m of d.matches) html += renderRecap(m);
+
+  // Callouts
+  const callouts = [];
+  if (d.star) {
+    callouts.push(`
+      <div class="callout star">
+        <div class="callout-label">⭐ Star of the day</div>
+        <div class="callout-line">${esc(d.star.name)}</div>
+        <div class="callout-meta">+${d.star.points_today} pts ${d.star.delta > 0 ? `· up ${d.star.delta}` : d.star.delta === 0 ? "" : ""}</div>
+      </div>`);
+  }
+  if (d.top_climber && d.top_climber.player_id !== (d.star && d.star.player_id)) {
+    callouts.push(`
+      <div class="callout climber">
+        <div class="callout-label">↑ Biggest climber</div>
+        <div class="callout-line">${esc(d.top_climber.name)}</div>
+        <div class="callout-meta">
+          <span class="callout-arrow up">▲</span>up ${d.top_climber.delta} place${d.top_climber.delta !== 1 ? "s" : ""} · now ${ordinal(d.top_climber.rank_now)}
+        </div>
+      </div>`);
+  } else if (d.top_climber && d.star && d.top_climber.delta > 0) {
+    // Star is also climber, just mention rank in star meta — but we already did
+  }
+  if (d.top_faller) {
+    callouts.push(`
+      <div class="callout faller">
+        <div class="callout-label">↓ Biggest faller</div>
+        <div class="callout-line">${esc(d.top_faller.name)}</div>
+        <div class="callout-meta">
+          <span class="callout-arrow down">▼</span>down ${Math.abs(d.top_faller.delta)} place${Math.abs(d.top_faller.delta) !== 1 ? "s" : ""} · now ${ordinal(d.top_faller.rank_now)}
+        </div>
+      </div>`);
+  }
+  if (d.goalfest) {
+    callouts.push(`
+      <div class="callout goalfest">
+        <div class="callout-label">⚽ Goalfest</div>
+        <div class="callout-line">${esc(d.goalfest.team_a)} ${d.goalfest.score_a}–${d.goalfest.score_b} ${esc(d.goalfest.team_b)}</div>
+        <div class="callout-meta">${d.goalfest.total_goals} goals · ${d.goalfest.exact_count} called the score</div>
+      </div>`);
+  }
+  if (d.chalkiest) {
+    callouts.push(`
+      <div class="callout chalk">
+        <div class="callout-label">📖 Chalkiest call</div>
+        <div class="callout-line">${esc(d.chalkiest.team_a)} v ${esc(d.chalkiest.team_b)}</div>
+        <div class="callout-meta">${d.chalkiest.consensus_pct}% picked it · they got it</div>
+      </div>`);
+  }
+  if (d.shock && !callouts.find(c => c.includes("shock"))) {
+    callouts.push(`
+      <div class="callout shock">
+        <div class="callout-label">⚡ Biggest shock</div>
+        <div class="callout-line">${esc(d.shock.team_a)} ${d.shock.score_a}–${d.shock.score_b} ${esc(d.shock.team_b)}</div>
+        <div class="callout-meta">${d.shock.consensus_pct}% picked the wrong way</div>
+      </div>`);
+  }
+  if (callouts.length) {
+    html += `<div class="callouts">${callouts.join("")}</div>`;
+  }
+
+  return html;
 }
 
-// Shorten long country names for the W/D/L cells
-function shortName(name) {
-  if (name.length <= 10) return name;
-  // Specific common cases
-  const map = {
-    "United States": "USA",
-    "South Korea": "S. Korea",
-    "South Africa": "S. Africa",
-    "Saudi Arabia": "S. Arabia",
-    "Netherlands": "Dutch",
-    "Switzerland": "Swiss",
-    "New Zealand": "NZ",
-  };
-  if (map[name]) return map[name];
-  return name.slice(0, 9) + "…";
+function renderRecap(m) {
+  const homeWinner = m.actual_result === "H";
+  const awayWinner = m.actual_result === "A";
+
+  let bullseyeBlock = "";
+  if (m.bullseyes && m.bullseyes.length) {
+    bullseyeBlock = `<div class="bullseye-list">
+      <span class="label">🎯 Exact:</span>
+      ${m.bullseyes.map(n => `<span class="name">${esc(n)}</span>`).join("")}
+    </div>`;
+  }
+
+  const headlinePrefix = m.is_shock
+    ? `<span class="badge-shock">SHOCK</span>`
+    : `<span class="badge-stage">${esc(m.stage)}</span> · `;
+
+  return `
+    <div class="recap${m.is_shock ? " shock" : ""}">
+      <div class="recap-headline">
+        ${headlinePrefix}${recapHeadline(m).replace(/^.*?·\s*/, '')}
+      </div>
+      <div class="recap-score">
+        <div class="rs-team ${homeWinner ? "winner" : ""}">
+          <span class="flag">${m.flag_a}</span>
+          <span>${esc(m.team_a)}</span>
+        </div>
+        <div class="rs-score">
+          <span class="rs-num">${m.score_a}</span>
+          <span class="rs-dash">–</span>
+          <span class="rs-num">${m.score_b}</span>
+        </div>
+        <div class="rs-team right ${awayWinner ? "winner" : ""}">
+          <span class="flag">${m.flag_b}</span>
+          <span>${esc(m.team_b)}</span>
+        </div>
+      </div>
+      <div class="recap-stat-line">${statLine(m)}</div>
+      ${bullseyeBlock}
+    </div>`;
 }
 
-// ── Summary stats ───────────────────────────────────────────────────
-function buildSummary(f) {
-  let home = 0, draw = 0, away = 0;
-  const scoreMap = new Map(); // "a-b" -> { count, players: [] }
-  let totalGoals = 0;
-  let maxTotal = 0, minTotal = Infinity;
+function renderLookahead(d) {
+  let html = `
+    <div class="section-head" style="margin-top: 2rem">
+      <div class="tab-pill lookahead"></div>
+      <h2>The Day Ahead</h2>
+      <span class="date-tag">${esc(d.label)}</span>
+    </div>
+    <div class="editorial lookahead">${lookaheadOpener(d)}</div>`;
 
-  for (const p of f.predictions) {
-    if (p.pred_a > p.pred_b) home++;
-    else if (p.pred_b > p.pred_a) away++;
-    else draw++;
-
-    const key = `${p.pred_a}-${p.pred_b}`;
-    if (!scoreMap.has(key)) scoreMap.set(key, { count: 0, players: [] });
-    const entry = scoreMap.get(key);
-    entry.count++;
-    entry.players.push(p.player_name);
-
-    const t = p.pred_a + p.pred_b;
-    totalGoals += t;
-    if (t > maxTotal) maxTotal = t;
-    if (t < minTotal) minTotal = t;
+  // Banker / Swing callouts
+  const cs = [];
+  if (d.banker) {
+    cs.push(`
+      <div class="callout banker">
+        <div class="callout-label">🏦 Today's banker</div>
+        <div class="callout-line">${esc(d.banker.consensus_label)}</div>
+        <div class="callout-meta">${d.banker.consensus_pct}% backing it · ${esc(d.banker.team_a)} v ${esc(d.banker.team_b)}</div>
+      </div>`);
   }
+  if (d.swing) {
+    cs.push(`
+      <div class="callout swing">
+        <div class="callout-label">🎢 Swing match</div>
+        <div class="callout-line">${esc(d.swing.team_a)} v ${esc(d.swing.team_b)}</div>
+        <div class="callout-meta">Picks divided · nobody can agree</div>
+      </div>`);
+  }
+  if (cs.length) html += `<div class="callouts">${cs.join("")}</div>`;
 
-  return {
-    total: f.predictions.length,
-    home, draw, away,
-    scoreMap,
-    avgGoals: totalGoals / f.predictions.length,
-    maxTotal, minTotal,
-    predictions: f.predictions,
-  };
+  for (const m of d.matches) html += renderPreview(m);
+
+  return html;
 }
 
-// ── Banter engine ───────────────────────────────────────────────────
-// Given the fixture and summary, pick a line. Templates are seeded by
-// fixture_id so the same match always gets the same banter across refreshes.
-function pickBanter(f, s, currentUserName) {
-  const a = f.team_a, b = f.team_b;
-  const total = s.total;
-  const hp = s.home / total, dp = s.draw / total, ap = s.away / total;
-  const topResult = Math.max(hp, dp, ap);
+function renderPreview(m) {
+  const counts = m.result_counts;
+  const total = counts.H + counts.D + counts.A;
+  const pH = m.result_pct.H, pD = m.result_pct.D, pA = m.result_pct.A;
 
-  // Find most popular scoreline
-  const sortedScores = [...s.scoreMap.entries()].sort((x, y) => y[1].count - x[1].count);
-  const topScore = sortedScores[0];
-  const topScoreKey = topScore[0];
-  const topScoreCount = topScore[1].count;
-  const topScorePct = topScoreCount / total;
+  const segH = pH > 0
+    ? `<div class="cb-seg home" style="flex:${pH}">${pH >= 12 ? pH + "%" : ""}</div>`
+    : "";
+  const segD = pD > 0
+    ? `<div class="cb-seg draw" style="flex:${pD}">${pD >= 12 ? pD + "%" : ""}</div>`
+    : "";
+  const segA = pA > 0
+    ? `<div class="cb-seg away" style="flex:${pA}">${pA >= 12 ? pA + "%" : ""}</div>`
+    : "";
 
-  // Lone wolves: predictions held by exactly one player
-  const loneEntries = sortedScores.filter(([, v]) => v.count === 1);
-  const hasLoneWolf = loneEntries.length > 0 && total >= 3;
+  const consensusBar = total > 0
+    ? `<div class="consensus-bar">${segH}${segD}${segA}</div>
+       <div class="consensus-legend">
+         <div class="home"><strong>${esc(m.team_a)}</strong> ${counts.H}</div>
+         <div class="draw">Draw ${counts.D}</div>
+         <div class="away"><strong>${esc(m.team_b)}</strong> ${counts.A}</div>
+       </div>`
+    : `<div class="recap-stat-line" style="text-align:center">No predictions in yet.</div>`;
 
-  // Candidate lines. Each returns a string or null if it doesn't fit.
-  const candidates = [];
-
-  // Overwhelming favourite
-  if (topResult >= 0.75 && total >= 3) {
-    if (hp === topResult) {
-      candidates.push(`Everyone's convinced <strong>${esc(a)}</strong> walk this. <strong>${total - s.home}</strong> brave soul${total - s.home === 1 ? "" : "s"} said otherwise.`);
-      candidates.push(`The crowd's backed <strong>${esc(a)}</strong> hard — <strong>${Math.round(hp*100)}%</strong> have them winning.`);
-    } else if (ap === topResult) {
-      candidates.push(`It's a bloodbath: <strong>${Math.round(ap*100)}%</strong> have <strong>${esc(b)}</strong> doing the business.`);
-      candidates.push(`Everyone's backing <strong>${esc(b)}</strong>. <strong>${esc(a)}</strong> getting zero love.`);
-    } else {
-      candidates.push(`The collective wisdom says draw. <strong>${Math.round(dp*100)}%</strong> seeing a points share.`);
-      candidates.push(`No-one can split them — <strong>${Math.round(dp*100)}%</strong> predicting a stalemate.`);
-    }
+  let aside = "";
+  if (m.top_score && m.top_score_count >= 2) {
+    aside = `<div class="preview-aside">
+      Most popular score: <span class="pop-score">${m.top_score.replace("-", "–")}</span>
+      <span style="opacity:0.7">· ${m.top_score_count} of you</span>
+      <span style="float:right">${m.coverage_pct}% submitted</span>
+    </div>`;
+  } else if (total > 0) {
+    aside = `<div class="preview-aside" style="text-align:right">${m.coverage_pct}% have submitted</div>`;
   }
 
-  // Tight split
-  if (topResult < 0.5 && total >= 4) {
-    candidates.push(`Properly divided on this one — ${Math.round(hp*100)}% ${esc(a)}, ${Math.round(dp*100)}% draw, ${Math.round(ap*100)}% ${esc(b)}. Flip a coin.`);
-    candidates.push(`No consensus here. The punters are split down the middle.`);
-  }
-
-  // Score consensus
-  if (topScorePct >= 0.3 && topScoreCount >= 2) {
-    const [pa, pb] = topScoreKey.split("-");
-    candidates.push(`<strong>${topScoreCount}</strong> people all seeing the same thing: <strong>${pa}–${pb}</strong> is the people's choice.`);
-    if (topScoreCount >= 3) {
-      candidates.push(`<strong>${pa}–${pb}</strong> the groupthink favourite. Either genius or lemming behaviour.`);
-    }
-  }
-
-  // Goalfest expected
-  if (s.avgGoals >= 4) {
-    candidates.push(`Average predicted total: <strong>${s.avgGoals.toFixed(1)}</strong> goals. Someone's expecting a basketball match.`);
-    candidates.push(`<strong>${s.avgGoals.toFixed(1)}</strong> goals on average. Bring popcorn.`);
-  }
-
-  // Bore-draw expected
-  if (s.avgGoals < 1.5) {
-    candidates.push(`Average <strong>${s.avgGoals.toFixed(1)}</strong> goals predicted. Pack a thermos.`);
-    candidates.push(`The punters smell a snoozer — average <strong>${s.avgGoals.toFixed(1)}</strong> goals.`);
-  }
-
-  // Wild spread
-  if (s.maxTotal - s.minTotal >= 5) {
-    candidates.push(`Predictions ranging from <strong>${s.minTotal}</strong> to <strong>${s.maxTotal}</strong> goals. Nobody's got a clue.`);
-  }
-
-  // Lone wolf mention (if we have a fun outlier)
-  if (hasLoneWolf) {
-    // Pick the most extreme scoreline held by one person — biggest goal total
-    const wolves = loneEntries
-      .map(([key, v]) => {
-        const [pa, pb] = key.split("-").map(Number);
-        return { key, player: v.players[0], pa, pb, total: pa + pb };
-      })
-      .sort((x, y) => y.total - x.total);
-    const w = wolves[0];
-    if (w.total >= 4) {
-      const isYou = w.player === currentUserName;
-      const whoName = isYou ? "You are" : `<strong>${esc(w.player)}</strong> is`;
-      candidates.push(`${whoName} the only one predicting <strong>${w.pa}–${w.pb}</strong>. Confidence ${isYou ? "or madness" : "or delusion"}, you decide.`);
-    }
-    // Unanimous wolf for a result direction
-    if (s.home === 1 && total >= 4) {
-      const wolf = s.predictions.find(p => p.pred_a > p.pred_b);
-      if (wolf) {
-        const isYou = wolf.player_name === currentUserName;
-        const whoName = isYou ? "You're" : `<strong>${esc(wolf.player_name)}</strong> is`;
-        candidates.push(`${whoName} the lone voice backing <strong>${esc(a)}</strong>. Vindication or embarrassment incoming.`);
-      }
-    }
-    if (s.away === 1 && total >= 4) {
-      const wolf = s.predictions.find(p => p.pred_b > p.pred_a);
-      if (wolf) {
-        const isYou = wolf.player_name === currentUserName;
-        const whoName = isYou ? "You're" : `<strong>${esc(wolf.player_name)}</strong> is`;
-        candidates.push(`${whoName} flying solo on the <strong>${esc(b)}</strong> win. Brave.`);
-      }
-    }
-  }
-
-  // Very small sample
-  if (total <= 2) {
-    candidates.push(`Only <strong>${total}</strong> brave souls bothered to predict this one.`);
-  }
-
-  // Result-aware lines (if match has a final score)
-  if (f.has_result) {
-    const correctResult = s.predictions.filter(p => {
-      const pr = p.pred_a > p.pred_b ? "H" : p.pred_b > p.pred_a ? "A" : "D";
-      const ar = f.actual_a > f.actual_b ? "H" : f.actual_b > f.actual_a ? "A" : "D";
-      return pr === ar;
-    }).length;
-    const exactCount = s.predictions.filter(p => p.pred_a === f.actual_a && p.pred_b === f.actual_b).length;
-
-    if (exactCount >= 1) {
-      candidates.push(`<strong>${exactCount}</strong> ${exactCount === 1 ? "person" : "people"} nailed the exact score. Showing off.`);
-    }
-    if (correctResult === 0) {
-      candidates.push(`Nobody — <em>nobody</em> — got this right. Collective humbling.`);
-    }
-    if (correctResult === total) {
-      candidates.push(`Full house. Every prediction got the right result. Suspicious.`);
-    }
-  }
-
-  // Fallback
-  if (!candidates.length) {
-    candidates.push(`<strong>${total}</strong> predictions in. Take a look.`);
-  }
-
-  // Deterministic pick: seed by fixture_id so the line doesn't change on refresh
-  const seed = hashString(f.fixture_id);
-  return candidates[seed % candidates.length];
+  return `
+    <div class="preview${m.double_points ? " double-points" : ""}">
+      <div class="preview-meta">
+        <span><span class="stage">${esc(m.stage)}</span>${m.double_points ? ` · <span class="double-flag">★ DOUBLE POINTS</span>` : ""}</span>
+        <span class="ko-time">${esc(m.kickoff_time)}</span>
+      </div>
+      <div class="preview-teams">
+        <div class="pv-team">
+          <span class="flag">${m.flag_a}</span>
+          <span>${esc(m.team_a)}</span>
+        </div>
+        <span class="pv-vs">VS</span>
+        <div class="pv-team right">
+          <span class="flag">${m.flag_b}</span>
+          <span>${esc(m.team_b)}</span>
+        </div>
+      </div>
+      ${consensusBar}
+      ${aside}
+    </div>`;
 }
 
-function hashString(s) {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) {
-    h = ((h << 5) - h) + s.charCodeAt(i);
-    h |= 0;
-  }
-  return Math.abs(h);
+function ordinal(n) {
+  if (!n) return "—";
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
-// Init
-updateDateUI();
-loadStats();
+load();
 </script>
 </body>
 </html>
