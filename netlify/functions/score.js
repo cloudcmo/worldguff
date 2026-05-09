@@ -1,6 +1,10 @@
-const { getRange, toObjects, batchUpdate, respond, SHEET_ID } = require("./_sheets");
+const {
+  getRange,
+  toObjects,
+  batchUpdate,
+  respond,
+} = require("./_sheets");
 const { verifyToken } = require("./_auth");
-const { google } = require("googleapis");
 
 function getResult(a, b) {
   if (a > b) return "H";
@@ -8,83 +12,157 @@ function getResult(a, b) {
   return "D";
 }
 
+// Normalise a string for comparison: trim, lowercase, collapse whitespace
+function normalise(s) {
+  return String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function colLetter(n) {
+  // 1-indexed: 1->A, 2->B, ..., 26->Z, 27->AA. Good enough for our small sheets.
+  let s = "";
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
-  if (event.httpMethod !== "POST") return respond(405, { error: "Method not allowed" });
+  if (event.httpMethod !== "POST")
+    return respond(405, { error: "Method not allowed" });
 
   const user = verifyToken(event.headers.authorization);
   if (!user || !user.is_admin) return respond(403, { error: "Admin only" });
 
-  const [fixtureRows, predRows] = await Promise.all([
+  // Pull everything we need
+  const [fixtureRows, predRows, gpRows, gpResponseRows] = await Promise.all([
     getRange("fixtures!A:L"),
     getRange("predictions!A:G"),
+    getRange("general_predictions!A:H"),
+    getRange("gp_responses!A:F"),
   ]);
 
-  const fixtureHeaders = fixtureRows[0];
-  const predHeaders = predRows[0];
-
+  // ── Match predictions ───────────────────────────────────────────────
   const fixtures = toObjects(fixtureRows);
-  const predictions = toObjects(predRows);
-
-  // Build fixture lookup
   const fixtureMap = {};
-  for (const f of fixtures) {
-    if (f.fixture_id) fixtureMap[f.fixture_id] = f;
-  }
+  for (const f of fixtures) if (f.fixture_id) fixtureMap[f.fixture_id] = f;
 
-  let updated = 0;
+  const predHeaders = predRows[0] || [];
+  const updatedPredRows = [predHeaders];
 
-  // We'll collect all updated prediction rows
-  const updatedRows = [predHeaders];
+  let matchUpdated = 0;
 
-  for (const pred of predictions) {
-    const fixture = fixtureMap[pred.fixture_id];
-    let points = pred.points_awarded;
+  for (let i = 1; i < predRows.length; i++) {
+    const row = [...(predRows[i] || [])];
+    const obj = {};
+    predHeaders.forEach((h, idx) => (obj[h] = row[idx] ?? ""));
+
+    const fixture = fixtureMap[obj.fixture_id];
+    let pointsAwarded = "";
 
     if (
       fixture &&
       fixture.score_a !== "" &&
       fixture.score_b !== "" &&
-      pred.pred_a !== "" &&
-      pred.pred_b !== ""
+      obj.pred_a !== "" &&
+      obj.pred_b !== ""
     ) {
       const actualA = parseInt(fixture.score_a);
       const actualB = parseInt(fixture.score_b);
-      const predA = parseInt(pred.pred_a);
-      const predB = parseInt(pred.pred_b);
-      const ptsResult = parseInt(fixture.points_result || "2");
-      const ptsExact = parseInt(fixture.points_exact || "5");
-
-      const actualResult = getResult(actualA, actualB);
-      const predResult = getResult(predA, predB);
+      const predA = parseInt(obj.pred_a);
+      const predB = parseInt(obj.pred_b);
+      const pointsResult = parseInt(fixture.points_result || "2");
+      const pointsExact = parseInt(fixture.points_exact || "5");
 
       if (predA === actualA && predB === actualB) {
-        points = ptsExact;
-      } else if (predResult === actualResult) {
-        points = ptsResult;
+        pointsAwarded = pointsExact;
+      } else if (getResult(predA, predB) === getResult(actualA, actualB)) {
+        pointsAwarded = pointsResult;
       } else {
-        points = 0;
+        pointsAwarded = 0;
       }
-      updated++;
     }
 
-    updatedRows.push([
-      pred.player_id,
-      pred.fixture_id,
-      pred.pred_a,
-      pred.pred_b,
-      points,
-      pred.submitted_at,
-      pred.locked,
-    ]);
+    const pointsIdx = predHeaders.indexOf("points_awarded");
+    if (pointsIdx >= 0) {
+      // Pad row if shorter than headers
+      while (row.length < predHeaders.length) row.push("");
+      if (String(row[pointsIdx] ?? "") !== String(pointsAwarded)) matchUpdated++;
+      row[pointsIdx] = pointsAwarded;
+    }
+    updatedPredRows.push(row);
   }
 
-  if (updatedRows.length > 1) {
+  if (predRows.length > 1 && predHeaders.length > 0) {
+    const lastCol = colLetter(predHeaders.length);
     await batchUpdate(
-      `predictions!A1:G${updatedRows.length}`,
-      updatedRows
+      `predictions!A1:${lastCol}${updatedPredRows.length}`,
+      updatedPredRows
     );
   }
 
-  return respond(200, { ok: true, recalculated: updated });
+  // ── General predictions ─────────────────────────────────────────────
+  const gps = toObjects(gpRows);
+  const gpMap = {};
+  for (const g of gps) if (g.gp_id) gpMap[g.gp_id] = g;
+
+  const gpRespHeaders = gpResponseRows[0] || [];
+  const updatedGpRows = [gpRespHeaders];
+
+  let gpUpdated = 0;
+
+  for (let i = 1; i < gpResponseRows.length; i++) {
+    const row = [...(gpResponseRows[i] || [])];
+    const obj = {};
+    gpRespHeaders.forEach((h, idx) => (obj[h] = row[idx] ?? ""));
+
+    const gp = gpMap[obj.gp_id];
+    let pointsAwarded = "";
+
+    if (
+      gp &&
+      gp.correct_answer !== undefined &&
+      gp.correct_answer !== "" &&
+      obj.answer !== ""
+    ) {
+      const pointsAvailable = parseInt(gp.points_available || "0");
+      let isCorrect = false;
+
+      if (gp.answer_type === "number") {
+        const userVal = parseFloat(obj.answer);
+        const correctVal = parseFloat(gp.correct_answer);
+        isCorrect =
+          !isNaN(userVal) && !isNaN(correctVal) && userVal === correctVal;
+      } else {
+        // text or choice — case-insensitive trimmed comparison
+        isCorrect = normalise(obj.answer) === normalise(gp.correct_answer);
+      }
+
+      pointsAwarded = isCorrect ? pointsAvailable : 0;
+    }
+
+    const pointsIdx = gpRespHeaders.indexOf("points_awarded");
+    if (pointsIdx >= 0) {
+      while (row.length < gpRespHeaders.length) row.push("");
+      if (String(row[pointsIdx] ?? "") !== String(pointsAwarded)) gpUpdated++;
+      row[pointsIdx] = pointsAwarded;
+    }
+    updatedGpRows.push(row);
+  }
+
+  if (gpResponseRows.length > 1 && gpRespHeaders.length > 0) {
+    const lastCol = colLetter(gpRespHeaders.length);
+    await batchUpdate(
+      `gp_responses!A1:${lastCol}${updatedGpRows.length}`,
+      updatedGpRows
+    );
+  }
+
+  return respond(200, {
+    ok: true,
+    match_predictions_updated: matchUpdated,
+    general_predictions_updated: gpUpdated,
+  });
 };

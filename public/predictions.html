@@ -89,7 +89,6 @@
       margin-bottom: 0.9rem;
       color: var(--parchment, #f7ecd4);
     }
-    /* Override inherited .poll-option styling so buttons are readable on navy */
     .poll-inline .poll-option {
       margin-bottom: 0.45rem;
       background: var(--parchment, #f7ecd4);
@@ -99,15 +98,11 @@
     .poll-inline .poll-option:hover:not([disabled]) {
       background: #fff;
     }
-
-    /* "Other" input sits on navy — needs its own tweaks */
     .poll-inline input[type="text"] {
       background: var(--parchment, #f7ecd4);
       color: var(--ink, #1a1610);
       border: 2px solid var(--ink, #1a1610);
     }
-
-    /* Selected state — when you've clicked an option */
     .poll-inline .poll-option.selected {
       background: var(--deep-red, #8a2432);
       color: var(--parchment, #f7ecd4);
@@ -122,10 +117,8 @@
       cursor: not-allowed;
     }
     .poll-inline .poll-option.selected[disabled] {
-      opacity: 1; /* keep selected fully opaque */
+      opacity: 1;
     }
-
-    /* Thanks banner — replaces buttons once confirmed */
     .poll-thanks {
       display: inline-block;
       margin-top: 0.4rem;
@@ -139,8 +132,6 @@
       text-transform: uppercase;
       font-weight: 700;
     }
-
-    /* Polls results block (after voting, lives below fixtures) */
     .polls-results-card { margin-top: 1.5rem; }
   </style>
 </head>
@@ -190,7 +181,16 @@
     </div>
   </div>
 
+  <!-- General predictions: pending (top of list) -->
+  <div id="gp-pending-section"></div>
+
+  <!-- Main content: fixtures + interleaved polls -->
   <div id="main-content"><div class="spinner"></div></div>
+
+  <!-- General predictions: answered/locked (bottom of list) -->
+  <div id="gp-answered-section"></div>
+
+  <!-- Voted polls results -->
   <div id="polls-section"></div>
 </main>
 
@@ -214,9 +214,9 @@ buildNav();
 
 let allFixtures = [];
 let allPolls = [];
+let allGps = [];
 // Polls that the user has just voted on in THIS session, but which we haven't
-// yet demoted to the results panel. They remain rendered in place (in "Thanks!"
-// state) for POLL_LINGER_MS before we re-render and let them drop to the results.
+// yet demoted to the results panel.
 const justVotedLocally = new Map(); // poll_id -> { answer, at: Date.now() }
 const POLL_LINGER_MS = 10000;
 
@@ -286,6 +286,7 @@ async function load() {
     ]);
     allFixtures = predsData.fixtures;
     allPolls = pollsData.polls || [];
+    allGps = predsData.general_predictions || [];
     renderPoints(predsData);
     renderProgress(predsData.fixtures);
     renderAll();
@@ -296,7 +297,9 @@ async function load() {
 }
 
 function renderAll() {
+  renderGpPending(allGps);
   renderFixtures(allFixtures);
+  renderGpAnswered(allGps);
   renderVotedPollsResults();
 }
 
@@ -446,8 +449,6 @@ function renderFixtures(fixtures) {
   const mode = getSortMode();
   const sections = groupFixtures(fixtures, mode);
 
-  // Show in-list: polls the user hasn't voted on yet (from server),
-  // PLUS any polls they just voted on in this session (still lingering).
   const pollsInList = allPolls.filter(p =>
     !p.voted || justVotedLocally.has(p.poll_id)
   );
@@ -483,7 +484,6 @@ function renderInlinePoll(poll) {
     return `<button class="${cls}" data-poll="${pid}" data-answer="${esc(opt)}"${disabledAttr}>${esc(opt)}</button>`;
   }).join("");
 
-  // Other input: only show when NOT locked
   let otherHtml = "";
   if (poll.has_other && !locked) {
     otherHtml = `
@@ -492,7 +492,6 @@ function renderInlinePoll(poll) {
         <button class="btn" style="padding:0.5rem 1rem;font-size:0.78rem" data-poll-other="${pid}">Submit</button>
       </div>`;
   } else if (poll.has_other && locked && !poll.options.includes(selectedAnswer)) {
-    // User submitted an "Other" answer — show it as a read-only line
     otherHtml = `<div style="margin-top:0.5rem;font-family:var(--font-mono);font-size:0.82rem;opacity:0.75">Your answer: <strong>${esc(selectedAnswer)}</strong></div>`;
   }
 
@@ -506,6 +505,18 @@ function renderInlinePoll(poll) {
     ${optHtml}
     ${otherHtml}
     ${thanksHtml}
+  </div>`;
+}
+
+// ── Match points badge helper ─────────────────────────────────────────
+function matchPointsBadge(f) {
+  if (f.double_points) {
+    return `<div class="match-points-banner double-points">
+      <span class="dp-star">★</span> DOUBLE POINTS · ${f.points_result}/${f.points_exact} pts <span class="dp-star">★</span>
+    </div>`;
+  }
+  return `<div class="match-points-banner">
+    ${f.points_result}/${f.points_exact} pts
   </div>`;
 }
 
@@ -549,21 +560,26 @@ function renderFixture(f) {
       </div>`;
   }
 
+  const pointsBanner = matchPointsBadge(f);
+
   return `
-    <div class="fixture">
-      <div class="team">
-        <span class="team-flag">${f.flag_a || "🏴"}</span>
-        <span>${f.team_a}</span>
-      </div>
-      <div style="text-align:center">
-        ${centerTop}
-        ${scoreSection}
-        <div class="kickoff">${kickoffStr}</div>
-        ${f.locked ? `<span class="locked-badge">🔒 locked</span>` : ""}
-      </div>
-      <div class="team right">
-        <span class="team-flag">${f.flag_b || "🏴"}</span>
-        <span>${f.team_b}</span>
+    <div class="fixture${f.double_points ? " fixture-double" : ""}">
+      ${pointsBanner}
+      <div class="fixture-grid">
+        <div class="team">
+          <span class="team-flag">${f.flag_a || "🏴"}</span>
+          <span>${f.team_a}</span>
+        </div>
+        <div style="text-align:center">
+          ${centerTop}
+          ${scoreSection}
+          <div class="kickoff">${kickoffStr}</div>
+          ${f.locked ? `<span class="locked-badge">🔒 locked</span>` : ""}
+        </div>
+        <div class="team right">
+          <span class="team-flag">${f.flag_b || "🏴"}</span>
+          <span>${f.team_b}</span>
+        </div>
       </div>
     </div>`;
 }
@@ -705,10 +721,199 @@ async function autoguessAll() {
   load();
 }
 
+// ── General Predictions ──────────────────────────────────────────────
+function gpDeadlineString(utcStr) {
+  if (!utcStr) return "";
+  return new Date(utcStr).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "short", day: "numeric", month: "short",
+    hour: "2-digit", minute: "2-digit",
+  });
+}
+
+function renderGpPending(gps) {
+  const sec = document.getElementById("gp-pending-section");
+  // Show pending: live, not locked, no answer yet
+  const pending = gps.filter(g => !g.locked && !g.my_response);
+  if (!pending.length) { sec.innerHTML = ""; return; }
+
+  let html = `<div class="card gp-card">
+    <div class="card-header gp-card-header">
+      <h2>🎯 General Predictions</h2>
+      <span class="stage-label">${pending.length} to answer</span>
+    </div>
+    <div class="card-body">
+      <div class="gp-intro">
+        Answer each one before its deadline. You can change your answer until then. Each is worth its own points — see badge.
+      </div>`;
+  for (const gp of pending) html += renderGpPendingItem(gp);
+  html += `</div></div>`;
+  sec.innerHTML = html;
+}
+
+function renderGpPendingItem(gp) {
+  const id = esc(gp.gp_id);
+  const deadline = gpDeadlineString(gp.deadline_utc);
+  const deadlineLine = deadline ? `<div class="gp-deadline">⏱ Closes ${deadline}</div>` : "";
+  const ptsBadge = `<span class="gp-pts-badge">${gp.points_available} pts</span>`;
+
+  let inputBlock = "";
+  if (gp.answer_type === "choice") {
+    const opts = gp.options.map(opt =>
+      `<button type="button" class="gp-choice-btn" data-gp-choice="${id}" data-answer="${esc(opt)}">${esc(opt)}</button>`
+    ).join("");
+    inputBlock = `<div class="gp-choices">${opts}</div>`;
+  } else if (gp.answer_type === "number") {
+    inputBlock = `
+      <div class="gp-input-row">
+        <input type="number" inputmode="numeric" id="gp-input-${id}" class="gp-input" placeholder="Enter a number">
+        <button type="button" class="btn-submit" onclick="submitGp('${id}')">💾 Save</button>
+      </div>`;
+  } else {
+    // text
+    inputBlock = `
+      <div class="gp-input-row">
+        <input type="text" id="gp-input-${id}" class="gp-input" placeholder="Type your answer">
+        <button type="button" class="btn-submit" onclick="submitGp('${id}')">💾 Save</button>
+      </div>`;
+  }
+
+  return `<div class="gp-item gp-item-pending">
+    <div class="gp-question-row">
+      <div class="gp-question">${esc(gp.question)}</div>
+      ${ptsBadge}
+    </div>
+    ${inputBlock}
+    ${deadlineLine}
+  </div>`;
+}
+
+function renderGpAnswered(gps) {
+  const sec = document.getElementById("gp-answered-section");
+  // Show: has an answer OR locked (deadline passed). If locked without answer, show "no entry".
+  const answered = gps.filter(g => g.my_response || g.locked);
+  if (!answered.length) { sec.innerHTML = ""; return; }
+
+  let html = `<div class="card gp-card gp-card-answered">
+    <div class="card-header gp-card-header-muted">
+      <h2>📜 Your General Predictions</h2>
+      <span class="stage-label">${answered.length} submitted</span>
+    </div>
+    <div class="card-body">`;
+  for (const gp of answered) html += renderGpAnsweredItem(gp);
+  html += `</div></div>`;
+  sec.innerHTML = html;
+}
+
+function renderGpAnsweredItem(gp) {
+  const id = esc(gp.gp_id);
+  const ptsBadge = `<span class="gp-pts-badge">${gp.points_available} pts</span>`;
+  const myAns = gp.my_response ? gp.my_response.answer : null;
+  const points = gp.my_response && gp.my_response.points_awarded !== null
+    ? gp.my_response.points_awarded : null;
+
+  // Body content varies by state
+  let body = "";
+
+  if (gp.has_result) {
+    // Result is known — show your answer + correct answer + verdict
+    const gotIt = points !== null && points > 0;
+    body = `
+      <div class="gp-result-row">
+        <span class="gp-result-label">Your answer</span>
+        <span class="gp-result-value ${gotIt ? "gp-correct" : (myAns ? "gp-wrong" : "gp-none")}">${esc(myAns || "(no entry)")}</span>
+      </div>
+      <div class="gp-result-row">
+        <span class="gp-result-label">Correct answer</span>
+        <span class="gp-result-value">${esc(gp.correct_answer)}</span>
+      </div>
+      <div class="gp-result-row gp-result-final">
+        <span class="gp-result-label">Points</span>
+        <span class="gp-result-value ${gotIt ? "gp-points-won" : "gp-points-zero"}">
+          ${gotIt ? `+${points}` : "0"}
+        </span>
+      </div>`;
+  } else if (gp.locked && !gp.my_response) {
+    // Deadline passed without an entry
+    body = `<div class="gp-locked-no-entry">⏱ Deadline passed — no entry · 0 pts</div>`;
+  } else if (gp.locked) {
+    // Deadline passed, has answer, awaiting result
+    body = `
+      <div class="gp-result-row">
+        <span class="gp-result-label">Your answer</span>
+        <span class="gp-result-value">${esc(myAns)}</span>
+      </div>
+      <div class="gp-pending-result">🔒 Locked · awaiting result</div>`;
+  } else {
+    // Editable: has answer, deadline not yet passed
+    let inputBlock = "";
+    if (gp.answer_type === "choice") {
+      const opts = gp.options.map(opt => {
+        const isMine = myAns === opt;
+        return `<button type="button" class="gp-choice-btn${isMine ? " selected" : ""}" data-gp-choice="${id}" data-answer="${esc(opt)}">${esc(opt)}</button>`;
+      }).join("");
+      inputBlock = `<div class="gp-choices">${opts}</div>`;
+    } else {
+      const inputType = gp.answer_type === "number" ? "number" : "text";
+      const inputmode = gp.answer_type === "number" ? ' inputmode="numeric"' : "";
+      inputBlock = `
+        <div class="gp-input-row">
+          <input type="${inputType}"${inputmode} id="gp-input-${id}" class="gp-input" value="${esc(myAns)}">
+          <button type="button" class="btn-edit" onclick="submitGp('${id}')">✏️ Update</button>
+        </div>`;
+    }
+    const deadline = gpDeadlineString(gp.deadline_utc);
+    const deadlineLine = deadline ? `<div class="gp-deadline">⏱ Closes ${deadline}</div>` : "";
+    body = `
+      <div class="gp-current-answer">
+        <span class="gp-result-label">Your answer:</span>
+        <strong>${esc(myAns)}</strong>
+      </div>
+      ${inputBlock}
+      ${deadlineLine}`;
+  }
+
+  return `<div class="gp-item gp-item-answered">
+    <div class="gp-question-row">
+      <div class="gp-question">${esc(gp.question)}</div>
+      ${ptsBadge}
+    </div>
+    ${body}
+  </div>`;
+}
+
+async function submitGp(gpId) {
+  const input = document.getElementById("gp-input-" + gpId);
+  if (!input) return;
+  const answer = (input.value || "").trim();
+  if (answer === "") {
+    toast("Please enter an answer", "error");
+    return;
+  }
+  try {
+    await api("/submit-gp", {
+      method: "POST",
+      body: JSON.stringify({ gp_id: gpId, answer }),
+    });
+    toast("Answer saved! ✅");
+    load();
+  } catch (e) { toast(e.message, "error"); }
+}
+
+async function submitGpChoice(gpId, answer) {
+  try {
+    await api("/submit-gp", {
+      method: "POST",
+      body: JSON.stringify({ gp_id: gpId, answer }),
+    });
+    toast("Answer saved! ✅");
+    load();
+  } catch (e) { toast(e.message, "error"); }
+}
+
 // ── Voted polls results (shown below fixtures) ───────────────────────
 function renderVotedPollsResults() {
   const sec = document.getElementById("polls-section");
-  // Show polls that are voted AND no longer lingering in the main list
   const voted = allPolls.filter(p => p.voted && !justVotedLocally.has(p.poll_id));
   if (!voted.length) { sec.innerHTML = ""; return; }
 
@@ -760,22 +965,13 @@ function renderVotedPoll(poll) {
 }
 
 // ── Poll submission ───────────────────────────────────────────────────
-// New flow:
-//  1. User clicks option → immediately POST, then mark this poll as "just voted"
-//     and re-render in place so the clicked option shows selected + "✓ Thanks!" banner.
-//  2. After POLL_LINGER_MS, refresh from server so aggregates are up-to-date,
-//     and remove from justVotedLocally so the poll drops to the results panel.
-
 async function submitPollVote(poll_id, answer, triggerEl) {
-  // Optimistic UI: lock the whole poll card visually right away
   const card = document.querySelector(`[data-poll-card="${CSS.escape(poll_id)}"]`);
   if (card) {
-    // Disable all option buttons + any Submit button inside
     card.querySelectorAll(".poll-option").forEach(b => {
       b.disabled = true;
       if (b.dataset.answer === answer) b.classList.add("selected");
     });
-    // Replace Submit row with Thanks banner
     const submitBtn = card.querySelector("[data-poll-other]");
     if (submitBtn) {
       const thanks = document.createElement("div");
@@ -794,7 +990,6 @@ async function submitPollVote(poll_id, answer, triggerEl) {
     await api("/polls", { method: "POST", body: JSON.stringify({ poll_id, answer }) });
   } catch (e) {
     toast(e.message, "error");
-    // Unwind optimistic UI on error
     if (card) {
       card.querySelectorAll(".poll-option").forEach(b => {
         b.disabled = false;
@@ -806,22 +1001,17 @@ async function submitPollVote(poll_id, answer, triggerEl) {
     return;
   }
 
-  // Mark as just-voted so re-renders keep it in place, not in results panel
   justVotedLocally.set(poll_id, { answer, at: Date.now() });
 
-  // After linger, refresh data from server and drop poll to results panel
   setTimeout(async () => {
     const cardNow = document.querySelector(`[data-poll-card="${CSS.escape(poll_id)}"]`);
-    if (cardNow) {
-      cardNow.classList.add("fading");
-    }
-    // Wait for CSS transition to finish before re-rendering
+    if (cardNow) cardNow.classList.add("fading");
     setTimeout(async () => {
       justVotedLocally.delete(poll_id);
       try {
         const pollsData = await api("/polls");
         allPolls = pollsData.polls || [];
-      } catch { /* leave allPolls alone; next load() will fix it */ }
+      } catch { /* leave allPolls alone */ }
       renderAll();
     }, 500);
   }, POLL_LINGER_MS);
@@ -842,6 +1032,12 @@ document.addEventListener("click", (e) => {
     const answer = (input.value || "").trim();
     if (!answer) { toast("Type your answer first", "error"); return; }
     submitPollVote(pid, answer, otherBtn);
+  }
+  // GP choice button
+  const gpChoiceBtn = e.target.closest("[data-gp-choice]");
+  if (gpChoiceBtn && !gpChoiceBtn.disabled) {
+    e.preventDefault();
+    submitGpChoice(gpChoiceBtn.dataset.gpChoice, gpChoiceBtn.dataset.answer);
   }
 });
 

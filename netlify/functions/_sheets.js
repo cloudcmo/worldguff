@@ -52,6 +52,21 @@ async function batchUpdate(range, values) {
   });
 }
 
+// Update a specific row (1-indexed, where row 1 is the header) on a sheet.
+// `values` is a 1-D array of cell values for that row.
+async function updateRow(sheetName, rowNumber, values) {
+  const sheets = getSheets();
+  // Build A1 range like "gp_responses!A2:F2"
+  const lastCol = String.fromCharCode(64 + values.length); // 1=A, 2=B, ...
+  const range = `${sheetName}!A${rowNumber}:${lastCol}${rowNumber}`;
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: SHEET_ID,
+    range,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [values] },
+  });
+}
+
 // Parse a sheet into array of objects using first row as headers
 function toObjects(rows) {
   if (!rows || rows.length < 2) return [];
@@ -77,4 +92,13 @@ function respond(statusCode, body, extra = {}) {
   };
 }
 
-module.exports = { getRange, appendRow, updateCell, batchUpdate, toObjects, respond, SHEET_ID };
+module.exports = {
+  getRange,
+  appendRow,
+  updateCell,
+  batchUpdate,
+  updateRow,
+  toObjects,
+  respond,
+  SHEET_ID,
+};
