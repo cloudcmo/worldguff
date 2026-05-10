@@ -52,18 +52,40 @@ async function batchUpdate(range, values) {
   });
 }
 
-// Update a specific row (1-indexed, where row 1 is the header) on a sheet.
-// `values` is a 1-D array of cell values for that row.
+// Update a specific row (1-indexed, where row 1 is the header).
 async function updateRow(sheetName, rowNumber, values) {
   const sheets = getSheets();
-  // Build A1 range like "gp_responses!A2:F2"
-  const lastCol = String.fromCharCode(64 + values.length); // 1=A, 2=B, ...
+  const lastCol = String.fromCharCode(64 + values.length);
   const range = `${sheetName}!A${rowNumber}:${lastCol}${rowNumber}`;
   await sheets.spreadsheets.values.update({
     spreadsheetId: SHEET_ID,
     range,
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [values] },
+  });
+}
+
+// Clear all data rows on a sheet but keep the header (row 1).
+async function clearSheetData(sheetName) {
+  const sheets = getSheets();
+  await sheets.spreadsheets.values.clear({
+    spreadsheetId: SHEET_ID,
+    range: `${sheetName}!A2:Z`,
+  });
+}
+
+// Replace the entire data region of a sheet with new rows.
+// header stays in row 1; data goes from row 2.
+// `dataRows` is an array of row arrays (no header).
+async function replaceSheetData(sheetName, dataRows) {
+  await clearSheetData(sheetName);
+  if (!dataRows || dataRows.length === 0) return;
+  const sheets = getSheets();
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: SHEET_ID,
+    range: `${sheetName}!A2`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: dataRows },
   });
 }
 
@@ -98,6 +120,8 @@ module.exports = {
   updateCell,
   batchUpdate,
   updateRow,
+  clearSheetData,
+  replaceSheetData,
   toObjects,
   respond,
   SHEET_ID,
