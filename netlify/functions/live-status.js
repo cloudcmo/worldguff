@@ -1,0 +1,95 @@
+// Returns current live-match snapshot + most recent finished match.
+// Read by the leaderboard page every 30s when live games are happening.
+//
+// Response shape:
+//   {
+//     last_sync_at: "2026-06-15T13:42:00Z" | null,
+//     live: [{ team_a, team_b, flag_a, flag_b, score_a, score_b, minute, status }],
+//     last_finished: { team_a, team_b, flag_a, flag_b, score_a, score_b, kickoff_utc } | null,
+//     next_upcoming: { team_a, team_b, flag_a, flag_b, kickoff_utc } | null
+//   }
+
+const { getRange, toObjects, respond } = require("./_sheets");
+
+exports.handler = async (event) => {
+  if (event.httpMethod === "OPTIONS") return respond(200, {});
+
+  try {
+    const [stateRows, fixtureRows] = await Promise.all([
+      getRange("live_state!A:C").catch(() => []),
+      getRange("fixtures!A:L"),
+    ]);
+
+    // ── Parse live_state cache ────────────────────────────────
+    let last_sync_at = null;
+    let live = [];
+    if (stateRows && stateRows.length >= 2) {
+      const row = stateRows[1] || [];
+      last_sync_at = row[0] || null;
+      try {
+        live = JSON.parse(row[1] || "[]");
+      } catch {
+        live = [];
+      }
+    }
+
+    // ── Find most recent finished + next upcoming from fixtures ──
+    const fixtures = toObjects(fixtureRows).filter(
+      (f) => f.live === "TRUE" && f.fixture_id
+    );
+
+    const now = new Date();
+
+    const finishedFixtures = fixtures
+      .filter((f) => f.score_a !== "" && f.score_b !== "")
+      .sort(
+        (a, b) => new Date(b.kickoff_utc) - new Date(a.kickoff_utc)
+      );
+    const upcomingFixtures = fixtures
+      .filter(
+        (f) =>
+          (f.score_a === "" || f.score_b === "") &&
+          new Date(f.kickoff_utc) > now
+      )
+      .sort(
+        (a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc)
+      );
+
+    const last_finished = finishedFixtures[0]
+      ? {
+          team_a: finishedFixtures[0].team_a,
+          team_b: finishedFixtures[0].team_b,
+          flag_a: finishedFixtures[0].flag_a || "",
+          flag_b: finishedFixtures[0].flag_b || "",
+          score_a: parseInt(finishedFixtures[0].score_a),
+          score_b: parseInt(finishedFixtures[0].score_b),
+          kickoff_utc: finishedFixtures[0].kickoff_utc,
+        }
+      : null;
+
+    const next_upcoming = upcomingFixtures[0]
+      ? {
+          team_a: upcomingFixtures[0].team_a,
+          team_b: upcomingFixtures[0].team_b,
+          flag_a: upcomingFixtures[0].flag_a || "",
+          flag_b: upcomingFixtures[0].flag_b || "",
+          kickoff_utc: upcomingFixtures[0].kickoff_utc,
+        }
+      : null;
+
+    return respond(200, {
+      last_sync_at,
+      live,
+      last_finished,
+      next_upcoming,
+    }, {
+      // Cache at the CDN edge for 60s. Function only runs ~once a minute
+      // regardless of how many viewers are polling.
+      "Cache-Control": "public, max-age=30, s-maxage=60",
+      "Netlify-CDN-Cache-Control": "public, s-maxage=60",
+    });
+  } catch (e) {
+    console.error("live-status failed", e);
+    return respond(500, { error: e.message });
+  }
+};
