@@ -10,7 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1d3557">
+  <meta name="theme-color" content="#0a0e1a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="World Guff">
@@ -29,6 +29,117 @@
     };
   })();
   </script>
+  <style>
+    /* ── Live status banner ──────────────────────────────────── */
+    .live-banner {
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 0.75rem 1rem 0.75rem 1.1rem;
+      margin-bottom: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .live-banner.is-live {
+      border-color: var(--signal-red);
+      background: rgba(255, 59, 72, 0.04);
+    }
+    .live-dot {
+      flex-shrink: 0;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--ink-faint);
+    }
+    .live-banner.is-live .live-dot {
+      background: var(--signal-red);
+      animation: live-pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes live-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 72, 0.6); }
+      50%      { box-shadow: 0 0 0 6px rgba(255, 59, 72, 0); }
+    }
+    .live-banner .live-label {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.7rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin-right: 0.2rem;
+    }
+    .live-banner.is-live .live-label {
+      color: var(--signal-red);
+    }
+    .live-banner .live-detail {
+      flex: 1;
+      min-width: 0;
+    }
+    .live-banner .live-detail strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .live-banner .live-score {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.18rem 0.6rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+      font-family: var(--font-display);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: var(--vfd-orange);
+      text-shadow: 0 0 6px rgba(255, 149, 66, 0.4);
+    }
+    .live-banner .live-minute {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--signal-red);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+    }
+    .live-banner .live-meta {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-faint);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      width: 100%;
+      margin-top: 0.2rem;
+    }
+    .live-match-line {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+    .live-match-line + .live-match-line {
+      margin-top: 0.4rem;
+      padding-top: 0.4rem;
+      border-top: 1px dashed var(--line);
+    }
+    .live-flag { font-size: 1.1rem; }
+    .live-team {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+    }
+
+    @media (max-width: 480px) {
+      .live-banner { font-size: 0.75rem; padding: 0.6rem 0.85rem; }
+      .live-team { font-size: 0.78rem; }
+    }
+  </style>
 </head>
 <body>
 <header class="site-header">
@@ -50,6 +161,8 @@
     <div class="banter-text">💬 Join the <strong>WhatsApp group</strong></div>
     <div class="banter-cta">Go <span class="banter-arrow">→</span></div>
   </a>
+
+  <div id="live-banner-mount"></div>
   <div id="main-content"><div class="spinner"></div></div>
 </main>
 
@@ -58,7 +171,14 @@
 buildNav();
 const me = getUser();
 
-async function load() {
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+// ── Leaderboard render ──────────────────────────────────────
+async function loadLeaderboard() {
   const content = document.getElementById("main-content");
   try {
     const data = await api("/leaderboard");
@@ -79,7 +199,7 @@ async function load() {
       const adminBadge = p.is_admin ? ' <span title="Admin" style="font-size:0.85em">🤖</span>' : '';
       return `<div class="lb-row">
         <span class="lb-rank ${rankClass(p.rank)}">${rankLabel}</span>
-        <span class="lb-name ${isMe ? "me" : ""}">${p.name}${adminBadge}${isMe ? " (you)" : ""}</span>
+        <span class="lb-name ${isMe ? "me" : ""}">${esc(p.name)}${adminBadge}${isMe ? " (you)" : ""}</span>
         <span class="lb-pts">${p.points}</span>
         <span class="lb-meta">${p.exact} 🎯<br>${p.predictions}/${total_fixtures}</span>
       </div>`;
@@ -98,12 +218,144 @@ async function load() {
         Tiebreak: most exact scores, then alphabetical
       </p>`;
   } catch (e) {
-    content.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${e.message}</p></div>`;
+    content.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
   }
 }
 
-load();
-setInterval(load, 60000);
+// ── Live banner ─────────────────────────────────────────────
+let lastLiveSig = "";
+let isCurrentlyLive = false;
+
+function formatTimeShort(utcStr) {
+  if (!utcStr) return "";
+  return new Date(utcStr).toLocaleTimeString("en-GB", {
+    timeZone: "Europe/London",
+    hour: "2-digit", minute: "2-digit"
+  });
+}
+
+function formatDayShort(utcStr) {
+  if (!utcStr) return "";
+  return new Date(utcStr).toLocaleDateString("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "short", day: "numeric", month: "short"
+  });
+}
+
+function renderBanner(state) {
+  const mount = document.getElementById("live-banner-mount");
+  if (!state) { mount.innerHTML = ""; return; }
+
+  if (state.live && state.live.length > 0) {
+    isCurrentlyLive = true;
+    const matchLines = state.live.map(m => `
+      <div class="live-match-line">
+        <span class="live-flag">${m.flag_a || "🏴"}</span>
+        <span class="live-team">${esc(m.team_a)}</span>
+        <span class="live-score">${m.score_a}<span style="opacity:0.5">–</span>${m.score_b}</span>
+        <span class="live-team">${esc(m.team_b)}</span>
+        <span class="live-flag">${m.flag_b || "🏴"}</span>
+        <span class="live-minute">${esc(m.minute)}'</span>
+      </div>`).join("");
+    mount.innerHTML = `
+      <div class="live-banner is-live">
+        <div class="live-dot"></div>
+        <span class="live-label">Live</span>
+        <div class="live-detail">${matchLines}</div>
+        <div class="live-meta">Table updates as goals go in · last sync ${formatTimeShort(state.last_sync_at)}</div>
+      </div>`;
+    return;
+  }
+
+  isCurrentlyLive = false;
+
+  if (state.last_finished) {
+    const f = state.last_finished;
+    mount.innerHTML = `
+      <div class="live-banner">
+        <div class="live-dot"></div>
+        <span class="live-label">Latest</span>
+        <div class="live-detail">
+          <span class="live-flag">${f.flag_a || "🏴"}</span>
+          <span class="live-team">${esc(f.team_a)}</span>
+          <span class="live-score">${f.score_a}<span style="opacity:0.5">–</span>${f.score_b}</span>
+          <span class="live-team">${esc(f.team_b)}</span>
+          <span class="live-flag">${f.flag_b || "🏴"}</span>
+        </div>
+        <div class="live-meta">Up to date · next ${state.next_upcoming ? esc(state.next_upcoming.team_a) + " v " + esc(state.next_upcoming.team_b) + " · " + formatDayShort(state.next_upcoming.kickoff_utc) + " " + formatTimeShort(state.next_upcoming.kickoff_utc) : "to be scheduled"}</div>
+      </div>`;
+    return;
+  }
+
+  if (state.next_upcoming) {
+    const u = state.next_upcoming;
+    mount.innerHTML = `
+      <div class="live-banner">
+        <div class="live-dot"></div>
+        <span class="live-label">Up next</span>
+        <div class="live-detail">
+          <span class="live-flag">${u.flag_a || "🏴"}</span>
+          <span class="live-team">${esc(u.team_a)}</span>
+          <span style="color:var(--ink-mute)">v</span>
+          <span class="live-team">${esc(u.team_b)}</span>
+          <span class="live-flag">${u.flag_b || "🏴"}</span>
+        </div>
+        <div class="live-meta">${formatDayShort(u.kickoff_utc)} · ${formatTimeShort(u.kickoff_utc)}</div>
+      </div>`;
+    return;
+  }
+
+  mount.innerHTML = "";
+}
+
+async function pollLive() {
+  try {
+    const state = await fetch("/.netlify/functions/live-status").then(r => r.json());
+
+    const sig = JSON.stringify({
+      live: (state.live || []).map(m => `${m.fixture_id}:${m.score_a}-${m.score_b}:${m.minute}:${m.status}`),
+      finished: state.last_finished ? `${state.last_finished.team_a}-${state.last_finished.team_b}-${state.last_finished.score_a}-${state.last_finished.score_b}` : null,
+    });
+
+    renderBanner(state);
+
+    if (sig !== lastLiveSig) {
+      lastLiveSig = sig;
+      loadLeaderboard();
+    }
+  } catch (e) {
+    console.warn("live-status poll failed:", e);
+  }
+}
+
+// ── Polling cadence ─────────────────────────────────────────
+// - Tab visible + live games: every 30s
+// - Tab visible + no live games: every 2 minutes
+// - Tab hidden: stop entirely until user returns
+let pollTimer = null;
+
+function startPolling() {
+  stopPolling();
+  const interval = isCurrentlyLive ? 30000 : 120000;
+  pollTimer = setInterval(pollLive, interval);
+}
+
+function stopPolling() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    pollLive();
+    startPolling();
+  } else {
+    stopPolling();
+  }
+});
+
+loadLeaderboard();
+pollLive();
+startPolling();
 </script>
 </body>
 </html>
