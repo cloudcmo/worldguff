@@ -86,6 +86,220 @@
       font-size: 0.85rem;
       letter-spacing: 0.04em;
     }
+
+    /* ── Delete players section ───────────────────────────── */
+    .danger-card .card-header {
+      background: var(--bg-panel-2);
+    }
+    .danger-card .card-header::before {
+      background: var(--signal-red) !important;
+    }
+    .delete-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .delete-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.55rem 0.75rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .delete-row:hover { border-color: var(--line-strong); }
+    .delete-row.checked {
+      background: rgba(255, 59, 72, 0.06);
+      border-color: var(--signal-red);
+    }
+    .delete-row.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .delete-row input[type="checkbox"] {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--signal-red);
+      cursor: pointer;
+    }
+    .delete-row.disabled input[type="checkbox"] {
+      cursor: not-allowed;
+    }
+    .delete-row .dr-name {
+      flex: 1;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+    .delete-row .dr-name .you-tag {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      color: var(--mustard);
+      margin-left: 0.5rem;
+      font-weight: 700;
+    }
+    .delete-row .dr-name .admin-tag {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      color: var(--lavender);
+      margin-left: 0.5rem;
+      font-weight: 700;
+    }
+    .delete-row .dr-meta {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+      color: var(--ink-mute);
+      white-space: nowrap;
+    }
+    .delete-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+    .btn-danger {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 0.65rem 1.25rem;
+      background: var(--signal-red);
+      color: var(--ink);
+      border: none;
+      border-radius: var(--r-pill);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: #ff5360;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(255, 59, 72, 0.3);
+    }
+    .btn-danger:disabled {
+      background: var(--ink-faint);
+      color: var(--ink-mute);
+      cursor: not-allowed;
+    }
+    .delete-counter {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      color: var(--ink-mute);
+    }
+    .delete-counter strong { color: var(--signal-red); font-weight: 700; }
+    .delete-result {
+      margin-top: 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.55;
+    }
+
+    /* ── Preview panel ───────────────────────────────────── */
+    .preview-panel {
+      margin-top: 1rem;
+      padding: 1rem 1.1rem 1.1rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--signal-red);
+      border-radius: var(--r-card);
+      animation: panel-fade 0.2s ease;
+    }
+    @keyframes panel-fade {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .preview-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--signal-red);
+      margin-bottom: 0.85rem;
+    }
+    .preview-title::before {
+      content: "// ";
+      color: var(--signal-red);
+    }
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      margin-bottom: 0.85rem;
+    }
+    .preview-table th {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      font-weight: 700;
+      text-align: right;
+      padding: 0.4rem 0.5rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .preview-table th:first-child { text-align: left; }
+    .preview-table td {
+      padding: 0.5rem;
+      border-bottom: 1px dashed var(--line);
+      color: var(--ink);
+      text-align: right;
+    }
+    .preview-table td:first-child {
+      text-align: left;
+      font-family: var(--font-display);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .preview-table tr:last-child td { border-bottom: none; }
+    .preview-table tr.totals td {
+      border-top: 1px solid var(--line);
+      border-bottom: none;
+      padding-top: 0.65rem;
+      font-weight: 700;
+      color: var(--mustard);
+    }
+    .preview-table tr.totals td:first-child {
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+    }
+    .preview-table .num-zero { color: var(--ink-faint); }
+    .preview-actions {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn-ghost {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 0.65rem 1.25rem;
+      background: transparent;
+      color: var(--ink-mute);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r-pill);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .btn-ghost:hover {
+      color: var(--ink);
+      border-color: var(--mustard);
+    }
   </style>
 </head>
 <body>
@@ -124,6 +338,25 @@
     </div>
     <div class="card-body">
       <div id="players-list"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <div class="card danger-card" style="margin-bottom:1.25rem">
+    <div class="card-header">
+      <h2>🗑️ Delete players</h2>
+      <span class="stage-label">Cannot be undone</span>
+    </div>
+    <div class="card-body">
+      <p class="admin-note">
+        Tick the players to remove. Their predictions, general predictions, and poll responses will be deleted too. Useful for cleaning up beta testers before launch. <strong style="color: var(--signal-red)">There is no undo.</strong>
+      </p>
+      <div id="delete-list"><div class="spinner"></div></div>
+      <div class="delete-actions">
+        <button class="btn-danger" id="delete-btn" onclick="previewDelete()" disabled>Preview deletion</button>
+        <span class="delete-counter" id="delete-counter">No players selected</span>
+      </div>
+      <div id="preview-panel"></div>
+      <div id="delete-result" class="delete-result"></div>
     </div>
   </div>
 
@@ -166,6 +399,7 @@ async function loadAdmin() {
     const lbData = await api("/leaderboard");
     renderPlayers(lbData.leaderboard);
     renderAllPreds(lbData.leaderboard);
+    renderDeleteList(lbData.leaderboard);
   } catch (e) {
     document.getElementById("players-list").innerHTML =
       `<p style="color:var(--signal-red);font-family:var(--font-mono)">${e.message}</p>`;
@@ -194,6 +428,158 @@ async function resetPin(player_id, name) {
     toast(`PIN reset for ${name} ✓`);
     document.getElementById("pin-" + player_id).value = "";
   } catch (e) { toast(e.message, "error"); }
+}
+
+// ── Delete players ──────────────────────────────────────────
+function renderDeleteList(players) {
+  const el = document.getElementById("delete-list");
+  if (!players.length) {
+    el.innerHTML = "<p style='font-family:var(--font-mono);color:var(--ink-mute)'>No players to delete.</p>";
+    return;
+  }
+  el.innerHTML = `<div class="delete-list">${players.map(p => {
+    const isMe = p.player_id === user.player_id;
+    const tag = isMe
+      ? '<span class="you-tag">// YOU — protected</span>'
+      : (p.is_admin ? '<span class="admin-tag">// ADMIN</span>' : '');
+    return `
+      <label class="delete-row${isMe ? " disabled" : ""}">
+        <input type="checkbox" class="del-cb" data-id="${p.player_id}" data-name="${escapeAttr(p.name)}" ${isMe ? "disabled" : ""} onchange="updateDeleteCounter()">
+        <span class="dr-name">${escapeHtml(p.name)}${tag}</span>
+        <span class="dr-meta">${p.points} pts · ${p.predictions} preds</span>
+      </label>`;
+  }).join("")}</div>`;
+  updateDeleteCounter();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function escapeAttr(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+function updateDeleteCounter() {
+  const checked = Array.from(document.querySelectorAll(".del-cb:checked"));
+  const counter = document.getElementById("delete-counter");
+  const btn = document.getElementById("delete-btn");
+  document.querySelectorAll(".delete-row").forEach(row => {
+    const cb = row.querySelector(".del-cb");
+    row.classList.toggle("checked", cb && cb.checked);
+  });
+  if (checked.length === 0) {
+    counter.textContent = "No players selected";
+    btn.disabled = true;
+  } else {
+    counter.innerHTML = `<strong>${checked.length}</strong> player${checked.length !== 1 ? "s" : ""} selected`;
+    btn.disabled = false;
+  }
+  // Selection changed: clear any open preview so it can't go stale
+  document.getElementById("preview-panel").innerHTML = "";
+  document.getElementById("delete-result").innerHTML = "";
+}
+
+async function previewDelete() {
+  const checked = Array.from(document.querySelectorAll(".del-cb:checked"));
+  if (!checked.length) return;
+  const ids = checked.map(cb => cb.dataset.id);
+
+  const btn = document.getElementById("delete-btn");
+  const panel = document.getElementById("preview-panel");
+  btn.disabled = true;
+  btn.textContent = "Loading…";
+  panel.innerHTML = "";
+
+  try {
+    const data = await api("/delete-players", {
+      method: "POST",
+      body: JSON.stringify({ player_ids: ids, dry_run: true }),
+    });
+    panel.innerHTML = renderPreview(data, ids);
+  } catch (e) {
+    document.getElementById("delete-result").innerHTML =
+      `<span style="color:var(--signal-red)">✗ ${escapeHtml(e.message)}</span>`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = "Preview deletion";
+}
+
+function renderPreview(data, ids) {
+  const t = data.totals;
+  const rows = data.breakdown.map(b => `
+    <tr>
+      <td>${escapeHtml(b.name)}</td>
+      <td class="${b.predictions === 0 ? "num-zero" : ""}">${b.predictions}</td>
+      <td class="${b.gp_responses === 0 ? "num-zero" : ""}">${b.gp_responses}</td>
+      <td class="${b.poll_responses === 0 ? "num-zero" : ""}">${b.poll_responses}</td>
+    </tr>`).join("");
+
+  const idsAttr = ids.map(escapeAttr).join(",");
+
+  return `
+    <div class="preview-panel">
+      <div class="preview-title">Preview · about to delete ${t.players} player${t.players !== 1 ? "s" : ""}</div>
+      <table class="preview-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Match preds</th>
+            <th>General preds</th>
+            <th>Poll votes</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows}
+          <tr class="totals">
+            <td>Total</td>
+            <td>${t.predictions}</td>
+            <td>${t.gp_responses}</td>
+            <td>${t.poll_responses}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="preview-actions">
+        <button class="btn-danger" onclick="executeDelete('${idsAttr}')">Confirm delete</button>
+        <button class="btn-ghost" onclick="cancelPreview()">Back</button>
+      </div>
+    </div>`;
+}
+
+function cancelPreview() {
+  document.getElementById("preview-panel").innerHTML = "";
+}
+
+async function executeDelete(idsCsv) {
+  const ids = idsCsv.split(",");
+  if (!ids.length) return;
+
+  const panel = document.getElementById("preview-panel");
+  const result = document.getElementById("delete-result");
+  // Disable both buttons while in flight
+  panel.querySelectorAll("button").forEach(b => b.disabled = true);
+  const confirmBtn = panel.querySelector(".btn-danger");
+  if (confirmBtn) confirmBtn.textContent = "Deleting…";
+
+  try {
+    const data = await api("/delete-players", {
+      method: "POST",
+      body: JSON.stringify({ player_ids: ids, dry_run: false }),
+    });
+    panel.innerHTML = "";
+    const lines = [
+      `<span style="color:var(--phosphor)">✓ Deleted ${data.totals.players} player${data.totals.players !== 1 ? "s" : ""}: ${data.players_deleted_names.map(escapeHtml).join(", ")}</span>`,
+      `<span style="color:var(--ink-mute)">Match predictions removed: ${data.totals.predictions}</span>`,
+      `<span style="color:var(--ink-mute)">General predictions removed: ${data.totals.gp_responses}</span>`,
+      `<span style="color:var(--ink-mute)">Poll responses removed: ${data.totals.poll_responses}</span>`,
+    ];
+    result.innerHTML = lines.join("<br>");
+    loadAdmin();
+  } catch (e) {
+    result.innerHTML = `<span style="color:var(--signal-red)">✗ ${escapeHtml(e.message)}</span>`;
+    panel.querySelectorAll("button").forEach(b => b.disabled = false);
+    if (confirmBtn) confirmBtn.textContent = "Confirm delete";
+  }
 }
 
 function renderAllPreds(players) {
