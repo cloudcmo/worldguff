@@ -416,13 +416,24 @@ a:hover { color: var(--peach); }
   font-size: 0.95rem;
   letter-spacing: 0.04em;
   color: var(--ink);
+  min-width: 0;          /* allow shrinking inside its grid track */
+}
+.team > span:not(.team-flag) {
+  min-width: 0;
+  flex: 1 1 auto;
+  white-space: normal;       /* allow team name to wrap to 2 lines */
+  overflow-wrap: break-word;
+  line-height: 1.15;
 }
 .team.right {
   justify-content: flex-end;
   flex-direction: row-reverse;
   text-align: right;
 }
-.team-flag { font-size: 1.5rem; line-height: 1; filter: saturate(0.85); }
+.team.right > span:not(.team-flag) {
+  text-align: right;
+}
+.team-flag { font-size: 1.5rem; line-height: 1; filter: saturate(0.85); flex-shrink: 0; }
 
 /* ── VFD Score selector — orange-on-black retro digital ─────── */
 .score-inputs {
@@ -1721,8 +1732,9 @@ html.ath-dismissed .ath-promo-wrap { display: none !important; }
   .gp-question { font-size: 0.92rem; }
   .gp-pts-badge { font-size: 0.65rem; padding: 0.22rem 0.55rem; }
 
-  .team { font-size: 0.85rem; }
-  .team-flag { font-size: 1.3rem; }
+  .team { font-size: 0.82rem; }
+  .team-flag { font-size: 1.25rem; }
+  .fixture-grid { gap: 0.5rem; }     /* buy back horizontal room on mobile */
 
   .score-select { width: 44px; height: 50px; font-size: 1.3rem; }
   .pred-score { font-size: 1.1rem; }
@@ -1738,6 +1750,9 @@ html.ath-dismissed .ath-promo-wrap { display: none !important; }
 @media (max-width: 360px) {
   .invite-text { font-size: 0.72rem; }
   .invite-btn { padding: 0.4rem 0.85rem; font-size: 0.65rem; }
+  .team { font-size: 0.78rem; }
+  .team-flag { font-size: 1.15rem; }
+  .fixture-grid { gap: 0.4rem; }
 }
 
 /* ── Sort toggle — segmented pill ───────────────────────────── */
