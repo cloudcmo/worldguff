@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World Guff — My Scores</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1d3557">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="World Guff">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
+    <nav id="nav-links" class="nav-links"></nav>
+    <div id="nav-user"></div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Scores summary header -->
+  <div id="scores-summary" class="scores-summary" style="display:none">
+    <div class="scores-summary-main">
+      <div class="scores-summary-label">Your total</div>
+      <div class="scores-summary-total" id="scores-total">0</div>
+      <div class="scores-summary-breakdown">
+        <span><strong id="scores-match-pts">0</strong> from matches</span>
+        <span class="scores-bullet">·</span>
+        <span><strong id="scores-gp-pts">0</strong> from general</span>
+      </div>
+    </div>
+    <div class="scores-summary-rank">
+      <div class="scores-summary-label">Rank</div>
+      <div class="scores-summary-rankval" id="scores-rank">—</div>
+      <div class="scores-summary-rank-of" id="scores-rank-of"></div>
+    </div>
+  </div>
+
+  <!-- Main content (sections appended here) -->
+  <div id="main-content"><div class="spinner"></div></div>
+
+</main>
+
+<script src="/js/app.js"></script>
+<script>
+const user = requireAuth();
+buildNav();
+
+// ── HTML escape ──────────────────────────────────────────────────────
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// ── Date helpers ─────────────────────────────────────────────────────
+function dateHeading(utcStr) {
+  return new Date(utcStr).toLocaleDateString("en-GB", {
+    weekday: "short", day: "numeric", month: "short", year: "numeric",
+    timeZone: "Europe/London"
+  });
+}
+function dateKey(utcStr) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date(utcStr));
+  const y = parts.find(p => p.type === "year").value;
+  const m = parts.find(p => p.type === "month").value;
+  const d = parts.find(p => p.type === "day").value;
+  return `${y}-${m}-${d}`;
+}
+
+// ── Load ──────────────────────────────────────────────────────────────
+async function load() {
+  try {
+    const data = await api("/my-scores");
+    renderSummary(data.player);
+    renderEverything(data);
+  } catch (e) {
+    document.getElementById("main-content").innerHTML =
+      `<div class="empty-state"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
+  }
+}
+
+function renderSummary(p) {
+  document.getElementById("scores-summary").style.display = "flex";
+  document.getElementById("scores-total").textContent = p.total_points;
+  document.getElementById("scores-match-pts").textContent = p.match_points;
+  document.getElementById("scores-gp-pts").textContent = p.gp_points;
+  document.getElementById("scores-rank").textContent = p.rank;
+  document.getElementById("scores-rank-of").textContent = `of ${p.players_total}`;
+}
+
+function renderEverything(data) {
+  const content = document.getElementById("main-content");
+  let html = "";
+
+  const hasCompleted = data.completed.length > 0;
+  const hasInPlay = data.in_play.length > 0;
+  const hasPolls = data.polls.length > 0;
+
+  // ── Empty state for brand-new users ──────────────────────────────
+  if (!hasCompleted && !hasInPlay && !hasPolls) {
+    content.innerHTML = `
+      <div class="empty-state scores-empty">
+        <div class="icon">📋</div>
+        <h3>Nothing scored yet</h3>
+        <p>Once matches kick off and predictions are scored, your full breakdown will appear here — including every match, general prediction and poll.</p>
+        <p style="margin-top:1rem"><a href="/predictions.html" class="btn-link">→ Head to My Picks</a></p>
+      </div>`;
+    return;
+  }
+
+  // ── COMPLETED ────────────────────────────────────────────────────
+  if (hasCompleted) {
+    html += `<div class="card scores-card">
+      <div class="card-header scores-card-header">
+        <h2>📋 Completed</h2>
+        <span class="stage-label">${data.completed.length} scored</span>
+      </div>
+      <div class="card-body scores-card-body">`;
+
+    // Group completed items by date (London time)
+    const grouped = groupCompletedByDate(data.completed);
+    for (const g of grouped) {
+      html += `<div class="scores-date-divider">
+        <span class="scores-date-label">${esc(g.heading)}</span>
+      </div>`;
+      for (const item of g.items) {
+        if (item.type === "match") html += renderCompletedMatch(item);
+        else html += renderCompletedGp(item);
+      }
+    }
+
+    html += `</div></div>`;
+  }
+
+  // ── STILL IN PLAY ─────────────────────────────────────────────────
+  if (hasInPlay) {
+    html += `<div class="card scores-card">
+      <div class="card-header scores-card-header scores-card-header-muted">
+        <h2>⏳ Still in play</h2>
+        <span class="stage-label">${data.in_play.length} awaiting</span>
+      </div>
+      <div class="card-body scores-card-body">
+        <div class="scores-section-intro">
+          Submitted, locked in, and waiting on the world. Points still possible on these.
+        </div>`;
+    for (const item of data.in_play) {
+      if (item.type === "match") html += renderInPlayMatch(item);
+      else html += renderInPlayGp(item);
+    }
+    html += `</div></div>`;
+  }
+
+  // ── POLLS ─────────────────────────────────────────────────────────
+  if (hasPolls) {
+    html += `<div class="card scores-card scores-polls-card">
+      <div class="card-header scores-card-header scores-card-header-fun">
+        <h2>🎲 Polls you voted on</h2>
+        <span class="stage-label">${data.polls.length} answered</span>
+      </div>
+      <div class="card-body scores-card-body">
+        <div class="scores-section-intro scores-section-intro-fun">
+          For fun — no points awarded. Tap any to see the full split.
+        </div>`;
+    for (const p of data.polls) html += renderPoll(p);
+    html += `</div></div>`;
+  }
+
+  content.innerHTML = html;
+}
+
+// ── Grouping ──────────────────────────────────────────────────────────
+function groupCompletedByDate(items) {
+  // Items already sorted newest first. Group by date but preserve order.
+  const groups = [];
+  let current = null;
+  for (const item of items) {
+    const sortAt = item.sort_at || item.kickoff_utc || item.deadline_utc;
+    const key = sortAt ? dateKey(sortAt) : "unknown";
+    if (!current || current.key !== key) {
+      current = {
+        key,
+        heading: sortAt ? dateHeading(sortAt) : "Earlier",
+        items: [],
+      };
+      groups.push(current);
+    }
+    current.items.push(item);
+  }
+  return groups;
+}
+
+// ── Completed match card ──────────────────────────────────────────────
+function renderCompletedMatch(m) {
+  const winnerFlag = m.actual_a > m.actual_b ? m.flag_a :
+                     m.actual_b > m.actual_a ? m.flag_b : "";
+  const winnerLabel = m.actual_a > m.actual_b ? m.team_a :
+                      m.actual_b > m.actual_a ? m.team_b : "Draw";
+  const isDraw = m.actual_a === m.actual_b;
+
+  let verdictBlock = "";
+  if (m.verdict === "skipped") {
+    verdictBlock = `<div class="verdict verdict-none">
+      <div class="verdict-icon">🤷</div>
+      <div class="verdict-text">You didn't predict · <strong>0 pts</strong></div>
+    </div>`;
+  } else if (m.verdict === "exact") {
+    verdictBlock = `<div class="verdict verdict-exact">
+      <div class="verdict-banner">🎯 BULLSEYE!</div>
+      <div class="verdict-row">
+        <div class="verdict-pred-label">Your call</div>
+        <div class="verdict-pred-score exact">${m.predicted_a}–${m.predicted_b}</div>
+        <div class="verdict-pts">+${m.points_awarded ?? m.points_exact}</div>
+      </div>
+      <div class="verdict-confetti">★ EXACT SCORE ★</div>
+    </div>`;
+  } else if (m.verdict === "result") {
+    verdictBlock = `<div class="verdict verdict-right">
+      <div class="verdict-row">
+        <div class="verdict-pred-label">Your call</div>
+        <div class="verdict-pred-score right">${m.predicted_a}–${m.predicted_b}</div>
+        <div class="verdict-pts">+${m.points_awarded ?? m.points_result}</div>
+      </div>
+      <div class="verdict-note">✓ Right result</div>
+    </div>`;
+  } else { // missed
+    verdictBlock = `<div class="verdict verdict-wrong">
+      <div class="verdict-row">
+        <div class="verdict-pred-label">Your call</div>
+        <div class="verdict-pred-score wrong">${m.predicted_a}–${m.predicted_b}</div>
+        <div class="verdict-pts-zero">0</div>
+      </div>
+      <div class="verdict-note">✗ Not this time</div>
+    </div>`;
+  }
+
+  const stageLabel = m.stage ? `<span class="scores-stage-tag">${esc(m.stage)}</span>` : "";
+  const dpTag = m.double_points ? `<span class="scores-dp-tag">★ DOUBLE</span>` : "";
+
+  return `
+    <div class="fixture-completed scores-item">
+      <div class="scores-item-meta">
+        ${stageLabel}${dpTag}
+      </div>
+      <div class="match-final-label">★ FINAL SCORE ★</div>
+      <div class="match-final">
+        <div class="mf-team">
+          <div class="mf-flag">${esc(m.flag_a) || "🏴"}</div>
+          <div class="mf-name">${esc(m.team_a)}</div>
+        </div>
+        <div class="mf-scoreboard">
+          <div class="mf-score">${m.actual_a}</div>
+          <div class="mf-dash">–</div>
+          <div class="mf-score">${m.actual_b}</div>
+        </div>
+        <div class="mf-team">
+          <div class="mf-flag">${esc(m.flag_b) || "🏴"}</div>
+          <div class="mf-name">${esc(m.team_b)}</div>
+        </div>
+      </div>
+      ${isDraw
+        ? `<div class="mf-winner">Honours even</div>`
+        : `<div class="mf-winner">${esc(winnerFlag)} <strong>${esc(winnerLabel)}</strong> wins</div>`}
+      ${verdictBlock}
+    </div>`;
+}
+
+// ── Completed GP card ────────────────────────────────────────────────
+function renderCompletedGp(g) {
+  const ptsBadge = `<span class="gp-pts-badge">${g.points_available} pts</span>`;
+  const gotIt = g.points_awarded !== null && g.points_awarded > 0;
+  const myAns = g.predicted_answer;
+
+  return `
+    <div class="gp-item gp-item-answered scores-item scores-gp-item">
+      <div class="scores-item-meta">
+        <span class="scores-stage-tag scores-stage-tag-gp">🎯 GENERAL</span>
+      </div>
+      <div class="gp-question-row">
+        <div class="gp-question">${esc(g.question)}</div>
+        ${ptsBadge}
+      </div>
+      <div class="gp-result-row">
+        <span class="gp-result-label">Your answer</span>
+        <span class="gp-result-value ${gotIt ? "gp-correct" : (myAns ? "gp-wrong" : "gp-none")}">${esc(myAns || "(no entry)")}</span>
+      </div>
+      <div class="gp-result-row">
+        <span class="gp-result-label">Correct answer</span>
+        <span class="gp-result-value">${esc(g.correct_answer)}</span>
+      </div>
+      <div class="gp-result-row gp-result-final">
+        <span class="gp-result-label">Points</span>
+        <span class="gp-result-value ${gotIt ? "gp-points-won" : "gp-points-zero"}">
+          ${gotIt ? `+${g.points_awarded}` : "0"}
+        </span>
+      </div>
+    </div>`;
+}
+
+// ── In-play match (locked, awaiting result) ──────────────────────────
+function renderInPlayMatch(m) {
+  const stageLabel = m.stage ? `<span class="scores-stage-tag">${esc(m.stage)}</span>` : "";
+  const dpTag = m.double_points ? `<span class="scores-dp-tag">★ DOUBLE</span>` : "";
+  const kickoff = formatKickoff(m.kickoff_utc);
+  const hasPred = m.predicted_a !== null;
+
+  const predLine = hasPred
+    ? `<div class="scores-inplay-pred">
+         Your call: <strong>${m.predicted_a}–${m.predicted_b}</strong>
+         <span class="scores-inplay-worth">worth up to ${m.points_exact} pts</span>
+       </div>`
+    : `<div class="scores-inplay-pred scores-inplay-nopred">
+         <em>You didn't predict this one</em>
+       </div>`;
+
+  return `
+    <div class="scores-inplay-card">
+      <div class="scores-item-meta">${stageLabel}${dpTag}</div>
+      <div class="scores-inplay-teams">
+        <span class="scores-inplay-flag">${esc(m.flag_a) || "🏴"}</span>
+        <span class="scores-inplay-name">${esc(m.team_a)}</span>
+        <span class="scores-inplay-vs">v</span>
+        <span class="scores-inplay-name">${esc(m.team_b)}</span>
+        <span class="scores-inplay-flag">${esc(m.flag_b) || "🏴"}</span>
+      </div>
+      <div class="scores-inplay-when">⏱ Kicked off ${kickoff}</div>
+      ${predLine}
+      <div class="scores-inplay-status">🔄 Awaiting result…</div>
+    </div>`;
+}
+
+// ── In-play GP ───────────────────────────────────────────────────────
+// All in-play GPs have a passed deadline (open editable GPs stay on My Picks).
+function renderInPlayGp(g) {
+  const ptsBadge = `<span class="gp-pts-badge">${g.points_available} pts</span>`;
+  const hasAns = g.predicted_answer !== null;
+
+  let body = "";
+  if (hasAns) {
+    body = `
+      <div class="gp-current-answer">
+        <span class="gp-result-label">Your answer:</span>
+        <strong>${esc(g.predicted_answer)}</strong>
+      </div>
+      <div class="scores-inplay-status">🔒 Locked · awaiting result…</div>`;
+  } else {
+    body = `<div class="gp-locked-no-entry">⏱ Deadline passed — no entry · 0 pts</div>`;
+  }
+
+  return `
+    <div class="gp-item gp-item-answered scores-item scores-gp-item">
+      <div class="scores-item-meta">
+        <span class="scores-stage-tag scores-stage-tag-gp">🎯 GENERAL</span>
+      </div>
+      <div class="gp-question-row">
+        <div class="gp-question">${esc(g.question)}</div>
+        ${ptsBadge}
+      </div>
+      ${body}
+    </div>`;
+}
+
+// ── Poll (compact summary, tap to expand) ────────────────────────────
+function renderPoll(p) {
+  const pid = esc(p.poll_id);
+  const total = p.total_responses;
+  const agreedCopy = p.my_answer_pct >= 50
+    ? `<strong>${p.my_answer_pct}%</strong> of us agreed`
+    : p.my_answer_pct >= 20
+    ? `<strong>${p.my_answer_pct}%</strong> of us picked this`
+    : `Only <strong>${p.my_answer_pct}%</strong> of us picked this`;
+
+  // Build full breakdown bars (hidden by default)
+  let barsHtml = p.options.map(opt => {
+    const count = p.aggregate[opt] || 0;
+    const pct = total ? Math.round((count / total) * 100) : 0;
+    const isMe = p.my_answer === opt;
+    return `<div class="poll-bar-row">
+      <div>
+        <span style="${isMe ? 'font-weight:700;color:var(--deep-red)' : ''}">${esc(opt)}${isMe ? ' ✓' : ''}</span>
+        <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <span>${pct}%</span>
+    </div>`;
+  }).join("");
+
+  const otherCount = p.aggregate["__other__"] || 0;
+  if (otherCount > 0) {
+    const pct = Math.round((otherCount / total) * 100);
+    const otherLabels = p.other_answers && p.other_answers.length
+      ? ` (${p.other_answers.slice(0, 3).map(esc).join(", ")})`
+      : "";
+    const isMe = !p.options.includes(p.my_answer);
+    barsHtml += `<div class="poll-bar-row">
+      <div>
+        <span style="${isMe ? 'font-weight:700;color:var(--deep-red)' : ''}">Other${otherLabels}${isMe ? ' ✓' : ''}</span>
+        <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <span>${pct}%</span>
+    </div>`;
+  }
+
+  return `<div class="scores-poll" data-poll-card="${pid}">
+    <div class="scores-poll-q">${esc(p.question)}</div>
+    <div class="scores-poll-summary" onclick="togglePoll('${pid}')" role="button" tabindex="0"
+         onkeypress="if(event.key==='Enter'||event.key===' ')togglePoll('${pid}')">
+      <div class="scores-poll-mine">
+        You picked <strong>${esc(p.my_answer)}</strong>
+        <span class="scores-poll-agreed">· ${agreedCopy}</span>
+      </div>
+      <div class="scores-poll-toggle" id="poll-toggle-${pid}">▼</div>
+    </div>
+    <div class="scores-poll-detail" id="poll-detail-${pid}" hidden>
+      <div class="poll-bar-wrap">${barsHtml}</div>
+      <div class="poll-total">${total} response${total !== 1 ? "s" : ""}</div>
+    </div>
+  </div>`;
+}
+
+function togglePoll(pid) {
+  const detail = document.getElementById("poll-detail-" + pid);
+  const toggle = document.getElementById("poll-toggle-" + pid);
+  if (!detail || !toggle) return;
+  const open = !detail.hasAttribute("hidden");
+  if (open) {
+    detail.setAttribute("hidden", "");
+    toggle.textContent = "▼";
+  } else {
+    detail.removeAttribute("hidden");
+    toggle.textContent = "▲";
+  }
+}
+
+load();
+</script>
+</body>
+</html>

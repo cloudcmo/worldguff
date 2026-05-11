@@ -27,6 +27,16 @@
       try { localStorage.setItem("wg_ath_dismissed", String(Date.now())); } catch(e){}
       document.documentElement.classList.add('ath-dismissed');
     };
+    // Scores banner dismissal — sticky once dismissed
+    try {
+      if (localStorage.getItem("wg_scores_banner_dismissed") === "1") {
+        document.documentElement.classList.add('scores-banner-dismissed');
+      }
+    } catch(e){}
+    window.dismissScoresBanner = function(){
+      try { localStorage.setItem("wg_scores_banner_dismissed", "1"); } catch(e){}
+      document.documentElement.classList.add('scores-banner-dismissed');
+    };
   })();
   </script>
 </head>
@@ -58,16 +68,28 @@
     <div class="banter-cta">Go <span class="banter-arrow">→</span></div>
   </a>
 
-  <!-- Points total (appears once points are earned) -->
-  <div id="points-bar" style="display:none" class="points-bar">
+  <!-- Points total (appears once points are earned). Tap → My Scores -->
+  <a id="points-bar" href="/scores.html" style="display:none" class="points-bar points-bar-link">
     <div>
       <div class="pts-label">Your total</div>
       <div class="pts-big" id="total-pts">0</div>
     </div>
     <div style="text-align:right">
-      <div class="pts-label" id="pts-rank">Keep at it!</div>
+      <div class="pts-label" id="pts-rank">See breakdown →</div>
       <div style="font-family:var(--font-mono);font-size:0.72rem;opacity:0.7;letter-spacing:0.06em;margin-top:0.2rem" id="pts-predicted"></div>
     </div>
+  </a>
+
+  <!-- Scores-page educational banner (one-off, dismissable). Shown only if
+       (a) something has been completed AND (b) the user hasn't dismissed it. -->
+  <div id="scores-banner" class="scores-banner" style="display:none">
+    <div class="scores-banner-icon">📋</div>
+    <div class="scores-banner-body">
+      <strong>Completed matches now live on My Scores</strong>
+      <span class="scores-banner-sub">See every prediction, actual score and points earned in one place.</span>
+    </div>
+    <a href="/scores.html" class="scores-banner-cta">View →</a>
+    <button class="scores-banner-dismiss" onclick="dismissScoresBanner()" aria-label="Dismiss">×</button>
   </div>
 
   <!-- Progress panel -->
@@ -94,11 +116,8 @@
   <!-- Main content: fixtures + interleaved polls -->
   <div id="main-content"><div class="spinner"></div></div>
 
-  <!-- General predictions: answered/locked (bottom of list) -->
+  <!-- General predictions: answered but still open (editable until deadline) -->
   <div id="gp-answered-section"></div>
-
-  <!-- Voted polls results -->
-  <div id="polls-section"></div>
 </main>
 
 <!-- Invite modal (fallback only, for desktop browsers without Web Share API) -->
@@ -207,16 +226,27 @@ function renderAll() {
   renderGpPending(allGps);
   renderFixtures(allFixtures);
   renderGpAnswered(allGps);
-  renderVotedPollsResults();
+  // Voted polls moved to My Scores. Polls still appear inline (un-voted only)
+  // within renderFixtures via weaveWithPolls.
 }
 
 function renderPoints(data) {
-  if (data.total_points > 0 || data.fixtures.some(f => f.has_result)) {
+  const anyCompleted =
+    data.total_points > 0 ||
+    data.fixtures.some(f => f.has_result) ||
+    (data.general_predictions || []).some(g => g.has_result);
+
+  if (anyCompleted) {
     document.getElementById("points-bar").style.display = "flex";
     document.getElementById("total-pts").textContent = data.total_points;
     const predicted = data.fixtures.filter(f => f.prediction).length;
     const total = data.fixtures.length;
     document.getElementById("pts-predicted").textContent = `${predicted}/${total} predicted`;
+
+    // Show the educational banner unless previously dismissed
+    if (!document.documentElement.classList.contains("scores-banner-dismissed")) {
+      document.getElementById("scores-banner").style.display = "flex";
+    }
   }
 }
 
@@ -348,13 +378,28 @@ function weaveWithPolls(sections, pollsToWeave) {
 
 function renderFixtures(fixtures) {
   const content = document.getElementById("main-content");
-  if (!fixtures.length) {
-    content.innerHTML = `<div class="empty-state"><div class="icon">⏳</div><p>No fixtures live yet — check back soon.</p></div>`;
+
+  // ── Forward-looking only: hide fixtures that have already been scored.
+  // Completed matches live on the My Scores page exclusively.
+  const forwardOnly = fixtures.filter(f => !f.has_result);
+
+  if (!forwardOnly.length) {
+    // If everything's been completed, point them at My Scores explicitly
+    if (fixtures.length) {
+      content.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">🏁</div>
+          <h3>All matches have been played</h3>
+          <p>Head over to <a href="/scores.html" class="btn-link">My Scores</a> to see how you did.</p>
+        </div>`;
+    } else {
+      content.innerHTML = `<div class="empty-state"><div class="icon">⏳</div><p>No fixtures live yet — check back soon.</p></div>`;
+    }
     return;
   }
 
   const mode = getSortMode();
-  const sections = groupFixtures(fixtures, mode);
+  const sections = groupFixtures(forwardOnly, mode);
 
   const pollsInList = allPolls.filter(p =>
     !p.voted || justVotedLocally.has(p.poll_id)
@@ -432,7 +477,8 @@ function renderFixture(f) {
   const timeLeft = timeUntil(f.kickoff_utc);
   const hasPred = !!f.prediction;
 
-  if (f.has_result) return renderCompletedFixture(f);
+  // Note: completed fixtures (f.has_result) are filtered out upstream in
+  // renderFixtures — they live exclusively on the My Scores page.
 
   let centerTop = "";
   let scoreSection = "";
@@ -488,86 +534,6 @@ function renderFixture(f) {
           <span>${f.team_b}</span>
         </div>
       </div>
-    </div>`;
-}
-
-function resultOf(a, b) {
-  if (a > b) return "H"; if (b > a) return "A"; return "D";
-}
-
-function renderCompletedFixture(f) {
-  const hasPred = !!f.prediction;
-  const actualResult = resultOf(f.actual_a, f.actual_b);
-  const winnerFlag = actualResult === "H" ? f.flag_a : actualResult === "A" ? f.flag_b : "";
-  const winnerLabel = actualResult === "H" ? f.team_a : actualResult === "A" ? f.team_b : "Draw";
-
-  let verdictBlock = "";
-  if (!hasPred) {
-    verdictBlock = `<div class="verdict verdict-none">
-      <div class="verdict-icon">🤷</div>
-      <div class="verdict-text">You didn't predict · <strong>0 pts</strong></div>
-    </div>`;
-  } else {
-    const p = f.prediction;
-    const predResult = resultOf(p.pred_a, p.pred_b);
-    const isExact = p.pred_a === f.actual_a && p.pred_b === f.actual_b;
-    const isRightResult = !isExact && predResult === actualResult;
-    const points = p.points_awarded !== null ? p.points_awarded :
-      (isExact ? f.points_exact : isRightResult ? f.points_result : 0);
-
-    if (isExact) {
-      verdictBlock = `<div class="verdict verdict-exact">
-        <div class="verdict-banner">🎯 BULLSEYE!</div>
-        <div class="verdict-row">
-          <div class="verdict-pred-label">Your call</div>
-          <div class="verdict-pred-score exact">${p.pred_a}–${p.pred_b}</div>
-          <div class="verdict-pts">+${points}</div>
-        </div>
-        <div class="verdict-confetti">★ EXACT SCORE ★</div>
-      </div>`;
-    } else if (isRightResult) {
-      verdictBlock = `<div class="verdict verdict-right">
-        <div class="verdict-row">
-          <div class="verdict-pred-label">Your call</div>
-          <div class="verdict-pred-score right">${p.pred_a}–${p.pred_b}</div>
-          <div class="verdict-pts">+${points}</div>
-        </div>
-        <div class="verdict-note">✓ Right result</div>
-      </div>`;
-    } else {
-      verdictBlock = `<div class="verdict verdict-wrong">
-        <div class="verdict-row">
-          <div class="verdict-pred-label">Your call</div>
-          <div class="verdict-pred-score wrong">${p.pred_a}–${p.pred_b}</div>
-          <div class="verdict-pts-zero">0</div>
-        </div>
-        <div class="verdict-note">✗ Not this time</div>
-      </div>`;
-    }
-  }
-
-  return `
-    <div class="fixture-completed">
-      <div class="match-final-label">★ FINAL SCORE ★</div>
-      <div class="match-final">
-        <div class="mf-team">
-          <div class="mf-flag">${f.flag_a || "🏴"}</div>
-          <div class="mf-name">${f.team_a}</div>
-        </div>
-        <div class="mf-scoreboard">
-          <div class="mf-score">${f.actual_a}</div>
-          <div class="mf-dash">–</div>
-          <div class="mf-score">${f.actual_b}</div>
-        </div>
-        <div class="mf-team">
-          <div class="mf-flag">${f.flag_b || "🏴"}</div>
-          <div class="mf-name">${f.team_b}</div>
-        </div>
-      </div>
-      ${actualResult !== "D"
-        ? `<div class="mf-winner">${winnerFlag} <strong>${winnerLabel}</strong> wins</div>`
-        : `<div class="mf-winner">Honours even</div>`}
-      ${verdictBlock}
     </div>`;
 }
 
@@ -697,14 +663,16 @@ function renderGpPendingItem(gp) {
 
 function renderGpAnswered(gps) {
   const sec = document.getElementById("gp-answered-section");
-  // Show: has an answer OR locked (deadline passed). If locked without answer, show "no entry".
-  const answered = gps.filter(g => g.my_response || g.locked);
+  // Forward-looking only: GPs that have been answered AND are still editable
+  // (deadline hasn't passed AND no result set). Locked or resolved GPs live
+  // exclusively on My Scores.
+  const answered = gps.filter(g => g.my_response && !g.locked && !g.has_result);
   if (!answered.length) { sec.innerHTML = ""; return; }
 
   let html = `<div class="card gp-card gp-card-answered">
     <div class="card-header gp-card-header-muted">
       <h2>📜 Your General Predictions</h2>
-      <span class="stage-label">${answered.length} submitted</span>
+      <span class="stage-label">${answered.length} answered · still editable</span>
     </div>
     <div class="card-body">`;
   for (const gp of answered) html += renderGpAnsweredItem(gp);
@@ -713,79 +681,45 @@ function renderGpAnswered(gps) {
 }
 
 function renderGpAnsweredItem(gp) {
+  // This function is now only called for GPs that are:
+  //   - answered (my_response present)
+  //   - deadline-future (not locked)
+  //   - unresolved (no correct_answer yet)
+  // i.e., editable. Locked/resolved GPs live on My Scores.
   const id = esc(gp.gp_id);
   const ptsBadge = `<span class="gp-pts-badge">${gp.points_available} pts</span>`;
-  const myAns = gp.my_response ? gp.my_response.answer : null;
-  const points = gp.my_response && gp.my_response.points_awarded !== null
-    ? gp.my_response.points_awarded : null;
+  const myAns = gp.my_response.answer;
 
-  // Body content varies by state
-  let body = "";
-
-  if (gp.has_result) {
-    // Result is known — show your answer + correct answer + verdict
-    const gotIt = points !== null && points > 0;
-    body = `
-      <div class="gp-result-row">
-        <span class="gp-result-label">Your answer</span>
-        <span class="gp-result-value ${gotIt ? "gp-correct" : (myAns ? "gp-wrong" : "gp-none")}">${esc(myAns || "(no entry)")}</span>
-      </div>
-      <div class="gp-result-row">
-        <span class="gp-result-label">Correct answer</span>
-        <span class="gp-result-value">${esc(gp.correct_answer)}</span>
-      </div>
-      <div class="gp-result-row gp-result-final">
-        <span class="gp-result-label">Points</span>
-        <span class="gp-result-value ${gotIt ? "gp-points-won" : "gp-points-zero"}">
-          ${gotIt ? `+${points}` : "0"}
-        </span>
-      </div>`;
-  } else if (gp.locked && !gp.my_response) {
-    // Deadline passed without an entry
-    body = `<div class="gp-locked-no-entry">⏱ Deadline passed — no entry · 0 pts</div>`;
-  } else if (gp.locked) {
-    // Deadline passed, has answer, awaiting result
-    body = `
-      <div class="gp-result-row">
-        <span class="gp-result-label">Your answer</span>
-        <span class="gp-result-value">${esc(myAns)}</span>
-      </div>
-      <div class="gp-pending-result">🔒 Locked · awaiting result</div>`;
+  let inputBlock = "";
+  if (gp.answer_type === "choice") {
+    const opts = gp.options.map(opt => {
+      const isMine = myAns === opt;
+      return `<button type="button" class="gp-choice-btn${isMine ? " selected" : ""}" data-gp-choice="${id}" data-answer="${esc(opt)}">${esc(opt)}</button>`;
+    }).join("");
+    inputBlock = `<div class="gp-choices">${opts}</div>`;
   } else {
-    // Editable: has answer, deadline not yet passed
-    let inputBlock = "";
-    if (gp.answer_type === "choice") {
-      const opts = gp.options.map(opt => {
-        const isMine = myAns === opt;
-        return `<button type="button" class="gp-choice-btn${isMine ? " selected" : ""}" data-gp-choice="${id}" data-answer="${esc(opt)}">${esc(opt)}</button>`;
-      }).join("");
-      inputBlock = `<div class="gp-choices">${opts}</div>`;
-    } else {
-      const inputType = gp.answer_type === "number" ? "number" : "text";
-      const inputmode = gp.answer_type === "number" ? ' inputmode="numeric"' : "";
-      inputBlock = `
-        <div class="gp-input-row">
-          <input type="${inputType}"${inputmode} id="gp-input-${id}" class="gp-input" value="${esc(myAns)}">
-          <button type="button" class="btn-edit" onclick="submitGp('${id}')">✏️ Update</button>
-        </div>`;
-    }
-    const deadline = gpDeadlineString(gp.deadline_utc);
-    const deadlineLine = deadline ? `<div class="gp-deadline">⏱ Closes ${deadline}</div>` : "";
-    body = `
-      <div class="gp-current-answer">
-        <span class="gp-result-label">Your answer:</span>
-        <strong>${esc(myAns)}</strong>
-      </div>
-      ${inputBlock}
-      ${deadlineLine}`;
+    const inputType = gp.answer_type === "number" ? "number" : "text";
+    const inputmode = gp.answer_type === "number" ? ' inputmode="numeric"' : "";
+    inputBlock = `
+      <div class="gp-input-row">
+        <input type="${inputType}"${inputmode} id="gp-input-${id}" class="gp-input" value="${esc(myAns)}">
+        <button type="button" class="btn-edit" onclick="submitGp('${id}')">✏️ Update</button>
+      </div>`;
   }
+  const deadline = gpDeadlineString(gp.deadline_utc);
+  const deadlineLine = deadline ? `<div class="gp-deadline">⏱ Closes ${deadline}</div>` : "";
 
   return `<div class="gp-item gp-item-answered">
     <div class="gp-question-row">
       <div class="gp-question">${esc(gp.question)}</div>
       ${ptsBadge}
     </div>
-    ${body}
+    <div class="gp-current-answer">
+      <span class="gp-result-label">Your answer:</span>
+      <strong>${esc(myAns)}</strong>
+    </div>
+    ${inputBlock}
+    ${deadlineLine}
   </div>`;
 }
 
@@ -818,58 +752,10 @@ async function submitGpChoice(gpId, answer) {
   } catch (e) { toast(e.message, "error"); }
 }
 
-// ── Voted polls results (shown below fixtures) ───────────────────────
-function renderVotedPollsResults() {
-  const sec = document.getElementById("polls-section");
-  const voted = allPolls.filter(p => p.voted && !justVotedLocally.has(p.poll_id));
-  if (!voted.length) { sec.innerHTML = ""; return; }
-
-  let html = `<div class="card poll-card polls-results-card">
-    <div class="card-header">
-      <h2>🎲 Guff poll results</h2>
-      <span class="stage-label">${voted.length} answered</span>
-    </div>
-    <div class="card-body">`;
-  for (const poll of voted) html += renderVotedPoll(poll);
-  html += `</div></div>`;
-  sec.innerHTML = html;
-}
-
-function renderVotedPoll(poll) {
-  const total = poll.total_responses;
-  let barsHtml = poll.options.map(opt => {
-    const count = poll.aggregate[opt] || 0;
-    const pct = total ? Math.round((count / total) * 100) : 0;
-    const isMe = poll.my_answer === opt;
-    return `<div class="poll-bar-row">
-      <div>
-        <span style="${isMe ? "font-weight:700;color:var(--deep-red)" : ""}">${esc(opt)}${isMe ? " ✓" : ""}</span>
-        <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
-      </div>
-      <span>${pct}%</span>
-    </div>`;
-  }).join("");
-
-  const otherCount = poll.aggregate["__other__"] || 0;
-  if (otherCount > 0) {
-    const pct = Math.round((otherCount / total) * 100);
-    const otherLabels = poll.other_answers.length ? ` (${poll.other_answers.slice(0,3).map(esc).join(", ")})` : "";
-    const isMe = !poll.options.includes(poll.my_answer);
-    barsHtml += `<div class="poll-bar-row">
-      <div>
-        <span style="${isMe ? "font-weight:700;color:var(--deep-red)" : ""}">Other${otherLabels}${isMe ? " ✓" : ""}</span>
-        <div class="poll-bar-bg"><div class="poll-bar-fill" style="width:${pct}%"></div></div>
-      </div>
-      <span>${pct}%</span>
-    </div>`;
-  }
-
-  return `<div style="margin-bottom:1.5rem">
-    <div class="poll-question">${esc(poll.question)}</div>
-    <div class="poll-bar-wrap">${barsHtml}</div>
-    <div class="poll-total">${total} response${total !== 1 ? "s" : ""}</div>
-  </div>`;
-}
+// Note: renderVotedPollsResults and renderVotedPoll were removed.
+// Voted polls now live exclusively on the My Scores page. Polls the user
+// has NOT yet voted on continue to appear inline within renderFixtures()
+// via weaveWithPolls() — see above.
 
 // ── Poll submission ───────────────────────────────────────────────────
 async function submitPollVote(poll_id, answer, triggerEl) {

@@ -74,12 +74,19 @@ function buildNav() {
   const navUser = document.getElementById("nav-user");
   if (!nav) return;
 
+  // Path-based active detection. "scores" must be checked BEFORE "predictions"
+  // doesn't matter since neither substring overlaps, but we use exact basename matching
+  // to be safe.
+  const path = location.pathname;
+  const isOn = (name) => path === "/" + name + ".html" || path.endsWith("/" + name + ".html");
+
   if (user) {
     nav.innerHTML = `
-      <a href="/predictions.html" ${location.pathname.includes("predictions") ? 'class="active"' : ""}>⚽ My Picks</a>
-      <a href="/stats.html" ${location.pathname.includes("stats") ? 'class="active"' : ""}>📊 Stats</a>
-      <a href="/leaderboard.html" ${location.pathname.includes("leaderboard") ? 'class="active"' : ""}>🏆 Table</a>
-      ${user.is_admin ? `<a href="/admin.html" ${location.pathname.includes("admin") ? 'class="active"' : ""}>⚙️ Admin</a>` : ""}
+      <a href="/predictions.html" ${isOn("predictions") ? 'class="active"' : ""}>⚽ My Picks</a>
+      <a href="/scores.html" ${isOn("scores") ? 'class="active"' : ""}>📋 My Scores</a>
+      <a href="/stats.html" ${isOn("stats") ? 'class="active"' : ""}>📊 Stats</a>
+      <a href="/leaderboard.html" ${isOn("leaderboard") ? 'class="active"' : ""}>🏆 Table</a>
+      ${user.is_admin ? `<a href="/admin.html" ${isOn("admin") ? 'class="active"' : ""}>⚙️ Admin</a>` : ""}
     `;
     if (navUser) {
       navUser.innerHTML = `
