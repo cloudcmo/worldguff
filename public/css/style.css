@@ -1516,75 +1516,103 @@ a:hover { color: var(--peach); }
   .banter-cta { padding: 0.4rem 0.85rem; font-size: 0.65rem; }
 }
 
-/* ── Add-to-home promo (mobile-only, dismissable) ───────────── */
-.ath-promo-wrap {
+/* ── Add-to-home promo (mobile-only, logged-in only) ───────────
+   TWO SURFACES:
+   1. .ath-banner — top of every page, prominent, dismissable
+   2. .ath-footer — bottom of every page, quiet, always there
+   Both auto-injected by app.js for logged-in mobile users.
+   Hidden on desktop (hover+pointer fine) and when running as installed PWA. */
+
+/* ── 1. TOP BANNER (prominent recommendation tone) ──────────── */
+.ath-banner-wrap {
   display: flex;
   align-items: stretch;
-  gap: 0.4rem;
-  margin-bottom: 1rem;
+  gap: 0.45rem;
+  margin: 0 0 1rem;
+  /* Animate in subtly so it doesn't feel like a layout jolt on first load */
+  animation: ath-banner-in 0.4s ease-out 0.1s both;
 }
-.ath-promo {
+@keyframes ath-banner-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.ath-banner {
   flex: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.55rem 1rem;
-  background: var(--bg-panel);
-  border: 1px dashed var(--mustard);
-  border-radius: var(--r-pill);
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.02em;
-  color: var(--ink-mute);
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem 0.7rem 1rem;
+  background: linear-gradient(135deg, rgba(245, 165, 36, 0.16), rgba(245, 165, 36, 0.06));
+  border: 1px solid var(--mustard-dim);
+  border-left: 4px solid var(--mustard);
+  border-radius: var(--r-card);
   text-decoration: none;
+  color: var(--ink);
+  min-width: 0;
+  position: relative;
   transition: all 0.15s;
-  min-width: 0;
 }
-.ath-promo:hover {
-  border-style: solid;
-  background: rgba(245, 165, 36, 0.06);
+.ath-banner:hover {
+  background: linear-gradient(135deg, rgba(245, 165, 36, 0.22), rgba(245, 165, 36, 0.08));
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(245, 165, 36, 0.18);
 }
-.ath-promo .ath-promo-text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ath-promo .ath-promo-text strong {
-  color: var(--mustard);
-  font-weight: 700;
-}
-.ath-promo .ath-promo-cta {
-  font-family: var(--font-display);
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--mustard);
-  white-space: nowrap;
-  padding: 0.3rem 0.7rem;
-  border-radius: var(--r-pill);
-  background: rgba(245, 165, 36, 0.1);
+.ath-banner-icon {
+  font-size: 1.4rem;
+  line-height: 1;
   flex-shrink: 0;
 }
-.ath-promo:hover .ath-promo-cta {
-  background: var(--mustard);
-  color: var(--bg-deep);
+.ath-banner-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  text-align: left;
 }
-.ath-promo-dismiss-btn {
+.ath-banner-body strong {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.ath-banner-sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-mute);
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+.ath-banner-cta {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bg-deep);
+  background: var(--mustard);
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.12s;
+}
+.ath-banner:hover .ath-banner-cta {
+  background: var(--peach);
+}
+.ath-banner-dismiss {
   flex-shrink: 0;
   width: 32px;
-  height: 32px;
-  align-self: center;
+  align-self: stretch;
   border: 1px solid var(--line);
   background: var(--bg-panel);
   color: var(--ink-faint);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
-  border-radius: 50%;
+  border-radius: var(--r-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1592,25 +1620,64 @@ a:hover { color: var(--peach); }
   font-family: var(--font-mono);
   padding: 0;
 }
-.ath-promo-dismiss-btn:hover {
+.ath-banner-dismiss:hover {
   color: var(--signal-red);
   border-color: var(--signal-red);
 }
 
+/* ── 2. FOOTER LINK (always-on quiet reminder) ──────────────── */
+.ath-footer {
+  display: block;
+  margin: 2.5rem auto 1.5rem;
+  padding: 0.7rem 1rem;
+  max-width: 480px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-mute);
+  text-decoration: none;
+  border-top: 1px dashed var(--line);
+  padding-top: 1.2rem;
+  transition: color 0.12s;
+}
+.ath-footer span {
+  color: var(--mustard);
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 3px;
+}
+.ath-footer:hover {
+  color: var(--ink);
+}
+.ath-footer:hover span {
+  color: var(--peach);
+}
+
+/* ── Visibility rules apply to both surfaces ────────────────── */
+
 /* Hide on desktop (mouse devices) — add-to-home is mobile-only */
 @media (hover: hover) and (pointer: fine) {
-  .ath-promo-wrap { display: none !important; }
+  .ath-banner-wrap,
+  .ath-footer { display: none !important; }
 }
 /* Hide if already running as a PWA */
 @media (display-mode: standalone) {
-  .ath-promo-wrap { display: none !important; }
+  .ath-banner-wrap,
+  .ath-footer { display: none !important; }
 }
-/* Hide if user dismissed */
-html.ath-dismissed .ath-promo-wrap { display: none !important; }
+/* Hide the BANNER only when dismissed — footer stays as a quiet reminder */
+html.ath-dismissed .ath-banner-wrap { display: none !important; }
 
+/* Narrow phones — tighten the banner */
 @media (max-width: 380px) {
-  .ath-promo { font-size: 0.68rem; padding: 0.5rem 0.8rem; }
-  .ath-promo .ath-promo-cta { font-size: 0.6rem; padding: 0.25rem 0.55rem; }
+  .ath-banner { padding: 0.6rem 0.7rem 0.6rem 0.85rem; gap: 0.55rem; }
+  .ath-banner-icon { font-size: 1.2rem; }
+  .ath-banner-body strong { font-size: 0.78rem; }
+  .ath-banner-sub { font-size: 0.66rem; }
+  .ath-banner-cta { padding: 0.4rem 0.65rem; font-size: 0.7rem; }
+  .ath-banner-dismiss { width: 28px; }
+  .ath-footer { font-size: 0.7rem; }
 }
 
 /* ── Progress panel ─────────────────────────────────────────── */

@@ -99,3 +99,99 @@ function buildNav() {
       <a href="/login.html">Login</a>`;
   }
 }
+
+// ── Add-to-home promo (mobile-only, logged-in only, site-wide) ────────
+// Two surfaces:
+//   1. TOP BANNER — prominent, dismissable (30-day localStorage)
+//   2. FOOTER LINK — quiet, always present (only hides in standalone mode)
+//
+// Both auto-inject on every page so individual HTML files don't need to
+// repeat the markup. CSS handles all the show/hide conditions via media
+// queries and the .ath-dismissed class on <html>.
+//
+// Dismissal of the top banner does NOT hide the footer link — the footer
+// is a permanent low-key reminder for users who dismissed without acting.
+
+const ATH_DISMISS_KEY = "wg_ath_dismissed";
+const ATH_DISMISS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+function athDismissedRecently() {
+  try {
+    const ts = parseInt(localStorage.getItem(ATH_DISMISS_KEY) || "0");
+    return ts && (Date.now() - ts) < ATH_DISMISS_TTL_MS;
+  } catch (e) { return false; }
+}
+
+function dismissAthPromo() {
+  try { localStorage.setItem(ATH_DISMISS_KEY, String(Date.now())); } catch (e) {}
+  document.documentElement.classList.add("ath-dismissed");
+}
+// Expose globally for inline onclick handlers
+window.dismissAthPromo = dismissAthPromo;
+
+function injectAthBanner() {
+  // Top banner: skip if dismissed (CSS still handles desktop + standalone hiding)
+  if (athDismissedRecently()) {
+    document.documentElement.classList.add("ath-dismissed");
+  }
+
+  // Find the most appropriate top-of-content target.
+  // Most pages: <main class="container">
+  // Homepage: <div class="console"> (no <main>)
+  // Fallback: <body>
+  const target =
+    document.querySelector("main.container") ||
+    document.querySelector("main") ||
+    document.querySelector(".console") ||
+    document.body;
+  if (!target) return;
+
+  // Don't double-inject if a page already has its own
+  if (document.getElementById("ath-banner")) return;
+
+  const banner = document.createElement("div");
+  banner.id = "ath-banner";
+  banner.className = "ath-banner-wrap";
+  banner.innerHTML = `
+    <a href="/add-to-home" class="ath-banner">
+      <span class="ath-banner-icon">📱</span>
+      <span class="ath-banner-body">
+        <strong>Save World Guff to your home screen</strong>
+        <span class="ath-banner-sub">One-tap access during the tournament</span>
+      </span>
+      <span class="ath-banner-cta">How →</span>
+    </a>
+    <button class="ath-banner-dismiss" onclick="dismissAthPromo()" aria-label="Dismiss">×</button>
+  `;
+  // Insert as the first child of the target container
+  target.insertBefore(banner, target.firstChild);
+}
+
+function injectAthFooter() {
+  if (document.getElementById("ath-footer")) return;
+  const footer = document.createElement("a");
+  footer.id = "ath-footer";
+  footer.className = "ath-footer";
+  footer.href = "/add-to-home";
+  footer.innerHTML = `📱 On your phone? <span>Save World Guff to your home screen →</span>`;
+  // Append to the end of body so it always sits at the bottom of the page flow
+  document.body.appendChild(footer);
+}
+
+function setupAthPromos() {
+  // Only show ATH promos for logged-in users
+  if (!getUser()) return;
+  // Don't show on the add-to-home page itself — they're already there
+  const p = location.pathname;
+  if (p === "/add-to-home" || p === "/add-to-home.html" ||
+      p.endsWith("/add-to-home") || p.endsWith("/add-to-home.html")) return;
+  injectAthBanner();
+  injectAthFooter();
+}
+
+// Run after DOM ready so insertion targets exist
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", setupAthPromos);
+} else {
+  setupAthPromos();
+}
