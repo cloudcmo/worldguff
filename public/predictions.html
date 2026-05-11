@@ -17,16 +17,6 @@
   <link rel="stylesheet" href="/css/style.css">
   <script>
   (function(){
-    try {
-      var ts = parseInt(localStorage.getItem("wg_ath_dismissed") || "0");
-      if (ts && (Date.now() - ts) < 30*24*60*60*1000) {
-        document.documentElement.classList.add('ath-dismissed');
-      }
-    } catch(e){}
-    window.dismissAthPromo = function(){
-      try { localStorage.setItem("wg_ath_dismissed", String(Date.now())); } catch(e){}
-      document.documentElement.classList.add('ath-dismissed');
-    };
     // Scores banner dismissal — sticky once dismissed
     try {
       if (localStorage.getItem("wg_scores_banner_dismissed") === "1") {
@@ -50,12 +40,6 @@
 </header>
 
 <main class="container">
-  <!-- Add-to-home promo (mobile only, dismissable) -->
-  <div class="ath-promo-wrap"><a href="/add-to-home" class="ath-promo">
-    <span class="ath-promo-text">📱 <strong>Add to home screen</strong> — World Guff in one tap</span>
-    <span class="ath-promo-cta">How →</span>
-  </a><button class="ath-promo-dismiss-btn" onclick="dismissAthPromo()" aria-label="Dismiss">×</button></div>
-
   <!-- Invite friends sticky bar -->
   <div class="invite-bar">
     <div class="invite-text">🖐️ Invite friends to World Guff</div>
