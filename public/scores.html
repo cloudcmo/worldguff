@@ -118,7 +118,7 @@ function renderEverything(data) {
         <div class="icon">📋</div>
         <h3>Nothing scored yet</h3>
         <p>Once matches kick off and predictions are scored, your full breakdown will appear here — including every match, general prediction and poll.</p>
-        <p style="margin-top:1rem"><a href="/predictions.html" class="btn-link">→ Head to My Picks</a></p>
+        <p style="margin-top:1rem"><a href="/predictions.html" class="btn-link">→ Go make some picks</a></p>
       </div>`;
     return;
   }
@@ -344,7 +344,7 @@ function renderInPlayMatch(m) {
 }
 
 // ── In-play GP ───────────────────────────────────────────────────────
-// All in-play GPs have a passed deadline (open editable GPs stay on My Picks).
+// All in-play GPs have a passed deadline (open editable GPs stay on the Make Picks page).
 function renderInPlayGp(g) {
   const ptsBadge = `<span class="gp-pts-badge">${g.points_available} pts</span>`;
   const hasAns = g.predicted_answer !== null;

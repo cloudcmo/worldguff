@@ -550,17 +550,49 @@ function lookbackOpener(d) {
 
 function lookaheadOpener(d) {
   const matches = d.matches.length;
-  const variants = [
-    `${matches} fixture${matches !== 1 ? "s" : ""} on deck. Here's where the consensus stands and where it doesn't.`,
-    `Picks are in. <em>${matches} match${matches !== 1 ? "es" : ""}</em> to call. Some Guffers are confident, others are hedging.`,
-    `Tomorrow's slate: ${matches} game${matches !== 1 ? "s" : ""}. Time to look at what everyone's expecting.`,
-    `${matches} match${matches !== 1 ? "es" : ""} loading. Read the room before the whistle.`,
-  ];
+  const isToday = isLookaheadToday(d);
+
+  let variants;
+  if (isToday) {
+    variants = [
+      `${matches} fixture${matches !== 1 ? "s" : ""} on today's card. Here's where the consensus stands and where it doesn't.`,
+      `Picks are in. <em>${matches} match${matches !== 1 ? "es" : ""}</em> today. Some Guffers are confident, others are hedging.`,
+      `Today's lot: ${matches} fixture${matches !== 1 ? "s" : ""}. Time to look at what everyone's expecting.`,
+      `${matches} match${matches !== 1 ? "es" : ""} loading. Read the room before the whistle.`,
+    ];
+  } else {
+    variants = [
+      `${matches} fixture${matches !== 1 ? "s" : ""} on the next card. Here's where the consensus stands and where it doesn't.`,
+      `Picks are in. <em>${matches} match${matches !== 1 ? "es" : ""}</em> to call. Some Guffers are confident, others are hedging.`,
+      `${matches} fixture${matches !== 1 ? "s" : ""} coming up. Time to look at what everyone's expecting.`,
+      `${matches} match${matches !== 1 ? "es" : ""} loading. Read the room before the whistle.`,
+    ];
+  }
+
   const dp = d.matches.filter(m => m.double_points).length;
   if (dp > 0) {
-    variants.push(`${matches} game${matches !== 1 ? "s" : ""} ahead — <em>${dp} of them carrying double points</em>. Pay attention.`);
+    variants.push(`${matches} fixture${matches !== 1 ? "s" : ""} ahead — <em>${dp} of them carrying double points</em>. Pay attention.`);
   }
   return pick(variants);
+}
+
+// ── Today-vs-future detection ────────────────────────────────
+// The backend sends d.date_key as the London-time YYYY-MM-DD of the
+// lookahead day (the next day with games). Compare to today in London.
+// Cached for the page-load lifetime via a single computation.
+function isLookaheadToday(d) {
+  if (!d || !d.date_key) return false;
+  const todayKey = londonDateKey(new Date());
+  return d.date_key === todayKey;
+}
+function londonDateKey(date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const y = parts.find(p => p.type === "year").value;
+  const m = parts.find(p => p.type === "month").value;
+  const dd = parts.find(p => p.type === "day").value;
+  return `${y}-${m}-${dd}`;
 }
 
 function recapHeadline(m) {
@@ -737,10 +769,13 @@ function renderRecap(m) {
 }
 
 function renderLookahead(d) {
+  const isToday = isLookaheadToday(d);
+  const heading = isToday ? "Today" : "Next Up";
+
   let html = `
     <div class="section-head" style="margin-top: 2rem">
       <div class="tab-pill lookahead"></div>
-      <h2>The Day Ahead</h2>
+      <h2>${heading}</h2>
       <span class="date-tag">${esc(d.label)}</span>
     </div>
     <div class="editorial lookahead">${lookaheadOpener(d)}</div>`;
@@ -748,9 +783,10 @@ function renderLookahead(d) {
   // Banker / Swing callouts
   const cs = [];
   if (d.banker) {
+    const bankerLabel = isToday ? "🏦 Today's banker" : "🏦 Banker pick";
     cs.push(`
       <div class="callout banker">
-        <div class="callout-label">🏦 Today's banker</div>
+        <div class="callout-label">${bankerLabel}</div>
         <div class="callout-line">${esc(d.banker.consensus_label)}</div>
         <div class="callout-meta">${d.banker.consensus_pct}% backing it · ${esc(d.banker.team_a)} v ${esc(d.banker.team_b)}</div>
       </div>`);

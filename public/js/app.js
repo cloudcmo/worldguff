@@ -82,7 +82,7 @@ function buildNav() {
 
   if (user) {
     nav.innerHTML = `
-      <a href="/predictions.html" ${isOn("predictions") ? 'class="active"' : ""}>⚽ My Picks</a>
+      <a href="/predictions.html" ${isOn("predictions") ? 'class="active"' : ""}>⚽ Make Picks</a>
       <a href="/scores.html" ${isOn("scores") ? 'class="active"' : ""}>📋 My Scores</a>
       <a href="/stats.html" ${isOn("stats") ? 'class="active"' : ""}>📊 Stats</a>
       <a href="/leaderboard.html" ${isOn("leaderboard") ? 'class="active"' : ""}>🏆 Table</a>
