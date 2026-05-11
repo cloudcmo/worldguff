@@ -192,6 +192,26 @@
       justify-content: center;
       margin-bottom: 3rem;
     }
+    /* Logged-in variant: primary on its own row, two secondaries below */
+    .cta-row-grouped {
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .cta-row-grouped .cta-btn.primary {
+      min-width: 260px;
+    }
+    .cta-row-secondary {
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .cta-row-secondary .cta-btn {
+      min-width: 150px;
+      font-size: 0.78rem;
+      padding: 0.75rem 1.3rem;
+    }
     .cta-btn {
       font-family: var(--font-display);
       font-weight: 700;
@@ -279,6 +299,91 @@
     .feature-list li:nth-child(5) em { color: var(--phosphor); }
     .feature-list li:nth-child(6) em { color: var(--signal-red); }
 
+    /* ── Status readout (logged-in homepage) ───────────────────── */
+    .status-readout {
+      list-style: none;
+      max-width: 520px;
+      margin: 0 auto 1.5rem;
+      padding: 0;
+    }
+    .status-row { margin: 0; padding: 0; }
+    .status-link {
+      position: relative;
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+      padding: 0.7rem 0.5rem 0.7rem 1.6rem;
+      font-family: var(--font-mono);
+      text-decoration: none;
+      border-bottom: 1px dashed var(--line);
+      transition: background 0.12s, padding-left 0.12s;
+    }
+    .status-row:last-child .status-link { border-bottom: none; }
+    .status-link::before {
+      content: "›";
+      position: absolute;
+      left: 0;
+      top: 0.7rem;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.15rem;
+      line-height: 1.55;
+      transition: transform 0.12s;
+    }
+    /* Distinct chevron colour per row, echoing the feature list */
+    .status-row[data-role="pending"] .status-link::before { color: var(--signal-red); }
+    .status-row[data-role="rank"]    .status-link::before { color: var(--mustard); }
+    .status-row[data-role="next"]    .status-link::before { color: var(--phosphor); }
+
+    .status-link:hover {
+      background: rgba(245, 165, 36, 0.04);
+      padding-left: 1.85rem;
+    }
+    .status-link:hover::before { transform: translateX(0.25rem); }
+
+    .status-label {
+      font-size: 0.66rem;
+      letter-spacing: 0.18em;
+      color: var(--ink-mute);
+      flex-shrink: 0;
+      min-width: 7.5em;
+      text-transform: uppercase;
+    }
+    .status-value {
+      font-size: 0.92rem;
+      color: var(--ink);
+      flex: 1;
+      line-height: 1.35;
+      letter-spacing: 0.01em;
+    }
+    .status-value .accent { color: var(--mustard); font-weight: 700; }
+    .status-value .accent-red { color: var(--signal-red); font-weight: 700; }
+    .status-value .accent-green { color: var(--phosphor); font-weight: 700; }
+    .status-value .dim {
+      color: var(--ink-mute);
+      font-size: 0.82rem;
+    }
+
+    /* Loading skeleton — three pulsing bars */
+    .status-value.status-loading {
+      display: inline-block;
+      color: transparent;
+      background: linear-gradient(
+        90deg,
+        var(--bg-panel) 0%,
+        var(--bg-panel-2) 50%,
+        var(--bg-panel) 100%);
+      background-size: 200% 100%;
+      border-radius: var(--r-tight);
+      height: 1em;
+      width: 60%;
+      animation: status-shimmer 1.6s ease-in-out infinite;
+    }
+    @keyframes status-shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
     /* Home-screen hint */
     .home-hint {
       text-align: center;
@@ -321,6 +426,20 @@
       .tp-name { font-size: 0.85rem; }
       .tp-code { display: none; }
       .cta-btn { width: 100%; min-width: auto; }
+      .cta-row-grouped .cta-btn.primary { min-width: auto; }
+      .cta-row-secondary { width: 100%; flex-direction: column; gap: 0.6rem; }
+      .cta-row-secondary .cta-btn { min-width: auto; width: 100%; }
+
+      /* Status readout stacks on mobile — label above, value below */
+      .status-link {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.15rem;
+        padding: 0.65rem 0.3rem 0.7rem 1.4rem;
+      }
+      .status-label { min-width: 0; font-size: 0.62rem; }
+      .status-value { font-size: 0.88rem; }
+      .status-value.status-loading { width: 70%; }
     }
   </style>
 </head>
@@ -350,16 +469,54 @@
     <div class="tp-code">SECTOR · WC26</div>
   </div>
 
-  <p class="tagline">
-    The only prediction game<br>that guarantees guff <span class="sausage">🌭</span>
-  </p>
+  <!-- MARKETING BLOCK — shown to logged-out visitors. Hidden once logged in. -->
+  <div id="marketing-block">
+    <p class="tagline">
+      The only prediction game<br>that guarantees guff <span class="sausage">🌭</span>
+    </p>
+  </div>
 
-  <div class="cta-row">
-    <a href="/login.html" class="cta-btn primary" id="cta-main">Join the game</a>
+  <!-- STATUS READOUT — shown to logged-in users only. Live data from the API.
+       Sits above the CTAs: status first, then action. -->
+  <ul class="status-readout" id="status-readout" style="display:none" aria-label="Your World Guff status">
+    <li class="status-row" data-role="pending">
+      <a href="/predictions.html" class="status-link">
+        <span class="status-label">PENDING PICKS</span>
+        <span class="status-value status-loading">…</span>
+      </a>
+    </li>
+    <li class="status-row" data-role="rank">
+      <a href="/leaderboard.html" class="status-link">
+        <span class="status-label">CURRENT RANK</span>
+        <span class="status-value status-loading">…</span>
+      </a>
+    </li>
+    <li class="status-row" data-role="next">
+      <a href="/predictions.html" class="status-link">
+        <span class="status-label">NEXT MATCH</span>
+        <span class="status-value status-loading">…</span>
+      </a>
+    </li>
+  </ul>
+
+  <!-- CTAs: two states. The logged-out group is shown by default to avoid
+       flash; the bottom script swaps to the logged-in group if there's a
+       valid session. -->
+  <div class="cta-row" id="cta-logged-out">
+    <a href="/login.html" class="cta-btn primary">Join the game</a>
     <a href="/leaderboard.html" class="cta-btn secondary">See the table</a>
   </div>
 
-  <ul class="feature-list">
+  <div class="cta-row cta-row-grouped" id="cta-logged-in" style="display:none">
+    <a href="/predictions.html" class="cta-btn primary">Make Picks</a>
+    <div class="cta-row-secondary">
+      <a href="/scores.html" class="cta-btn secondary">My Scores</a>
+      <a href="/leaderboard.html" class="cta-btn secondary">See the Table</a>
+    </div>
+  </div>
+
+  <!-- Feature list — marketing for logged-out visitors only. -->
+  <ul class="feature-list" id="feature-list">
     <li>Predict each match <em>any time</em> — right up to <em>kick-off</em></li>
     <li>Knockout games appear <em>as the tournament progresses</em></li>
     <li>Live table and <em>daily stats nerdery</em></li>
@@ -379,10 +536,161 @@
 
 <script src="/js/app.js"></script>
 <script>
-  if (getUser()) {
-    document.getElementById("cta-main").href = "/predictions.html";
-    document.getElementById("cta-main").textContent = "My picks";
-  }
+  (function() {
+    const user = getUser();
+    if (!user) return;  // Logged-out view is already the default markup.
+
+    // ── Toggle visible blocks: marketing → status; logged-out → logged-in CTAs.
+    document.getElementById("marketing-block").style.display = "none";
+    document.getElementById("feature-list").style.display = "none";
+    document.getElementById("cta-logged-out").style.display = "none";
+    document.getElementById("cta-logged-in").style.display = "";
+    document.getElementById("status-readout").style.display = "";
+
+    // ── Format helpers ────────────────────────────────────────────────
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function durationUntil(utcStr) {
+      const diff = new Date(utcStr) - Date.now();
+      if (diff <= 0) return null;
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      if (h >= 48) return `${Math.floor(h / 24)}d`;
+      if (h >= 1)  return m > 0 ? `${h}h ${m}m` : `${h}h`;
+      return `${m}m`;
+    }
+
+    function kickoffShort(utcStr) {
+      const d = new Date(utcStr);
+      const today = new Date();
+      const isSameDay =
+        d.toLocaleDateString("en-GB", { timeZone: "Europe/London" }) ===
+        today.toLocaleDateString("en-GB", { timeZone: "Europe/London" });
+      const time = d.toLocaleTimeString("en-GB", {
+        timeZone: "Europe/London", hour: "2-digit", minute: "2-digit"
+      });
+      if (isSameDay) return `${time} UK today`;
+      const dayLabel = d.toLocaleDateString("en-GB", {
+        timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short"
+      });
+      return `${dayLabel} · ${time} UK`;
+    }
+
+    // ── Update one row ────────────────────────────────────────────────
+    function setRow(role, html, href) {
+      const row = document.querySelector(`.status-row[data-role="${role}"]`);
+      if (!row) return;
+      const valEl = row.querySelector(".status-value");
+      if (valEl) {
+        valEl.classList.remove("status-loading");
+        valEl.innerHTML = html;
+      }
+      if (href) {
+        const link = row.querySelector(".status-link");
+        if (link) link.setAttribute("href", href);
+      }
+    }
+
+    // ── Fetch & render ────────────────────────────────────────────────
+    Promise.all([
+      api("/my-predictions").catch(e => ({ _err: e })),
+      api("/leaderboard").catch(e => ({ _err: e })),
+    ]).then(([preds, board]) => {
+      // ── Pending picks ─────────────────────────────────────────────
+      if (preds && !preds._err) {
+        const fixtures = preds.fixtures || [];
+        const gps = preds.general_predictions || [];
+
+        // Pending matches: not locked, no prediction yet
+        const pendingMatches = fixtures.filter(f => !f.locked && !f.prediction);
+        // Pending GPs: not locked, no response yet
+        const pendingGps = gps.filter(g => !g.locked && !g.my_response);
+        const totalPending = pendingMatches.length + pendingGps.length;
+
+        // Earliest upcoming deadline among any open item
+        const openDeadlines = [];
+        for (const f of fixtures) {
+          if (!f.locked) openDeadlines.push(f.kickoff_utc);
+        }
+        for (const g of gps) {
+          if (!g.locked && g.deadline_utc) openDeadlines.push(g.deadline_utc);
+        }
+        openDeadlines.sort();
+        const nextDeadline = openDeadlines[0] || null;
+        const nextDeadlineIn = nextDeadline ? durationUntil(nextDeadline) : null;
+
+        let pendingHtml;
+        if (totalPending === 0) {
+          // All caught up
+          if (nextDeadlineIn) {
+            pendingHtml = `<span class="accent-green">✓ All in</span> <span class="dim">· next deadline in ${nextDeadlineIn}</span>`;
+          } else if (openDeadlines.length === 0 && fixtures.length === 0) {
+            pendingHtml = `<span class="dim">No fixtures yet — they appear when the tournament begins</span>`;
+          } else {
+            pendingHtml = `<span class="accent-green">✓ All in</span>`;
+          }
+        } else {
+          // Action needed — make it look urgent
+          const label = totalPending === 1 ? "pick" : "picks";
+          const closes = nextDeadlineIn
+            ? ` <span class="dim">· earliest closes in ${nextDeadlineIn}</span>`
+            : "";
+          pendingHtml = `<span class="accent-red">${totalPending}</span> ${label} to make${closes}`;
+        }
+        setRow("pending", pendingHtml, "/predictions.html");
+
+        // ── Next match ────────────────────────────────────────────────
+        // Earliest unlocked match (next to kick off). Falls back to "no fixtures".
+        const upcomingMatches = fixtures
+          .filter(f => !f.locked)
+          .sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
+        const nextMatch = upcomingMatches[0];
+        if (nextMatch) {
+          const ko = kickoffShort(nextMatch.kickoff_utc);
+          const flagA = nextMatch.flag_a || "🏴";
+          const flagB = nextMatch.flag_b || "🏴";
+          setRow(
+            "next",
+            `${flagA} ${esc(nextMatch.team_a)} v ${esc(nextMatch.team_b)} ${flagB} <span class="dim">· ${esc(ko)}</span>`,
+            "/predictions.html"
+          );
+        } else if (fixtures.length === 0) {
+          setRow("next", `<span class="dim">No fixtures yet</span>`);
+        } else {
+          // All matches have kicked off / completed
+          setRow("next", `<span class="dim">Tournament wrapping up — head to scores</span>`, "/scores.html");
+        }
+      } else {
+        // /my-predictions failed
+        setRow("pending", `<span class="dim">Couldn't load</span>`);
+        setRow("next", `<span class="dim">Couldn't load</span>`);
+      }
+
+      // ── Rank ──────────────────────────────────────────────────────
+      if (board && !board._err && board.leaderboard) {
+        const me = board.leaderboard.find(p => p.player_id === user.player_id);
+        if (me) {
+          const pts = me.points != null ? me.points : 0;
+          const total = board.leaderboard.length;
+          const medal = me.rank === 1 ? "🥇 " : me.rank === 2 ? "🥈 " : me.rank === 3 ? "🥉 " : "";
+          setRow(
+            "rank",
+            `${medal}<span class="accent">${me.rank}</span> of ${total} <span class="dim">· ${pts} pt${pts !== 1 ? "s" : ""}</span>`,
+            "/leaderboard.html"
+          );
+        } else {
+          // Player not yet on the board (no preds made at all)
+          setRow("rank", `<span class="dim">Make some picks to appear on the table</span>`, "/predictions.html");
+        }
+      } else {
+        setRow("rank", `<span class="dim">Couldn't load</span>`);
+      }
+    });
+  })();
 </script>
 </body>
 </html>
