@@ -1,0 +1,345 @@
+const { getRange, toObjects, respond } = require("./_sheets");
+const { verifyToken } = require("./_auth");
+
+/**
+ * GET /my-scores
+ *
+ * Bundles everything the My Scores page needs into one round trip:
+ *   - player header (name, totals, rank)
+ *   - completed feed (resolved matches + resolved GPs, newest first)
+ *   - in-play feed (locked-but-not-scored matches + GPs)
+ *   - polls feed (voted-on polls with aggregate community data)
+ */
+exports.handler = async (event) => {
+  if (event.httpMethod === "OPTIONS") return respond(200, {});
+
+  const user = verifyToken(event.headers.authorization);
+  if (!user) return respond(401, { error: "Not logged in" });
+
+  // Pull everything we need in parallel
+  const [
+    playerRows,
+    fixtureRows,
+    predRows,
+    gpRows,
+    gpResponseRows,
+    pollRows,
+    pollResponseRows,
+  ] = await Promise.all([
+    getRange("players!A:E"),
+    getRange("fixtures!A:L"),
+    getRange("predictions!A:G"),
+    getRange("general_predictions!A:H"),
+    getRange("gp_responses!A:F"),
+    getRange("polls!A:E"),
+    getRange("poll_responses!A:D"),
+  ]);
+
+  const players = toObjects(playerRows);
+  const fixtures = toObjects(fixtureRows).filter(
+    (f) => f.live === "TRUE" && f.fixture_id
+  );
+  const predictions = toObjects(predRows);
+  const generalPredictions = toObjects(gpRows).filter(
+    (g) => g.live === "TRUE" && g.gp_id
+  );
+  const gpResponses = toObjects(gpResponseRows);
+  const polls = toObjects(pollRows).filter((p) => p.live === "TRUE" && p.poll_id);
+  const pollResponses = toObjects(pollResponseRows);
+
+  // Build a fixtureMap once for exact-count tiebreak
+  const fixtureMap = Object.fromEntries(fixtures.map((f) => [f.fixture_id, f]));
+
+  // ── Compute board (mirrors leaderboard.js logic exactly) ────────────
+  const board = players
+    .filter((p) => p.player_id)
+    .map((p) => {
+      const myPreds = predictions.filter((pr) => pr.player_id === p.player_id);
+      const myGps = gpResponses.filter((r) => r.player_id === p.player_id);
+      const matchPoints = myPreds.reduce(
+        (sum, pr) =>
+          sum + (pr.points_awarded !== "" ? parseInt(pr.points_awarded || "0") : 0),
+        0
+      );
+      const gpPoints = myGps.reduce(
+        (sum, r) =>
+          sum + (r.points_awarded !== "" ? parseInt(r.points_awarded || "0") : 0),
+        0
+      );
+      const exactCount = myPreds.filter((pr) => {
+        if (!pr.fixture_id || pr.pred_a === "" || pr.pred_b === "") return false;
+        const f = fixtureMap[pr.fixture_id];
+        if (!f || f.score_a === "" || f.score_b === "") return false;
+        return (
+          parseInt(pr.pred_a) === parseInt(f.score_a) &&
+          parseInt(pr.pred_b) === parseInt(f.score_b)
+        );
+      }).length;
+      return {
+        player_id: p.player_id,
+        name: p.name,
+        points: matchPoints + gpPoints,
+        match_points: matchPoints,
+        gp_points: gpPoints,
+        exact: exactCount,
+        predictions: myPreds.length,
+      };
+    });
+  board.sort((a, b) => {
+    if (b.points !== a.points) return b.points - a.points;
+    if (b.exact !== a.exact) return b.exact - a.exact;
+    return a.name.localeCompare(b.name);
+  });
+  // Ranks (handle ties)
+  let lastPts = null,
+    lastExact = null,
+    lastRank = 0;
+  board.forEach((p, i) => {
+    if (p.points === lastPts && p.exact === lastExact) p.rank = lastRank;
+    else {
+      p.rank = i + 1;
+      lastRank = p.rank;
+      lastPts = p.points;
+      lastExact = p.exact;
+    }
+  });
+
+  const myBoard = board.find((b) => b.player_id === user.player_id) || {
+    points: 0,
+    match_points: 0,
+    gp_points: 0,
+    exact: 0,
+    rank: board.length + 1,
+  };
+
+  // ── My match items ──────────────────────────────────────────────────
+  const myPreds = predictions.filter((p) => p.player_id === user.player_id);
+  const myGpResponses = gpResponses.filter(
+    (r) => r.player_id === user.player_id
+  );
+  const myPollResponses = pollResponses.filter(
+    (r) => r.player_id === user.player_id
+  );
+
+  const completed = [];
+  const inPlay = [];
+
+  const now = new Date();
+
+  // ── Matches ─────────────────────────────────────────────────────────
+  for (const f of fixtures) {
+    const pred = myPreds.find((p) => p.fixture_id === f.fixture_id);
+    const kickoff = new Date(f.kickoff_utc);
+    const locked = now >= kickoff;
+    const hasResult = f.score_a !== "" && f.score_b !== "";
+
+    const points_result = parseInt(f.points_result || "2");
+    const points_exact = parseInt(f.points_exact || "5");
+    const double_points = points_result >= 4 || points_exact >= 10;
+
+    // Only matches that are locked are relevant for the scores page.
+    // Pre-kickoff matches don't appear on My Scores at all.
+    if (!locked) continue;
+
+    const base = {
+      type: "match",
+      sort_at: f.kickoff_utc, // when this became "known/locked"
+      fixture_id: f.fixture_id,
+      stage: f.stage,
+      kickoff_utc: f.kickoff_utc,
+      team_a: f.team_a,
+      team_b: f.team_b,
+      flag_a: f.flag_a || "",
+      flag_b: f.flag_b || "",
+      points_result,
+      points_exact,
+      double_points,
+      predicted_a: pred ? parseInt(pred.pred_a) : null,
+      predicted_b: pred ? parseInt(pred.pred_b) : null,
+    };
+
+    if (hasResult) {
+      const actualA = parseInt(f.score_a);
+      const actualB = parseInt(f.score_b);
+      const points =
+        pred && pred.points_awarded !== ""
+          ? parseInt(pred.points_awarded)
+          : null;
+
+      let verdict = "skipped";
+      if (pred) {
+        const exact =
+          parseInt(pred.pred_a) === actualA && parseInt(pred.pred_b) === actualB;
+        const predResult =
+          parseInt(pred.pred_a) > parseInt(pred.pred_b)
+            ? "H"
+            : parseInt(pred.pred_b) > parseInt(pred.pred_a)
+            ? "A"
+            : "D";
+        const actualResult =
+          actualA > actualB ? "H" : actualB > actualA ? "A" : "D";
+        if (exact) verdict = "exact";
+        else if (predResult === actualResult) verdict = "result";
+        else verdict = "missed";
+      }
+
+      completed.push({
+        ...base,
+        actual_a: actualA,
+        actual_b: actualB,
+        points_awarded: points,
+        verdict,
+        // Use the latest of kickoff or "now" as the sort key:
+        // resolution time isn't stored, but kickoff is monotonically before resolution.
+        sort_at: f.kickoff_utc,
+      });
+    } else {
+      // Locked but not yet scored
+      inPlay.push({
+        ...base,
+        status: "awaiting_result",
+      });
+    }
+  }
+
+  // ── General predictions ─────────────────────────────────────────────
+  for (const g of generalPredictions) {
+    const myResp = myGpResponses.find((r) => r.gp_id === g.gp_id);
+    const deadline = g.deadline_utc ? new Date(g.deadline_utc) : null;
+    const locked = deadline ? now >= deadline : false;
+    const hasResult = g.correct_answer !== undefined && g.correct_answer !== "";
+
+    const points_available = parseInt(g.points_available || "0");
+
+    const options =
+      g.answer_type === "choice" && g.options
+        ? g.options.split("|").map((o) => o.trim()).filter(Boolean)
+        : [];
+
+    const base = {
+      type: "gp",
+      gp_id: g.gp_id,
+      question: g.question,
+      answer_type: g.answer_type,
+      options,
+      points_available,
+      deadline_utc: g.deadline_utc,
+      predicted_answer: myResp ? myResp.answer : null,
+    };
+
+    if (hasResult) {
+      const points =
+        myResp && myResp.points_awarded !== "" && myResp.points_awarded !== undefined
+          ? parseInt(myResp.points_awarded)
+          : null;
+      let verdict = "skipped";
+      if (myResp) verdict = points && points > 0 ? "correct" : "wrong";
+
+      completed.push({
+        ...base,
+        correct_answer: g.correct_answer,
+        points_awarded: points,
+        verdict,
+        // GPs sort by deadline (the moment of resolution-eligibility)
+        sort_at: g.deadline_utc || g.added_at || "",
+      });
+    } else if (locked) {
+      // Locked (deadline passed) and unresolved.
+      // Could have an answer (awaiting result) or no entry (will score 0
+      // when correct_answer is filled in). Either way it belongs here —
+      // open & editable GPs stay on My Picks since they're forward-looking.
+      inPlay.push({
+        ...base,
+        deadline_passed: true,
+        status: "locked_awaiting_result",
+      });
+    }
+    // Open GPs (deadline not yet passed) live on My Picks regardless of
+    // whether they have an answer — they're still editable.
+  }
+
+  // ── Polls ────────────────────────────────────────────────────────────
+  // Build aggregates for polls the user has voted on
+  const myPollFeed = [];
+  for (const poll of polls) {
+    const myResp = myPollResponses.find((r) => r.poll_id === poll.poll_id);
+    if (!myResp) continue; // only voted polls on My Scores
+
+    const allResponses = pollResponses.filter((r) => r.poll_id === poll.poll_id);
+    const options = poll.options
+      ? poll.options.split("|").map((o) => o.trim()).filter(Boolean)
+      : [];
+
+    const aggregate = {};
+    for (const opt of options) aggregate[opt] = 0;
+    const otherAnswers = [];
+    for (const r of allResponses) {
+      if (options.includes(r.answer)) {
+        aggregate[r.answer] = (aggregate[r.answer] || 0) + 1;
+      } else {
+        aggregate["__other__"] = (aggregate["__other__"] || 0) + 1;
+        if (poll.has_other === "TRUE") otherAnswers.push(r.answer);
+      }
+    }
+
+    const total = allResponses.length;
+    const myAnswer = myResp.answer;
+    const myAnswerCount = options.includes(myAnswer)
+      ? aggregate[myAnswer] || 0
+      : aggregate["__other__"] || 0;
+    const myAnswerPct = total ? Math.round((myAnswerCount / total) * 100) : 0;
+
+    myPollFeed.push({
+      type: "poll",
+      poll_id: poll.poll_id,
+      question: poll.question,
+      options,
+      has_other: poll.has_other === "TRUE",
+      my_answer: myAnswer,
+      my_answer_pct: myAnswerPct,
+      total_responses: total,
+      aggregate,
+      other_answers: otherAnswers,
+      submitted_at: myResp.submitted_at || "",
+    });
+  }
+
+  // Sort completed: newest first by sort_at
+  completed.sort((a, b) => {
+    if (!a.sort_at) return 1;
+    if (!b.sort_at) return -1;
+    return new Date(b.sort_at) - new Date(a.sort_at);
+  });
+
+  // Sort in-play: most recently locked first (these feel most "live"
+  // and are typically what's nearest to resolution).
+  inPlay.sort((a, b) => {
+    const keyA = a.deadline_utc || a.kickoff_utc || "";
+    const keyB = b.deadline_utc || b.kickoff_utc || "";
+    if (!keyA) return 1;
+    if (!keyB) return -1;
+    return new Date(keyB) - new Date(keyA);
+  });
+
+  // Polls newest-voted first (best-effort if submitted_at present)
+  myPollFeed.sort((a, b) => {
+    if (!a.submitted_at) return 1;
+    if (!b.submitted_at) return -1;
+    return new Date(b.submitted_at) - new Date(a.submitted_at);
+  });
+
+  return respond(200, {
+    player: {
+      name: user.name,
+      total_points: myBoard.points,
+      match_points: myBoard.match_points,
+      gp_points: myBoard.gp_points,
+      exact_count: myBoard.exact,
+      rank: myBoard.rank,
+      players_total: board.length,
+    },
+    completed,
+    in_play: inPlay,
+    polls: myPollFeed,
+  });
+};
