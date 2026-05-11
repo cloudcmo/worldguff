@@ -117,56 +117,6 @@
       font-style: italic;
     }
 
-    /* Tournament ID plaque */
-    .tournament-plaque {
-      max-width: 460px;
-      margin: 0 auto 2rem;
-      position: relative;
-      padding: 0.75rem 1.25rem 0.75rem 4rem;
-      background: var(--bg-panel);
-      border: 1px solid var(--line);
-      border-radius: var(--r-card);
-      min-height: 60px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-    .tournament-plaque::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 44px;
-      height: calc(100% - 12px);
-      background: var(--mustard);
-      border-radius: var(--r-pill) 8px 8px var(--r-pill);
-    }
-    .tp-meta {
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      letter-spacing: 0.16em;
-      color: var(--ink-mute);
-      text-transform: uppercase;
-    }
-    .tp-name {
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 0.92rem;
-      letter-spacing: 0.12em;
-      color: var(--ink);
-      text-transform: uppercase;
-      margin-top: 0.15rem;
-    }
-    .tp-code {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.14em;
-      color: var(--mustard);
-      white-space: nowrap;
-    }
-
     /* Tagline */
     .tagline {
       font-family: var(--font-mono);
@@ -405,10 +355,6 @@
       .feature-list li::before { font-size: 1rem; }
       .wordmark .strapline { font-size: 0.7rem; letter-spacing: 0.14em; }
       .wordmark .strapline-2 { letter-spacing: 0.18em; }
-      .tournament-plaque { padding-left: 3.25rem; }
-      .tournament-plaque::before { width: 32px; }
-      .tp-name { font-size: 0.85rem; }
-      .tp-code { display: none; }
       .cta-btn { width: 100%; min-width: auto; }
       .cta-row-grouped .cta-btn.primary { min-width: auto; }
       .cta-row-secondary { width: 100%; flex-direction: column; gap: 0.6rem; }
@@ -443,14 +389,6 @@
       <span class="star">★</span> Bigger · Bolder · Rougher · Guffer <span class="star">★</span><br>
       <span class="strapline-2">There is no other</span>
     </div>
-  </div>
-
-  <div class="tournament-plaque">
-    <div>
-      <div class="tp-meta">// Tournament</div>
-      <div class="tp-name">Soccerball Cup 2026</div>
-    </div>
-    <div class="tp-code">SECTOR · WC26</div>
   </div>
 
   <!-- MARKETING BLOCK — shown to logged-out visitors. Hidden once logged in. -->
