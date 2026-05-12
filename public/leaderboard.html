@@ -197,9 +197,11 @@ async function loadLeaderboard() {
       const medal = p.rank <= 3 ? medals[p.rank - 1] : "";
       const rankLabel = medal || `${p.rank}`;
       const adminBadge = p.is_admin ? ' <span title="Admin" style="font-size:0.85em">🤖</span>' : '';
+      // Note: formatPlayerNameHTML already escapes both name fields.
+      const displayHTML = formatPlayerNameHTML(p, { isMe });
       return `<div class="lb-row">
         <span class="lb-rank ${rankClass(p.rank)}">${rankLabel}</span>
-        <span class="lb-name ${isMe ? "me" : ""}">${esc(p.name)}${adminBadge}${isMe ? " (you)" : ""}</span>
+        <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${adminBadge}${isMe ? " (you)" : ""}</span>
         <span class="lb-pts">${p.points}</span>
         <span class="lb-meta">${p.exact} 🎯<br>${p.predictions}/${total_fixtures}</span>
       </div>`;

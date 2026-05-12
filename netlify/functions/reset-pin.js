@@ -17,15 +17,17 @@ exports.handler = async (event) => {
   if (!player_id || !new_pin) return respond(400, { error: "player_id and new_pin required" });
   if (!/^\d{4,6}$/.test(new_pin)) return respond(400, { error: "PIN must be 4–6 digits" });
 
-  const rows = await getRange("players!A:E");
+  // Columns: A=player_id | B=screen_name | C=real_name | D=pin_hash | E=joined | F=is_admin
+  const rows = await getRange("players!A:F");
   const players = toObjects(rows);
 
   const rowIndex = players.findIndex((p) => p.player_id === player_id);
   if (rowIndex === -1) return respond(404, { error: "Player not found" });
 
-  // Row 1 is headers, so player row is rowIndex + 2
+  // Row 1 is headers, so player row is rowIndex + 2.
+  // pin_hash now lives in column D (was C before the screen_name/real_name split).
   const sheetRow = rowIndex + 2;
-  await updateCell(`players!C${sheetRow}`, hashPin(new_pin));
+  await updateCell(`players!D${sheetRow}`, hashPin(new_pin));
 
-  return respond(200, { ok: true, message: `PIN reset for ${players[rowIndex].name}` });
+  return respond(200, { ok: true, message: `PIN reset for ${players[rowIndex].screen_name}` });
 };

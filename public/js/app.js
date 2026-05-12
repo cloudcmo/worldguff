@@ -9,6 +9,10 @@ function getUser() {
       localStorage.removeItem("wg_token");
       return null;
     }
+    // Backwards compatibility: tokens issued before the screen_name/real_name
+    // change only carry `name`. Mirror it onto `screen_name` so all UI code
+    // can rely on the new field. Once everyone re-logs-in, this is a no-op.
+    if (payload.name && !payload.screen_name) payload.screen_name = payload.name;
     return payload;
   } catch { return null; }
 }
@@ -67,6 +71,46 @@ function timeUntil(utcStr) {
   return `${m}m`;
 }
 
+// ── Player name formatting ────────────────────────────────────────────
+// One place to control how player names are displayed across all surfaces.
+//
+// Rules:
+//   - Showing your own name to you: just the screen name (you know who you are)
+//   - Showing someone else's name: "Screen Name (Real Name)" for identification
+//   - If real_name is missing: "Screen Name (no real name set)" so the gap is visible
+//
+// Two flavours:
+//   - formatPlayerName(player, opts)     → plain text, e.g. "Jonesy (James Bond)"
+//   - formatPlayerNameHTML(player, opts) → HTML with screen name in caps and
+//                                          real name in lower-case-italic muted.
+//                                          Both fields are escaped.
+function formatPlayerName(player, opts = {}) {
+  if (!player) return "";
+  const screen = player.screen_name || player.name || "";
+  const real   = player.real_name || "";
+  if (opts.isMe) return screen;
+  if (!real)    return `${screen} (no real name set)`;
+  return `${screen} (${real})`;
+}
+
+function _escName(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function formatPlayerNameHTML(player, opts = {}) {
+  if (!player) return "";
+  const screen = player.screen_name || player.name || "";
+  const real   = player.real_name || "";
+  const screenHTML = `<span class="pn-screen">${_escName(screen).toUpperCase()}</span>`;
+  if (opts.isMe) return screenHTML;
+  if (!real) {
+    return `${screenHTML} <span class="pn-real pn-real-missing">(no real name set)</span>`;
+  }
+  return `${screenHTML} <span class="pn-real">(${_escName(real).toLowerCase()})</span>`;
+}
+
 // ── Nav ───────────────────────────────────────────────────────────────
 function buildNav() {
   const user = getUser();
@@ -86,11 +130,12 @@ function buildNav() {
       <a href="/scores.html" ${isOn("scores") ? 'class="active"' : ""}>📋 My Scores</a>
       <a href="/stats.html" ${isOn("stats") ? 'class="active"' : ""}>📊 Stats</a>
       <a href="/leaderboard.html" ${isOn("leaderboard") ? 'class="active"' : ""}>🏆 Table</a>
+      <a href="/players.html" ${isOn("players") ? 'class="active"' : ""}>👥 Players</a>
       ${user.is_admin ? `<a href="/admin.html" ${isOn("admin") ? 'class="active"' : ""}>⚙️ Admin</a>` : ""}
     `;
     if (navUser) {
       navUser.innerHTML = `
-        <span class="nav-user">${user.name}</span>
+        <span class="nav-user">${user.screen_name || user.name || ""}</span>
         <a href="#" onclick="logout();return false;" style="color:rgba(255,255,255,0.5);font-size:0.75rem;margin-left:0.5rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:0.04em">Out</a>`;
     }
   } else {

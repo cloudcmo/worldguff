@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World Guff — Players</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0a0e1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="World Guff">
+  <link rel="stylesheet" href="/css/style.css">
+  <script>
+  (function(){
+    try {
+      var ts = parseInt(localStorage.getItem("wg_ath_dismissed") || "0");
+      if (ts && (Date.now() - ts) < 30*24*60*60*1000) {
+        document.documentElement.classList.add('ath-dismissed');
+      }
+    } catch(e){}
+    window.dismissAthPromo = function(){
+      try { localStorage.setItem("wg_ath_dismissed", String(Date.now())); } catch(e){}
+      document.documentElement.classList.add('ath-dismissed');
+    };
+  })();
+  </script>
+  <style>
+    /* "Your Favourites" panel — pinned at top.
+       Uses the lozenge motif from the homepage: subtle panel + mustard tab. */
+    .favs-panel {
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 1rem 1.1rem 1rem 1.6rem;
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+    }
+    .favs-panel::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 10px;
+      background: var(--mustard);
+    }
+    .favs-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 0.6rem;
+      gap: 0.75rem;
+    }
+    .favs-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.95rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .favs-count {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      color: var(--mustard);
+      text-transform: uppercase;
+    }
+    .favs-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .fav-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.32rem 0.65rem 0.32rem 0.55rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r-pill);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+    }
+    .fav-chip .star {
+      color: var(--mustard);
+      font-size: 0.9em;
+    }
+    .favs-empty {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-mute);
+      letter-spacing: 0.02em;
+      line-height: 1.5;
+    }
+    .favs-empty .accent {
+      color: var(--mustard);
+    }
+
+    /* Directory rows — leaner than leaderboard rows since there are no
+       points / ranks to show. */
+    .players-list {
+      padding: 0;
+    }
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.8rem 1rem;
+      border-bottom: 1px dashed var(--line);
+    }
+    .player-row:last-child { border-bottom: none; }
+    .player-row.is-me {
+      background: rgba(245, 165, 36, 0.04);
+    }
+    .player-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .player-name.is-me { color: var(--mustard); }
+    .you-tag {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink-mute);
+      margin-left: 0.4rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .admin-bot {
+      font-size: 0.85em;
+      margin-left: 0.3rem;
+    }
+
+    /* Star button — large tap target, no visible button chrome. */
+    .star-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0.4rem 0.5rem;
+      font-size: 1.4rem;
+      line-height: 1;
+      color: var(--ink-faint);
+      transition: transform 0.12s, color 0.15s;
+      flex-shrink: 0;
+    }
+    .star-btn:hover { transform: scale(1.15); }
+    .star-btn.is-favourited {
+      color: var(--mustard);
+      text-shadow: 0 0 8px rgba(245, 165, 36, 0.35);
+    }
+    .star-btn.is-disabled {
+      cursor: not-allowed;
+      opacity: 0.3;
+    }
+    .star-btn:disabled { pointer-events: none; }
+    /* Brief flash animation when toggled on */
+    @keyframes star-pop {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.35); }
+      100% { transform: scale(1); }
+    }
+    .star-btn.is-popping { animation: star-pop 0.3s ease; }
+
+    /* Page intro */
+    .page-intro {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-mute);
+      margin: 0.5rem 0 1rem;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
+    <nav id="nav-links" class="nav-links"></nav>
+    <div id="nav-user"></div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Add-to-home promo (mobile only, dismissable) -->
+  <div class="ath-promo-wrap"><a href="/add-to-home" class="ath-promo">
+    <span class="ath-promo-text">📱 <strong>Add to home screen</strong> — World Guff in one tap</span>
+    <span class="ath-promo-cta">How →</span>
+  </a><button class="ath-promo-dismiss-btn" onclick="dismissAthPromo()" aria-label="Dismiss">×</button></div>
+
+  <div id="main-content"><div class="spinner"></div></div>
+</main>
+
+<script src="/js/app.js"></script>
+<script>
+buildNav();
+const me = requireAuth();
+
+const MAX_FAVOURITES = 3;
+
+// Local state kept in sync with the backend so we don't reload the whole
+// list on every tap. Each star toggle updates state + sends to server.
+let allPlayers = [];        // [{player_id, screen_name, real_name, is_admin, is_favourite}]
+let myFavouriteCount = 0;   // derived from allPlayers but kept as a counter for the header
+
+async function load() {
+  const content = document.getElementById("main-content");
+  try {
+    const data = await api("/players");
+    allPlayers = data.players || [];
+    myFavouriteCount = data.my_favourites_count || 0;
+    render();
+  } catch (e) {
+    content.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>Couldn't load players: ${escHTML(e.message)}</p></div>`;
+  }
+}
+
+function escHTML(s) {
+  return String(s ?? "")
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+function render() {
+  const content = document.getElementById("main-content");
+
+  if (!allPlayers.length) {
+    content.innerHTML = `<div class="empty-state"><div class="icon">👥</div><p>No players yet.</p></div>`;
+    return;
+  }
+
+  const myFavs = allPlayers.filter(p => p.is_favourite);
+
+  // ── Favourites panel ──────────────────────────────────────────
+  const favsChips = myFavs.length
+    ? `<div class="favs-list">${myFavs.map(p => `
+        <span class="fav-chip">
+          <span class="star">★</span>
+          ${formatPlayerNameHTML(p)}
+        </span>`).join("")}</div>`
+    : `<div class="favs-empty">
+        No favourites yet. Tap a <span class="accent">★</span> below to pick up to ${MAX_FAVOURITES} players to follow closely.
+       </div>`;
+
+  const favsHTML = `
+    <div class="favs-panel">
+      <div class="favs-header">
+        <span class="favs-title">⭐ Your Favourites</span>
+        <span class="favs-count">${myFavs.length} / ${MAX_FAVOURITES}</span>
+      </div>
+      ${favsChips}
+    </div>`;
+
+  // ── Directory rows ────────────────────────────────────────────
+  const atCap = myFavs.length >= MAX_FAVOURITES;
+
+  const rowsHTML = allPlayers.map(p => {
+    const isMe = p.player_id === me.player_id;
+    const adminBot = p.is_admin ? '<span class="admin-bot" title="Admin">🤖</span>' : '';
+    const nameHTML = formatPlayerNameHTML(p, { isMe });
+    const youTag = isMe ? '<span class="you-tag">you</span>' : '';
+
+    let starHTML = '';
+    if (isMe) {
+      // No star for yourself — you can't favourite yourself
+      starHTML = '<span class="star-btn" style="visibility:hidden">★</span>';
+    } else if (p.is_favourite) {
+      starHTML = `<button class="star-btn is-favourited" onclick="toggleFavourite('${p.player_id}', this)" aria-label="Remove favourite" title="Remove favourite">★</button>`;
+    } else if (atCap) {
+      // Hollow star, dim/disabled-looking — tap shows the cap toast
+      starHTML = `<button class="star-btn is-disabled" onclick="showCapToast()" aria-label="At maximum" title="Max ${MAX_FAVOURITES} favourites">☆</button>`;
+    } else {
+      starHTML = `<button class="star-btn" onclick="toggleFavourite('${p.player_id}', this)" aria-label="Add favourite" title="Add favourite">☆</button>`;
+    }
+
+    return `
+      <div class="player-row ${isMe ? 'is-me' : ''}">
+        <span class="player-name ${isMe ? 'is-me' : ''}">${nameHTML}${adminBot}${youTag}</span>
+        ${starHTML}
+      </div>`;
+  }).join("");
+
+  content.innerHTML = `
+    ${favsHTML}
+    <p class="page-intro">
+      Tap a ★ to follow up to ${MAX_FAVOURITES} other players. Rivalry scoring coming soon.
+    </p>
+    <div class="card">
+      <div class="card-header">
+        <h2>👥 All Players</h2>
+        <span class="stage-label">${allPlayers.length} signed up</span>
+      </div>
+      <div class="players-list">${rowsHTML}</div>
+    </div>`;
+}
+
+function showCapToast() {
+  toast(`Max ${MAX_FAVOURITES} favourites — remove one first`, "error");
+}
+
+// Toggle: optimistic local update + server call. On server failure, roll back.
+async function toggleFavourite(targetId, btn) {
+  const target = allPlayers.find(p => p.player_id === targetId);
+  if (!target) return;
+
+  const wasFavourited = target.is_favourite;
+  const willFavourite = !wasFavourited;
+
+  // Cap check (defensive — the disabled state should prevent us getting here)
+  if (willFavourite && myFavouriteCount >= MAX_FAVOURITES) {
+    showCapToast();
+    return;
+  }
+
+  // Optimistic update
+  target.is_favourite = willFavourite;
+  myFavouriteCount += willFavourite ? 1 : -1;
+  // Little pop animation on the tapped button if it's just been favourited
+  if (willFavourite && btn) {
+    btn.classList.add("is-popping");
+    setTimeout(() => btn.classList.remove("is-popping"), 320);
+  }
+  render();
+
+  try {
+    await api("/favourites", {
+      method: willFavourite ? "POST" : "DELETE",
+      body: JSON.stringify({ favourite_player_id: targetId }),
+    });
+  } catch (e) {
+    // Roll back on failure
+    target.is_favourite = wasFavourited;
+    myFavouriteCount += willFavourite ? -1 : 1;
+    render();
+    toast(e.message || "Couldn't update favourite", "error");
+  }
+}
+
+load();
+</script>
+</body>
+</html>

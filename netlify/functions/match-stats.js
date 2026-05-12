@@ -36,10 +36,10 @@ exports.handler = async (event) => {
   const predictions = toObjects(predRows);
   const players = toObjects(playerRows);
 
-  // Player lookup: id -> name
+  // Player lookup: id -> screen_name
   const playerName = new Map();
   for (const p of players) {
-    if (p.player_id) playerName.set(p.player_id, p.name || "Unknown");
+    if (p.player_id) playerName.set(p.player_id, p.screen_name || "Unknown");
   }
 
   const now = new Date();
@@ -91,6 +91,6 @@ exports.handler = async (event) => {
   return respond(200, {
     date: targetDate,
     fixtures: result,
-    current_user_name: user.name || "You",
+    current_user_name: user.screen_name || user.name || "You",
   });
 };

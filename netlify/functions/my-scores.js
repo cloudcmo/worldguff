@@ -26,7 +26,7 @@ exports.handler = async (event) => {
     pollRows,
     pollResponseRows,
   ] = await Promise.all([
-    getRange("players!A:E"),
+    getRange("players!A:F"),
     getRange("fixtures!A:L"),
     getRange("predictions!A:G"),
     getRange("general_predictions!A:H"),
@@ -77,7 +77,8 @@ exports.handler = async (event) => {
       }).length;
       return {
         player_id: p.player_id,
-        name: p.name,
+        screen_name: p.screen_name,
+        real_name: p.real_name || "",
         points: matchPoints + gpPoints,
         match_points: matchPoints,
         gp_points: gpPoints,
@@ -88,7 +89,7 @@ exports.handler = async (event) => {
   board.sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points;
     if (b.exact !== a.exact) return b.exact - a.exact;
-    return a.name.localeCompare(b.name);
+    return a.screen_name.localeCompare(b.screen_name);
   });
   // Ranks (handle ties)
   let lastPts = null,
@@ -330,7 +331,7 @@ exports.handler = async (event) => {
 
   return respond(200, {
     player: {
-      name: user.name,
+      screen_name: user.screen_name,
       total_points: myBoard.points,
       match_points: myBoard.match_points,
       gp_points: myBoard.gp_points,
