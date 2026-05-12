@@ -117,6 +117,55 @@
       font-style: italic;
     }
 
+    /* Brand lozenge — sits below the wordmark, in the slot the
+       tournament plaque used to occupy. Pill shape with a coloured
+       left tab; two stacked lines inside. */
+    .brand-lozenge {
+      max-width: 480px;
+      margin: 1.25rem auto 2rem;
+      position: relative;
+      padding: 0.85rem 1.5rem 0.85rem 2.75rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-pill);
+      overflow: hidden;
+    }
+    .brand-lozenge::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 14px;
+      background: var(--mustard);
+    }
+    .bl-body {
+      text-align: center;
+      line-height: 1.4;
+    }
+    .bl-line-1 {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.92rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .bl-star {
+      color: var(--signal-red);
+      margin: 0 0.25rem;
+    }
+    .bl-line-2 {
+      font-family: var(--font-mono);
+      font-style: italic;
+      font-weight: 700;
+      font-size: 0.74rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--mustard);
+      margin-top: 0.2rem;
+    }
+
     /* Tagline */
     .tagline {
       font-family: var(--font-mono);
@@ -204,6 +253,16 @@
       color: var(--mustard);
       transform: translateY(-2px);
     }
+    /* Pending-pick count appended to "Make Picks" — slightly dimmer
+       than the label so the verb stays loudest. Empty by default;
+       JS populates it once /my-predictions returns. */
+    .cta-count {
+      display: inline;
+      margin-left: 0.45em;
+      font-weight: 700;
+      opacity: 0.75;
+    }
+    .cta-count:empty { display: none; }
 
     /* Feature list — terminal readout */
     .feature-list {
@@ -355,6 +414,10 @@
       .feature-list li::before { font-size: 1rem; }
       .wordmark .strapline { font-size: 0.7rem; letter-spacing: 0.14em; }
       .wordmark .strapline-2 { letter-spacing: 0.18em; }
+      .brand-lozenge { padding: 0.75rem 1rem 0.75rem 2.1rem; margin-bottom: 1.5rem; }
+      .brand-lozenge::before { width: 10px; }
+      .bl-line-1 { font-size: 0.78rem; letter-spacing: 0.12em; }
+      .bl-line-2 { font-size: 0.66rem; letter-spacing: 0.18em; }
       .cta-btn { width: 100%; min-width: auto; }
       .cta-row-grouped .cta-btn.primary { min-width: auto; }
       .cta-row-secondary { width: 100%; flex-direction: column; gap: 0.6rem; }
@@ -385,9 +448,17 @@
 
   <div class="wordmark">
     <h1>World <span class="guff">Guff</span></h1>
-    <div class="strapline">
-      <span class="star">★</span> Bigger · Bolder · Rougher · Guffer <span class="star">★</span><br>
-      <span class="strapline-2">There is no other</span>
+  </div>
+
+  <!-- Brand lozenge — sits where the tournament plaque used to live. -->
+  <div class="brand-lozenge">
+    <div class="bl-body">
+      <div class="bl-line-1">
+        <span class="bl-star">★</span>
+        Bigger · Bolder · Rougher · Guffer
+        <span class="bl-star">★</span>
+      </div>
+      <div class="bl-line-2">There is no other</div>
     </div>
   </div>
 
@@ -430,7 +501,9 @@
   </div>
 
   <div class="cta-row cta-row-grouped" id="cta-logged-in" style="display:none">
-    <a href="/predictions.html" class="cta-btn primary">Make Picks</a>
+    <a href="/predictions.html" class="cta-btn primary" id="cta-make-picks">
+      <span class="cta-label">Make Picks</span><span class="cta-count" id="cta-make-picks-count"></span>
+    </a>
     <div class="cta-row-secondary">
       <a href="/scores.html" class="cta-btn secondary">My Scores</a>
       <a href="/leaderboard.html" class="cta-btn secondary">See the Table</a>
@@ -560,6 +633,13 @@
           pendingHtml = `<span class="accent-red">${totalPending}</span> ${label} to make${closes}`;
         }
         setRow("pending", pendingHtml, "/predictions.html");
+
+        // Mirror the pending count onto the Make Picks button.
+        // Hidden when zero so the button reads cleanly as "Make Picks".
+        const countEl = document.getElementById("cta-make-picks-count");
+        if (countEl) {
+          countEl.textContent = totalPending > 0 ? `(${totalPending})` : "";
+        }
 
         // ── Next match ────────────────────────────────────────────────
         // Earliest unlocked match (next to kick off). Falls back to "no fixtures".
