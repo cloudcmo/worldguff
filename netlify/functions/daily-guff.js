@@ -43,7 +43,7 @@ exports.handler = async (event) => {
   const [fixtureRows, predRows, playerRows, gpResponseRows] = await Promise.all([
     getRange("fixtures!A:L"),
     getRange("predictions!A:G"),
-    getRange("players!A:E"),
+    getRange("players!A:F"),
     getRange("gp_responses!A:F"),
   ]);
 
@@ -51,7 +51,7 @@ exports.handler = async (event) => {
     (f) => f.live === "TRUE" && f.fixture_id
   );
   const predictions = toObjects(predRows);
-  const players = toObjects(playerRows).filter((p) => p.player_id && p.name);
+  const players = toObjects(playerRows).filter((p) => p.player_id && p.screen_name);
   const gpResponses = toObjects(gpResponseRows);
 
   const playerById = {};
@@ -118,7 +118,7 @@ exports.handler = async (event) => {
         const predB = parseInt(p.pred_b);
         const predResult = getResult(predA, predB);
         const player = playerById[p.player_id];
-        const name = player ? player.name : "Someone";
+        const name = player ? player.screen_name : "Someone";
 
         if (predA === actualA && predB === actualB) {
           exactCount++;
@@ -212,7 +212,7 @@ exports.handler = async (event) => {
     // Build rank-now and rank-before lists
     const rankList = (totals) =>
       players
-        .map((p) => ({ player_id: p.player_id, name: p.name, pts: totals[p.player_id] || 0 }))
+        .map((p) => ({ player_id: p.player_id, name: p.screen_name, pts: totals[p.player_id] || 0 }))
         .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
 
     const ranksNow = rankList(totalNow);
@@ -229,7 +229,7 @@ exports.handler = async (event) => {
 
     const movers = players
       .map((p) => ({
-        name: p.name,
+        name: p.screen_name,
         player_id: p.player_id,
         points_today: pointsToday[p.player_id] || 0,
         rank_before: rankBeforeMap[p.player_id],

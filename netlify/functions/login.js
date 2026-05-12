@@ -13,11 +13,15 @@ exports.handler = async (event) => {
   const { name, pin } = JSON.parse(event.body || "{}");
   if (!name || !pin) return respond(400, { error: "Name and PIN required" });
 
-  const rows = await getRange("players!A:E");
+  // Read all 6 columns: player_id | screen_name | real_name | pin_hash | joined | is_admin
+  const rows = await getRange("players!A:F");
   const players = toObjects(rows);
 
+  // Players log in with their screen_name (what they call themselves in-game).
+  // The form field is still labelled "Your name" — we just match it against
+  // screen_name on the backend.
   const player = players.find(
-    (p) => p.name.toLowerCase() === name.trim().toLowerCase()
+    (p) => (p.screen_name || "").toLowerCase() === name.trim().toLowerCase()
   );
 
   if (!player) return respond(401, { error: "Name not found" });
@@ -25,14 +29,15 @@ exports.handler = async (event) => {
 
   const token = signToken({
     player_id: player.player_id,
-    name: player.name,
+    screen_name: player.screen_name,
     is_admin: player.is_admin === "TRUE",
   });
 
   return respond(200, {
     token,
     player_id: player.player_id,
-    name: player.name,
+    screen_name: player.screen_name,
+    real_name: player.real_name || "",
     is_admin: player.is_admin === "TRUE",
   });
 };

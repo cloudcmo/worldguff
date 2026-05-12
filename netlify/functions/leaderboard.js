@@ -4,7 +4,7 @@ exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
   const [playerRows, predRows, gpResponseRows, fixtureRows] = await Promise.all([
-    getRange("players!A:E"),
+    getRange("players!A:F"),
     getRange("predictions!A:G"),
     getRange("gp_responses!A:F"),
     getRange("fixtures!A:L"),
@@ -27,7 +27,7 @@ exports.handler = async (event) => {
   }
 
   const board = players
-    .filter((p) => p.player_id && p.name)
+    .filter((p) => p.player_id && p.screen_name)
     .map((p) => {
       const myPreds = predictions.filter((pr) => pr.player_id === p.player_id);
       const myGps = gpResponses.filter((r) => r.player_id === p.player_id);
@@ -59,7 +59,8 @@ exports.handler = async (event) => {
 
       return {
         player_id: p.player_id,
-        name: p.name,
+        screen_name: p.screen_name,
+        real_name: p.real_name || "",
         is_admin: p.is_admin === "TRUE",
         points: matchPoints + gpPoints,
         match_points: matchPoints,
@@ -69,11 +70,11 @@ exports.handler = async (event) => {
       };
     });
 
-  // Sort: total points desc, then exact count desc, then name alphabetical
+  // Sort: total points desc, then exact count desc, then screen_name alphabetical
   board.sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points;
     if (b.exact !== a.exact) return b.exact - a.exact;
-    return a.name.localeCompare(b.name);
+    return a.screen_name.localeCompare(b.screen_name);
   });
 
   // Assign ranks (handles ties: same points = same rank)

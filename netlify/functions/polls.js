@@ -91,7 +91,7 @@ exports.handler = async (event) => {
     if (isOther && answer.length > 200) return respond(400, { error: "Answer too long" });
 
     const submitted_at = new Date().toISOString();
-    const player_name = user.name || "";
+    const player_name = user.screen_name || user.name || "";
     // columns: player_id | player_name | poll_id | answer | submitted_at
     await appendRow("poll_responses", [user.player_id, player_name, poll_id, answer, submitted_at]);
 

@@ -46,7 +46,7 @@ exports.handler = async (event) => {
 
   // ── Fetch all relevant sheets in parallel ─────────────────────
   const [playerRows, ...relatedRowSets] = await Promise.all([
-    getRange("players!A:E"),
+    getRange("players!A:F"),
     ...RELATED_SHEETS.map((s) => getRange(s.range)),
   ]);
 
@@ -56,7 +56,7 @@ exports.handler = async (event) => {
   }
   const playerHeaders = playerRows[0];
   const playerIdIdx = playerHeaders.indexOf("player_id");
-  const nameIdx = playerHeaders.indexOf("name");
+  const nameIdx = playerHeaders.indexOf("screen_name");
   if (playerIdIdx === -1) {
     return respond(500, { error: "players sheet has no player_id column" });
   }

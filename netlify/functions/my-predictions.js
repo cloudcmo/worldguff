@@ -118,6 +118,6 @@ exports.handler = async (event) => {
     fixtures: matchResult,
     general_predictions: gpResult,
     total_points,
-    name: user.name,
+    name: user.screen_name || user.name || "",
   });
 };
