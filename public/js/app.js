@@ -58,17 +58,31 @@ function formatKickoff(utcStr) {
   return d.toLocaleString("en-GB", {
     weekday: "short", day: "numeric", month: "short",
     hour: "2-digit", minute: "2-digit", timeZone: "Europe/London"
-  }) + " UK";
+  });
 }
 
+// Returns a plain-English countdown to a future UTC time, or null if it's
+// already passed. Pluralisation handled, biggest meaningful unit only.
+//   in 30 days / in 1 day / in 5 hours / in 1 hour / in 15 minutes / in 1 minute / any moment now
+//
+// Rounding nuance: for days and hours we ROUND (so 29d 22h reads as "in 30 days"
+// rather than "in 29 days"). For minutes we FLOOR (so when something's imminent
+// we never overstate the time left — "in 5 minutes" means 5 minutes or less).
 function timeUntil(utcStr) {
   const diff = new Date(utcStr) - Date.now();
   if (diff <= 0) return null;
-  const h = Math.floor(diff / 3600000);
-  const m = Math.floor((diff % 3600000) / 60000);
-  if (h > 48) return `${Math.floor(h / 24)}d`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
+
+  const mins      = Math.floor(diff / 60000);
+  const hoursR    = Math.round(diff / 3600000);
+  const daysR     = Math.round(diff / 86400000);
+
+  if (daysR  >= 2) return `in ${daysR} days`;
+  if (daysR  === 1 && hoursR >= 24) return "in 1 day";
+  if (hoursR >= 2) return `in ${hoursR} hours`;
+  if (hoursR === 1 && mins >= 60) return "in 1 hour";
+  if (mins   >= 2) return `in ${mins} minutes`;
+  if (mins   === 1) return "in 1 minute";
+  return "any moment now";
 }
 
 // ── Player name formatting ────────────────────────────────────────────
