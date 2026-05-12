@@ -9,7 +9,7 @@ function hashPin(pin) {
 
 // Fire off the new-player notification email. Never throws — failures are logged
 // but must not affect the registration response.
-async function notifyAdminOfNewPlayer(name, totalPlayers) {
+async function notifyAdminOfNewPlayer(screen_name, real_name, totalPlayers) {
   try {
     const to = process.env.ADMIN_NOTIFY_EMAIL;
     const from = process.env.NOTIFY_FROM_EMAIL || "hello@pubquizdaily.com";
@@ -18,15 +18,16 @@ async function notifyAdminOfNewPlayer(name, totalPlayers) {
       return;
     }
 
-    const subject = `🤖 New Guffer: ${name}`;
+    const display = `${screen_name} (${real_name})`;
+    const subject = `🤖 New Guffer: ${display}`;
     const text =
-      `${name} just joined World Guff.\n\n` +
+      `${real_name} just joined World Guff as "${screen_name}".\n\n` +
       `Total players now: ${totalPlayers}\n` +
       `Joined at: ${new Date().toLocaleString("en-GB", { timeZone: "Europe/London" })}\n\n` +
       `— GuffBot`;
     const html =
       `<div style="font-family:system-ui,sans-serif;color:#1a1610;line-height:1.5">` +
-      `<p style="font-size:1.1rem"><strong>${escapeHtml(name)}</strong> just joined World Guff. 🤖</p>` +
+      `<p style="font-size:1.1rem"><strong>${escapeHtml(real_name)}</strong> just joined World Guff as <strong>${escapeHtml(screen_name)}</strong>. 🤖</p>` +
       `<p style="color:#555">Total players now: <strong>${totalPlayers}</strong></p>` +
       `<p style="color:#888;font-size:0.85rem">Joined at ${new Date().toLocaleString("en-GB", { timeZone: "Europe/London" })}</p>` +
       `<hr style="border:none;border-top:1px solid #eee;margin:1rem 0">` +
@@ -49,32 +50,75 @@ exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
   if (event.httpMethod !== "POST") return respond(405, { error: "Method not allowed" });
 
-  const { name, pin } = JSON.parse(event.body || "{}");
+  const body = JSON.parse(event.body || "{}");
+  const screen_name = (body.screen_name || "").trim();
+  const real_name   = (body.real_name   || "").trim();
+  const pin         = (body.pin         || "").trim();
 
-  if (!name || !pin) return respond(400, { error: "Name and PIN required" });
-  if (!/^\d{4,6}$/.test(pin)) return respond(400, { error: "PIN must be 4–6 digits" });
+  // ── Validation ──────────────────────────────────────────────────
+  if (!screen_name || !real_name || !pin) {
+    return respond(400, { error: "Screen name, real name and PIN all required" });
+  }
+  if (!/^\d{4,6}$/.test(pin)) {
+    return respond(400, { error: "PIN must be 4–6 digits" });
+  }
+  if (screen_name.length < 2 || screen_name.length > 20) {
+    return respond(400, { error: "Screen name must be 2–20 characters" });
+  }
+  if (real_name.length < 2 || real_name.length > 50) {
+    return respond(400, { error: "Real name must be 2–50 characters" });
+  }
 
-  const trimmedName = name.trim();
-  if (trimmedName.length < 2) return respond(400, { error: "Name too short" });
-
-  const rows = await getRange("players!A:E");
+  // ── Uniqueness check on screen_name (case-insensitive) ──────────
+  // Columns now: player_id | screen_name | real_name | pin_hash | joined | is_admin
+  const rows = await getRange("players!A:F");
   const players = toObjects(rows);
 
-  const existing = players.find(
-    (p) => p.name.toLowerCase() === trimmedName.toLowerCase()
+  const lcExisting = new Set(
+    players.map((p) => (p.screen_name || "").toLowerCase())
   );
-  if (existing) return respond(409, { error: "That name is already taken — pick another or ask Carl to reset your PIN" });
 
+  if (lcExisting.has(screen_name.toLowerCase())) {
+    // Generate three available suggestions: base + random 2-99
+    const suggestions = generateSuggestions(screen_name, lcExisting);
+    return respond(409, {
+      error: "That screen name is already taken",
+      suggestions,
+    });
+  }
+
+  // ── Write new player row ────────────────────────────────────────
   const player_id = crypto.randomUUID();
-  const pin_hash = hashPin(pin);
-  const joined = new Date().toISOString();
+  const pin_hash  = hashPin(pin);
+  const joined    = new Date().toISOString();
 
-  // columns: player_id | name | pin_hash | joined | is_admin
-  await appendRow("players", [player_id, trimmedName, pin_hash, joined, "FALSE"]);
+  await appendRow("players", [player_id, screen_name, real_name, pin_hash, joined, "FALSE"]);
 
-  // Fire admin notification (non-blocking semantics — won't fail registration if it errors)
-  await notifyAdminOfNewPlayer(trimmedName, players.length + 1);
+  // Admin notification (non-blocking — won't fail registration if email errors)
+  await notifyAdminOfNewPlayer(screen_name, real_name, players.length + 1);
 
-  const token = signToken({ player_id, name: trimmedName, is_admin: false });
-  return respond(200, { token, player_id, name: trimmedName });
+  const token = signToken({ player_id, screen_name, is_admin: false });
+  return respond(200, { token, player_id, screen_name });
 };
+
+// ── Helpers ────────────────────────────────────────────────────────
+
+// Generates up to 3 suggested available screen names by appending a
+// random 2-digit number. Tries up to 20 candidates to avoid the rare
+// case where unlucky randoms keep colliding.
+function generateSuggestions(base, lcExistingSet) {
+  const out = [];
+  const seen = new Set();
+  let attempts = 0;
+  while (out.length < 3 && attempts < 20) {
+    attempts++;
+    const n = 2 + Math.floor(Math.random() * 98); // 2..99
+    const candidate = `${base}${n}`;
+    if (seen.has(candidate)) continue;
+    seen.add(candidate);
+    if (lcExistingSet.has(candidate.toLowerCase())) continue;
+    if (candidate.length > 20) continue;
+    out.push(candidate);
+  }
+  return out;
+}

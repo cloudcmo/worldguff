@@ -9,6 +9,10 @@ function getUser() {
       localStorage.removeItem("wg_token");
       return null;
     }
+    // Backwards compatibility: tokens issued before the screen_name/real_name
+    // change only carry `name`. Mirror it onto `screen_name` so all UI code
+    // can rely on the new field. Once everyone re-logs-in, this is a no-op.
+    if (payload.name && !payload.screen_name) payload.screen_name = payload.name;
     return payload;
   } catch { return null; }
 }
@@ -67,6 +71,25 @@ function timeUntil(utcStr) {
   return `${m}m`;
 }
 
+// ── Player name formatting ────────────────────────────────────────────
+// One place to control how player names are displayed across all surfaces.
+//
+// Rules:
+//   - Showing your own name to you: just the screen name (you know who you are)
+//   - Showing someone else's name: "Screen Name (Real Name)" for identification
+//   - If real_name is missing: "Screen Name (no real name set)" so the gap is visible
+//
+// Accepts a player-like object with screen_name and (optionally) real_name.
+// Falls back to `name` if neither is present, for total backwards compatibility.
+function formatPlayerName(player, opts = {}) {
+  if (!player) return "";
+  const screen = player.screen_name || player.name || "";
+  const real   = player.real_name || "";
+  if (opts.isMe) return screen;
+  if (!real)    return `${screen} (no real name set)`;
+  return `${screen} (${real})`;
+}
+
 // ── Nav ───────────────────────────────────────────────────────────────
 function buildNav() {
   const user = getUser();
@@ -90,7 +113,7 @@ function buildNav() {
     `;
     if (navUser) {
       navUser.innerHTML = `
-        <span class="nav-user">${user.name}</span>
+        <span class="nav-user">${user.screen_name || user.name || ""}</span>
         <a href="#" onclick="logout();return false;" style="color:rgba(255,255,255,0.5);font-size:0.75rem;margin-left:0.5rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:0.04em">Out</a>`;
     }
   } else {

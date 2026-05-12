@@ -15,6 +15,53 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="World Guff">
   <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .field-help {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.02em;
+      color: var(--ink-mute);
+      margin: 0.35rem 0 0;
+      line-height: 1.4;
+    }
+    .reg-suggestions {
+      margin-top: 0.6rem;
+      padding: 0.6rem 0.75rem;
+      background: rgba(255, 59, 72, 0.06);
+      border: 1px solid var(--signal-red);
+      border-radius: var(--r-tight);
+    }
+    .reg-suggestions-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      color: var(--signal-red);
+      text-transform: uppercase;
+      margin-bottom: 0.45rem;
+    }
+    .reg-suggestion-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .reg-suggestion {
+      background: var(--bg-panel);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      padding: 0.35rem 0.7rem;
+      border-radius: var(--r-pill);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .reg-suggestion:hover {
+      border-color: var(--mustard);
+      color: var(--mustard);
+    }
+  </style>
 </head>
 <body>
 <div class="auth-wrap">
@@ -45,8 +92,15 @@
 
     <div id="form-register" style="display:none">
       <div class="form-group">
-        <label for="reg-name">Your name</label>
-        <input type="text" id="reg-name" placeholder="What your mates call you" autocomplete="username">
+        <label for="reg-real-name">Your real name</label>
+        <input type="text" id="reg-real-name" placeholder="e.g. James Bond" autocomplete="name" maxlength="50">
+        <p class="field-help">Just so your friends recognise you. Visible to other players, never public.</p>
+      </div>
+      <div class="form-group">
+        <label for="reg-screen-name">Your screen name</label>
+        <input type="text" id="reg-screen-name" placeholder="e.g. Jonesy" autocomplete="username" maxlength="20">
+        <p class="field-help">What you'll be known as in the game. Get creative.</p>
+        <div id="reg-suggestions" class="reg-suggestions" style="display:none"></div>
       </div>
       <div class="form-group">
         <label for="reg-pin">Choose a PIN</label>
@@ -94,17 +148,75 @@
   }
 
   async function doRegister() {
-    const name = document.getElementById("reg-name").value.trim();
-    const pin  = document.getElementById("reg-pin").value.trim();
-    const pin2 = document.getElementById("reg-pin2").value.trim();
-    if (!name || !pin) return setMsg("Fill in all fields", "error");
+    const realName   = document.getElementById("reg-real-name").value.trim();
+    const screenName = document.getElementById("reg-screen-name").value.trim();
+    const pin        = document.getElementById("reg-pin").value.trim();
+    const pin2       = document.getElementById("reg-pin2").value.trim();
+
+    // Clear any prior suggestions
+    const sugEl = document.getElementById("reg-suggestions");
+    sugEl.style.display = "none";
+    sugEl.innerHTML = "";
+
+    if (!realName || !screenName || !pin) return setMsg("Fill in all fields", "error");
+    if (screenName.length < 2 || screenName.length > 20) return setMsg("Screen name must be 2–20 characters", "error");
+    if (realName.length < 2 || realName.length > 50) return setMsg("Real name must be 2–50 characters", "error");
     if (pin !== pin2) return setMsg("PINs don't match", "error");
     if (!/^\d{4,6}$/.test(pin)) return setMsg("PIN must be 4–6 digits", "error");
+
     try {
-      const data = await api("/register", { method: "POST", body: JSON.stringify({ name, pin }) });
+      const data = await api("/register", {
+        method: "POST",
+        body: JSON.stringify({ screen_name: screenName, real_name: realName, pin })
+      });
       localStorage.setItem("wg_token", data.token);
       window.location.href = "/predictions.html";
-    } catch (e) { setMsg(e.message, "error"); }
+    } catch (e) {
+      // The api() helper throws an Error with the server's `error` string,
+      // but we lose the rest of the response (e.g. suggestions). Re-fetch
+      // raw so we can show the suggestion chips when the screen name clashes.
+      if (/already taken/i.test(e.message)) {
+        await showScreenNameSuggestions(screenName, realName, pin);
+      } else {
+        setMsg(e.message, "error");
+      }
+    }
+  }
+
+  // Re-issue the request raw to retrieve suggestions on a 409. The api()
+  // helper discards the body on non-ok responses, so we go around it here.
+  async function showScreenNameSuggestions(screenName, realName, pin) {
+    try {
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ screen_name: screenName, real_name: realName, pin })
+      });
+      const data = await res.json();
+      const sugs = data.suggestions || [];
+      const sugEl = document.getElementById("reg-suggestions");
+      if (sugs.length > 0) {
+        setMsg("That screen name is already taken — try one of these:", "error");
+        sugEl.innerHTML = `
+          <div class="reg-suggestions-label">Available alternatives</div>
+          <div class="reg-suggestion-chips">
+            ${sugs.map(s => `<button class="reg-suggestion" onclick="pickSuggestion('${s.replace(/'/g, "\\'")}')">${s}</button>`).join("")}
+          </div>`;
+        sugEl.style.display = "";
+      } else {
+        setMsg(data.error || "That screen name is already taken", "error");
+      }
+    } catch (err) {
+      setMsg("Couldn't reach the server", "error");
+    }
+  }
+
+  function pickSuggestion(name) {
+    const input = document.getElementById("reg-screen-name");
+    input.value = name;
+    input.focus();
+    document.getElementById("reg-suggestions").style.display = "none";
+    setMsg("", "");
   }
 
   document.addEventListener("keydown", e => {
