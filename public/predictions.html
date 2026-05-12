@@ -468,7 +468,7 @@ function renderFixture(f) {
   let centerTop = "";
   let scoreSection = "";
 
-  if (timeLeft) centerTop = `<div class="time-left">⏱ ${timeLeft}</div>`;
+  if (timeLeft) centerTop = `<div class="time-left">${timeLeft}</div>`;
 
   if (f.locked && !hasPred) {
     scoreSection = `<div class="pred-display"><span class="pts-badge pts-zero">No prediction</span></div>`;
@@ -505,13 +505,18 @@ function renderFixture(f) {
 
   const pointsBanner = matchPointsBadge(f);
 
+  // Defensive: if the FIFA codes helper failed to load for any reason
+  // (404, deploy lag, network blip), fall back to the full team name
+  // rather than crashing the entire predictions page.
+  const codeFor = (name) => (typeof fifaCode === "function" ? fifaCode(name) : name);
+
   return `
     <div class="fixture${f.double_points ? " fixture-double" : ""}">
       ${pointsBanner}
       <div class="fixture-grid">
         <div class="team">
           <span class="team-flag">${f.flag_a || "🏴"}</span>
-          <span class="team-code" title="${esc(f.team_a)}">${esc(fifaCode(f.team_a))}</span>
+          <span class="team-code" title="${esc(f.team_a)}">${esc(codeFor(f.team_a))}</span>
         </div>
         <div style="text-align:center">
           ${centerTop}
@@ -521,7 +526,7 @@ function renderFixture(f) {
         </div>
         <div class="team right">
           <span class="team-flag">${f.flag_b || "🏴"}</span>
-          <span class="team-code" title="${esc(f.team_b)}">${esc(fifaCode(f.team_b))}</span>
+          <span class="team-code" title="${esc(f.team_b)}">${esc(codeFor(f.team_b))}</span>
         </div>
       </div>
     </div>`;

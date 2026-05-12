@@ -570,9 +570,6 @@ a:hover { color: var(--peach); }
   margin-bottom: 0.4rem;
   text-transform: uppercase;
 }
-.time-left::before {
-  content: "T-";
-}
 .locked-badge {
   display: inline-block;
   margin-top: 0.4rem;
