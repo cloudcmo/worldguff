@@ -447,14 +447,17 @@ function renderInlinePoll(poll) {
 
 // ── Match points badge helper ─────────────────────────────────────────
 function matchPointsBadge(f) {
+  // Points come in two tiers: points_result for getting the W/D/L right,
+  // points_exact for nailing the actual score. The conversational
+  // "2 pts · 5 if exact" phrasing avoids the old "2/5" which read as a
+  // fraction (someone scoring 2 out of 5) rather than two reward tiers.
+  const base = `${f.points_result} pts · ${f.points_exact} if exact`;
   if (f.double_points) {
     return `<div class="match-points-banner double-points">
-      <span class="dp-star">★</span> DOUBLE POINTS · ${f.points_result}/${f.points_exact} pts <span class="dp-star">★</span>
+      <span class="dp-star">★</span> DOUBLE POINTS · ${base} <span class="dp-star">★</span>
     </div>`;
   }
-  return `<div class="match-points-banner">
-    ${f.points_result}/${f.points_exact} pts
-  </div>`;
+  return `<div class="match-points-banner">${base}</div>`;
 }
 
 function renderFixture(f) {
@@ -485,9 +488,6 @@ function renderFixture(f) {
     const saveBtn = hasPred
       ? `<button class="btn-edit" onclick="submitPred('${f.fixture_id}', true)">✏️ Edit</button>`
       : `<button class="btn-submit" onclick="submitPred('${f.fixture_id}', false)">💾 Save</button>`;
-    // Wand and save/edit share a row below the score. Both are "meta" actions
-    // for the pick; keeping the score row itself clean and centred.
-    const wandBtn = `<button class="btn-wand" onclick="luckyDip('${f.fixture_id}')" title="Auto-guess this one" aria-label="Auto-guess this match">🪄</button>`;
 
     scoreSection = `
       <div>
@@ -497,7 +497,6 @@ function renderFixture(f) {
           ${scoreSelect("b-" + f.fixture_id, existingB)}
         </div>
         <div class="pred-actions">
-          ${wandBtn}
           ${saveBtn}
         </div>
       </div>`;
@@ -530,18 +529,6 @@ function renderFixture(f) {
         </div>
       </div>
     </div>`;
-}
-
-function luckyDip(fixture_id) {
-  const a = Math.floor(Math.random() * 6);
-  const b = Math.floor(Math.random() * 6);
-  const selA = document.getElementById("a-" + fixture_id);
-  const selB = document.getElementById("b-" + fixture_id);
-  selA.value = a;
-  selB.value = b;
-  selA.classList.add("changed");
-  selB.classList.add("changed");
-  setTimeout(() => { selA.classList.remove("changed"); selB.classList.remove("changed"); }, 800);
 }
 
 async function submitPred(fixture_id, isAmend) {
