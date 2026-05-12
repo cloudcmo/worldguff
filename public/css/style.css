@@ -368,33 +368,9 @@ a:hover { color: var(--peach); }
   margin-top: 0;
 }
 
-/* "Wand" — quick lucky-dip button. Now sits in the .pred-actions row
-   below the score selector, alongside the Save/Edit button (they're
-   mutually exclusive — only one Save/Edit is rendered at a time).
-   No left margin needed; the parent flex handles gap. */
-.btn-wand {
-  background: var(--bg-recess);
-  color: var(--lavender);
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  cursor: pointer;
-  font-size: 1rem;
-  transition: all 0.12s;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.btn-wand:hover {
-  border-color: var(--lavender);
-  background: rgba(200, 155, 255, 0.1);
-  transform: rotate(-15deg);
-}
-
-/* Row of actions beneath the score inputs. Centres wand + save/edit
-   as a pair so neither pulls the score off-axis. */
+/* Row containing the save/edit button beneath the score inputs.
+   A flex container centred on its own line so it sits cleanly under
+   the score row rather than pulling it off-axis. */
 .pred-actions {
   display: flex;
   align-items: center;
@@ -455,6 +431,8 @@ a:hover { color: var(--peach); }
 .score-select {
   width: 52px; height: 56px;
   text-align: center;
+  text-align-last: center;        /* aligns the selected option in closed <select> */
+  text-indent: 0;
   font-family: var(--font-display);
   font-weight: 900;
   font-size: 1.55rem;
@@ -466,7 +444,8 @@ a:hover { color: var(--peach); }
   transition: all 0.12s;
   appearance: none;
   -webkit-appearance: none;
-  padding: 0 4px;
+  -moz-appearance: none;
+  padding: 0;
   outline: none;
   text-shadow: 0 0 8px rgba(255, 149, 66, 0.5);
   /* CRT scanline overlay on the select */
