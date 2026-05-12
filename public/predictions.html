@@ -118,6 +118,7 @@
 </div>
 
 <script src="/js/app.js"></script>
+<script src="/js/fifaCodes.js"></script>
 <script>
 const user = requireAuth();
 buildNav();
@@ -484,6 +485,9 @@ function renderFixture(f) {
     const saveBtn = hasPred
       ? `<button class="btn-edit" onclick="submitPred('${f.fixture_id}', true)">✏️ Edit</button>`
       : `<button class="btn-submit" onclick="submitPred('${f.fixture_id}', false)">💾 Save</button>`;
+    // Wand and save/edit share a row below the score. Both are "meta" actions
+    // for the pick; keeping the score row itself clean and centred.
+    const wandBtn = `<button class="btn-wand" onclick="luckyDip('${f.fixture_id}')" title="Auto-guess this one" aria-label="Auto-guess this match">🪄</button>`;
 
     scoreSection = `
       <div>
@@ -491,9 +495,11 @@ function renderFixture(f) {
           ${scoreSelect("a-" + f.fixture_id, existingA)}
           <span class="score-sep">–</span>
           ${scoreSelect("b-" + f.fixture_id, existingB)}
-          <button class="btn-wand" onclick="luckyDip('${f.fixture_id}')" title="Auto-guess this one" aria-label="Auto-guess this match">🪄</button>
         </div>
-        ${saveBtn}
+        <div class="pred-actions">
+          ${wandBtn}
+          ${saveBtn}
+        </div>
       </div>`;
   }
 
@@ -505,7 +511,7 @@ function renderFixture(f) {
       <div class="fixture-grid">
         <div class="team">
           <span class="team-flag">${f.flag_a || "🏴"}</span>
-          <span>${f.team_a}</span>
+          <span class="team-code" title="${esc(f.team_a)}">${esc(fifaCode(f.team_a))}</span>
         </div>
         <div style="text-align:center">
           ${centerTop}
@@ -515,7 +521,7 @@ function renderFixture(f) {
         </div>
         <div class="team right">
           <span class="team-flag">${f.flag_b || "🏴"}</span>
-          <span>${f.team_b}</span>
+          <span class="team-code" title="${esc(f.team_b)}">${esc(fifaCode(f.team_b))}</span>
         </div>
       </div>
     </div>`;
