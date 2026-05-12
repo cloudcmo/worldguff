@@ -1285,6 +1285,13 @@ a:hover { color: var(--peach); }
   color: var(--ink);
 }
 .lb-name.me { color: var(--mustard); }
+.lb-fav-star {
+  color: var(--mustard);
+  margin-left: 0.35em;
+  font-size: 0.95em;
+  text-shadow: 0 0 6px rgba(245, 165, 36, 0.45);
+  vertical-align: baseline;
+}
 .lb-meta {
   font-family: var(--font-mono);
   font-size: 0.7rem;

@@ -199,9 +199,13 @@ async function loadLeaderboard() {
       const adminBadge = p.is_admin ? ' <span title="Admin" style="font-size:0.85em">🤖</span>' : '';
       // Note: formatPlayerNameHTML already escapes both name fields.
       const displayHTML = formatPlayerNameHTML(p, { isMe });
+      // Star next to favourited players — never on your own row.
+      const favStar = p.is_favourite && !isMe
+        ? ' <span class="lb-fav-star" title="In your favourites">★</span>'
+        : '';
       return `<div class="lb-row">
         <span class="lb-rank ${rankClass(p.rank)}">${rankLabel}</span>
-        <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${adminBadge}${isMe ? " (you)" : ""}</span>
+        <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${favStar}${adminBadge}${isMe ? " (you)" : ""}</span>
         <span class="lb-pts">${p.points}</span>
         <span class="lb-meta">${p.exact} 🎯<br>${p.predictions}/${total_fixtures}</span>
       </div>`;

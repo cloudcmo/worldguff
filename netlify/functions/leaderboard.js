@@ -1,19 +1,38 @@
 const { getRange, toObjects, respond } = require("./_sheets");
+const { verifyToken } = require("./_auth");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
-  const [playerRows, predRows, gpResponseRows, fixtureRows] = await Promise.all([
+  // Logged-out callers (the "See the table" CTA) still get the leaderboard,
+  // they just don't get any favourite stars. Only do the favourites lookup
+  // when there's a valid user.
+  const user = verifyToken(event.headers.authorization);
+
+  const sheetReads = [
     getRange("players!A:F"),
     getRange("predictions!A:G"),
     getRange("gp_responses!A:F"),
     getRange("fixtures!A:L"),
-  ]);
+  ];
+  if (user) sheetReads.push(getRange("favourites!A:C"));
+
+  const sheetResults = await Promise.all(sheetReads);
+  const [playerRows, predRows, gpResponseRows, fixtureRows, favouriteRows] = sheetResults;
 
   const players = toObjects(playerRows);
   const predictions = toObjects(predRows);
   const gpResponses = toObjects(gpResponseRows);
   const fixtures = toObjects(fixtureRows);
+
+  // Set of player_ids the current user has favourited (empty if logged-out)
+  const myFavouriteIds = new Set(
+    user && favouriteRows
+      ? toObjects(favouriteRows)
+          .filter((f) => f.player_id === user.player_id)
+          .map((f) => f.favourite_player_id)
+      : []
+  );
 
   // Total live fixtures (used for "X/Y predicted" display)
   const total_fixtures = fixtures.filter(
@@ -62,6 +81,7 @@ exports.handler = async (event) => {
         screen_name: p.screen_name,
         real_name: p.real_name || "",
         is_admin: p.is_admin === "TRUE",
+        is_favourite: myFavouriteIds.has(p.player_id),
         points: matchPoints + gpPoints,
         match_points: matchPoints,
         gp_points: gpPoints,
