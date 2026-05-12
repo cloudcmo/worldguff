@@ -79,8 +79,11 @@ function timeUntil(utcStr) {
 //   - Showing someone else's name: "Screen Name (Real Name)" for identification
 //   - If real_name is missing: "Screen Name (no real name set)" so the gap is visible
 //
-// Accepts a player-like object with screen_name and (optionally) real_name.
-// Falls back to `name` if neither is present, for total backwards compatibility.
+// Two flavours:
+//   - formatPlayerName(player, opts)     → plain text, e.g. "Jonesy (James Bond)"
+//   - formatPlayerNameHTML(player, opts) → HTML with screen name in caps and
+//                                          real name in lower-case-italic muted.
+//                                          Both fields are escaped.
 function formatPlayerName(player, opts = {}) {
   if (!player) return "";
   const screen = player.screen_name || player.name || "";
@@ -88,6 +91,24 @@ function formatPlayerName(player, opts = {}) {
   if (opts.isMe) return screen;
   if (!real)    return `${screen} (no real name set)`;
   return `${screen} (${real})`;
+}
+
+function _escName(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function formatPlayerNameHTML(player, opts = {}) {
+  if (!player) return "";
+  const screen = player.screen_name || player.name || "";
+  const real   = player.real_name || "";
+  const screenHTML = `<span class="pn-screen">${_escName(screen).toUpperCase()}</span>`;
+  if (opts.isMe) return screenHTML;
+  if (!real) {
+    return `${screenHTML} <span class="pn-real pn-real-missing">(no real name set)</span>`;
+  }
+  return `${screenHTML} <span class="pn-real">(${_escName(real).toLowerCase()})</span>`;
 }
 
 // ── Nav ───────────────────────────────────────────────────────────────
