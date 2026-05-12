@@ -1316,6 +1316,30 @@ a:hover { color: var(--peach); }
   .lb-meta { font-size: 0.62rem; }
 }
 
+/* ── Player names (two-tier display) ─────────────────────────── */
+/* Used wherever a player is shown to another player.
+   formatPlayerNameHTML() in app.js emits this markup:
+     <span class="pn-screen">JONESY</span> <span class="pn-real">(james bond)</span>
+   Screen name in caps draws the eye; real name lower-case and muted
+   sits in brackets to confirm identity without competing for attention. */
+.pn-screen {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+.pn-real {
+  text-transform: lowercase;
+  color: var(--ink-mute);
+  font-weight: 400;
+  font-size: 0.92em;
+  letter-spacing: 0.01em;
+  margin-left: 0.2em;
+}
+.pn-real-missing {
+  color: var(--signal-red);
+  opacity: 0.7;
+}
+
 /* ── Toasts ─────────────────────────────────────────────────── */
 .toast {
   position: fixed;

@@ -130,6 +130,7 @@ function buildNav() {
       <a href="/scores.html" ${isOn("scores") ? 'class="active"' : ""}>📋 My Scores</a>
       <a href="/stats.html" ${isOn("stats") ? 'class="active"' : ""}>📊 Stats</a>
       <a href="/leaderboard.html" ${isOn("leaderboard") ? 'class="active"' : ""}>🏆 Table</a>
+      <a href="/players.html" ${isOn("players") ? 'class="active"' : ""}>👥 Players</a>
       ${user.is_admin ? `<a href="/admin.html" ${isOn("admin") ? 'class="active"' : ""}>⚙️ Admin</a>` : ""}
     `;
     if (navUser) {
