@@ -333,6 +333,23 @@
 
   <div class="card" style="margin-bottom:1.25rem">
     <div class="card-header">
+      <h2>🤖 Bootstrap knockout API IDs</h2>
+      <span class="stage-label">One-shot setup</span>
+    </div>
+    <div class="card-body">
+      <p class="admin-note">
+        Maps every knockout fixture in your sheet to its football-data.org match ID. Run this <strong>once</strong>, after the API has loaded the WC bracket (so it can match by stage + kick-off time). Idempotent — re-running is safe. Once mapped, the sync function will auto-fill team names and flip live=TRUE as the bracket resolves during the tournament.
+      </p>
+      <div style="display:flex; gap:0.6rem; flex-wrap: wrap">
+        <button class="btn" onclick="bootstrapApiIds(true)" id="bootstrap-dry-btn">Dry run (preview)</button>
+        <button class="btn" onclick="bootstrapApiIds(false)" id="bootstrap-btn">Write IDs to sheet</button>
+      </div>
+      <div id="bootstrap-result" class="recalc-result"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-header">
       <h2>🔑 Reset player PIN</h2>
       <span class="stage-label">Use sparingly</span>
     </div>
@@ -392,6 +409,61 @@ async function recalc() {
   }
   btn.disabled = false;
   btn.textContent = "Run recalculation";
+}
+
+async function bootstrapApiIds(dryRun) {
+  const dryBtn = document.getElementById("bootstrap-dry-btn");
+  const liveBtn = document.getElementById("bootstrap-btn");
+  const result = document.getElementById("bootstrap-result");
+
+  if (!dryRun) {
+    if (!confirm("Write API match IDs to the fixtures sheet? Idempotent — safe to re-run, but will report any conflicts.")) {
+      return;
+    }
+  }
+
+  dryBtn.disabled = true;
+  liveBtn.disabled = true;
+  const targetBtn = dryRun ? dryBtn : liveBtn;
+  const originalLabel = targetBtn.textContent;
+  targetBtn.textContent = "Running…";
+
+  try {
+    const path = dryRun
+      ? "/bootstrap-api-ids?dryRun=1"
+      : "/bootstrap-api-ids";
+    const data = await api(path, { method: "POST" });
+    const parts = [];
+    parts.push(`Would map: <strong>${data.mapped}</strong>`);
+    if (data.already_correct) parts.push(`already correct: ${data.already_correct}`);
+    if (data.conflicts && data.conflicts.length) {
+      parts.push(`<span style="color:var(--signal-red)">conflicts: ${data.conflicts.length}</span>`);
+    }
+    if (data.unmatched_in_sheet && data.unmatched_in_sheet.length) {
+      parts.push(`sheet rows without API match: ${data.unmatched_in_sheet.length}`);
+    }
+    if (data.unmatched_in_api && data.unmatched_in_api.length) {
+      parts.push(`API rows without sheet row: ${data.unmatched_in_api.length}`);
+    }
+    const byStage = data.by_stage
+      ? Object.entries(data.by_stage).map(([k, v]) => `${k}: ${v}`).join(", ")
+      : "";
+
+    let html = `<div style="color:var(--phosphor)">✓ ${dryRun ? "Dry run" : "Done"} — ${parts.join(" · ")}</div>`;
+    if (byStage) html += `<div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-mute);margin-top:0.3rem">By stage: ${byStage}</div>`;
+    if (data.conflicts && data.conflicts.length) {
+      html += `<details style="margin-top:0.5rem"><summary style="cursor:pointer;color:var(--signal-red);font-family:var(--font-mono);font-size:0.75rem">Show ${data.conflicts.length} conflict${data.conflicts.length !== 1 ? "s" : ""}</summary><pre style="font-size:0.7rem;color:var(--ink-mute);background:var(--bg-deep);padding:0.5rem;border-radius:4px;overflow:auto">${JSON.stringify(data.conflicts, null, 2)}</pre></details>`;
+    }
+    if (data.unmatched_in_sheet && data.unmatched_in_sheet.length) {
+      html += `<details style="margin-top:0.5rem"><summary style="cursor:pointer;color:var(--mustard);font-family:var(--font-mono);font-size:0.75rem">Sheet rows without API match (${data.unmatched_in_sheet.length})</summary><pre style="font-size:0.7rem;color:var(--ink-mute);background:var(--bg-deep);padding:0.5rem;border-radius:4px;overflow:auto">${JSON.stringify(data.unmatched_in_sheet, null, 2)}</pre></details>`;
+    }
+    result.innerHTML = html;
+  } catch (e) {
+    result.innerHTML = `<span style="color:var(--signal-red)">✗ ${e.message}</span>`;
+  }
+  dryBtn.disabled = false;
+  liveBtn.disabled = false;
+  targetBtn.textContent = originalLabel;
 }
 
 async function loadAdmin() {
