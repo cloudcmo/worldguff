@@ -1,5 +1,14 @@
 const { getRange, toObjects, respond } = require("./_sheets");
 
+// Optional auth — if a valid token is present we add per-user rivals data.
+// If not, the public response (yesterday + upcoming) still works fine.
+let verifyToken;
+try {
+  ({ verifyToken } = require("./_auth"));
+} catch (e) {
+  verifyToken = () => null;
+}
+
 // ── Date helpers (London-local for grouping) ────────────────────────
 function londonDateKey(utcStr) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -37,15 +46,118 @@ function pct(n, total) {
   return Math.round((n / total) * 100);
 }
 
+// ── Rivals takeaway copy ──────────────────────────────────────────
+// Returns a single string with placeholders filled in. The caller picks
+// the appropriate bucket based on point delta + bullseyes.
+function pickTakeaway(rivalName, opts) {
+  const {
+    point_delta,    // their_points - your_points (positive = they beat you)
+    they_bullseyed,
+    you_bullseyed,
+    they_predicted,
+    you_predicted,
+  } = opts;
+  const NAME = rivalName;
+  const D = Math.abs(point_delta);
+
+  // No-shows take priority
+  if (!they_predicted && !you_predicted) {
+    return pick([
+      `Nobody predicted — wash day`,
+      `Neither of you showed up`,
+    ]);
+  }
+  if (!they_predicted) {
+    return pick([
+      `${NAME} didn't show up today`,
+      `${NAME} was a no-show`,
+    ]);
+  }
+  if (!you_predicted) {
+    return pick([
+      `You skipped the day, ${NAME} cleaned up`,
+      `${NAME} predicted — you didn't`,
+    ]);
+  }
+
+  // Bullseye-flavoured copy
+  if (they_bullseyed && you_bullseyed) {
+    return pick([
+      `Both nailed a bullseye 🎯🎯 — honours even`,
+      `Bullseyes all round 🎯`,
+    ]);
+  }
+  if (they_bullseyed && !you_bullseyed && point_delta > 0) {
+    return pick([
+      `${NAME} bagged a bullseye 🎯, you didn't`,
+      `${NAME} pulled out a bullseye 🎯`,
+    ]);
+  }
+  if (you_bullseyed && !they_bullseyed && point_delta < 0) {
+    return pick([
+      `You bullseyed past ${NAME} 🎯`,
+      `Bullseye for you 🎯 — sorry ${NAME}`,
+    ]);
+  }
+
+  // Score deltas
+  if (point_delta >= 5) {
+    return pick([
+      `${NAME} just put ${D} on you 😬`,
+      `${NAME} is making you look silly today`,
+      `That's +${D} on you. Ouch.`,
+      `${NAME} ate your lunch (${D} ahead)`,
+    ]);
+  }
+  if (point_delta >= 1) {
+    return pick([
+      `${NAME} nudged ahead by ${D}`,
+      `${NAME} had your number today`,
+      `Bad day at the office, ${NAME} up ${D}`,
+    ]);
+  }
+  if (point_delta === 0) {
+    return pick([
+      `Honours even today`,
+      `${NAME} matched you point-for-point`,
+      `Stalemate at the top`,
+    ]);
+  }
+  if (point_delta >= -4) {
+    return pick([
+      `You put ${D} on ${NAME} today`,
+      `You edged ${NAME} by ${D}`,
+      `Small win over ${NAME} (${D} pts)`,
+    ]);
+  }
+  // point_delta <= -5
+  return pick([
+    `You hammered ${NAME} by ${D} 😎`,
+    `${NAME} is in your rearview`,
+    `Day belongs to you, +${D} on ${NAME}`,
+  ]);
+}
+
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
-  const [fixtureRows, predRows, playerRows, gpResponseRows] = await Promise.all([
-    getRange("fixtures!A:L"),
+  // Try to identify the requesting user (optional — page still works without)
+  const user = verifyToken(event.headers && event.headers.authorization);
+
+  const reads = [
+    getRange("fixtures!A:Z"),
     getRange("predictions!A:G"),
     getRange("players!A:F"),
     getRange("gp_responses!A:F"),
-  ]);
+  ];
+  if (user) {
+    reads.push(getRange("favourites!A:C").catch(() => []));
+  }
+  const [fixtureRows, predRows, playerRows, gpResponseRows, favouriteRows] = await Promise.all(reads);
 
   const fixtures = toObjects(fixtureRows).filter(
     (f) => f.live === "TRUE" && f.fixture_id
@@ -53,6 +165,7 @@ exports.handler = async (event) => {
   const predictions = toObjects(predRows);
   const players = toObjects(playerRows).filter((p) => p.player_id && p.screen_name);
   const gpResponses = toObjects(gpResponseRows);
+  const favourites = user ? toObjects(favouriteRows || []) : [];
 
   const playerById = {};
   for (const p of players) playerById[p.player_id] = p;
@@ -68,7 +181,6 @@ exports.handler = async (event) => {
       (f.score_a === "" || f.score_b === "") && new Date(f.kickoff_utc) > now
   );
 
-  // Group by London date
   const completedByDate = {};
   for (const f of completedFixtures) {
     const k = londonDateKey(f.kickoff_utc);
@@ -89,6 +201,7 @@ exports.handler = async (event) => {
 
   // ── YESTERDAY: build match recaps & movement table ────────────────
   let yesterday = null;
+  let yourRivalsDay = null;
 
   if (yesterdayKey) {
     const dayMatches = completedByDate[yesterdayKey].sort(
@@ -134,7 +247,6 @@ exports.handler = async (event) => {
       const totalPreds = matchPreds.length;
       const totalPlayers = players.length;
 
-      // "Shock" detection: more than 60% of people picked a different result
       const homePicks = matchPreds.filter(
         (p) => getResult(parseInt(p.pred_a), parseInt(p.pred_b)) === "H"
       ).length;
@@ -160,7 +272,7 @@ exports.handler = async (event) => {
         stage: f.stage,
         score_a: actualA,
         score_b: actualB,
-        actual_result: actualResult, // "H" / "D" / "A"
+        actual_result: actualResult,
         winner_name:
           actualResult === "H" ? f.team_a : actualResult === "A" ? f.team_b : null,
         kickoff_utc: f.kickoff_utc,
@@ -187,16 +299,31 @@ exports.handler = async (event) => {
     // ── Movement table: compute today's points and rank delta ──────
     const yesterdayFixtureIds = new Set(dayMatches.map((f) => f.fixture_id));
 
-    // Each player's points from yesterday's matches
-    const pointsToday = {}; // player_id → points scored on this day
+    const pointsToday = {};
+    const bullseyesToday = {};
+    const predsTodayByPlayer = {};
     for (const p of predictions) {
       if (yesterdayFixtureIds.has(p.fixture_id) && p.points_awarded !== "") {
-        pointsToday[p.player_id] =
-          (pointsToday[p.player_id] || 0) + parseInt(p.points_awarded || "0");
+        const pts = parseInt(p.points_awarded || "0");
+        pointsToday[p.player_id] = (pointsToday[p.player_id] || 0) + pts;
+        predsTodayByPlayer[p.player_id] = (predsTodayByPlayer[p.player_id] || 0) + 1;
+        // Bullseye = points_awarded equals the exact-points for that fixture
+        // We approximate: a player bullseyed if any prediction's points equal
+        // the fixture's points_exact and the prediction matched the score.
+        // For simplicity: count predictions where pred matches actual score.
+        const fixture = dayMatches.find((f) => f.fixture_id === p.fixture_id);
+        if (fixture) {
+          const actA = parseInt(fixture.score_a);
+          const actB = parseInt(fixture.score_b);
+          const predA = parseInt(p.pred_a);
+          const predB = parseInt(p.pred_b);
+          if (predA === actA && predB === actB) {
+            bullseyesToday[p.player_id] = (bullseyesToday[p.player_id] || 0) + 1;
+          }
+        }
       }
     }
 
-    // Total points for each player (from all sources)
     const totalNow = {};
     for (const p of predictions) {
       if (!p.player_id || p.points_awarded === "") continue;
@@ -209,7 +336,6 @@ exports.handler = async (event) => {
         (totalNow[r.player_id] || 0) + parseInt(r.points_awarded || "0");
     }
 
-    // Build rank-now and rank-before lists
     const rankList = (totals) =>
       players
         .map((p) => ({ player_id: p.player_id, name: p.screen_name, pts: totals[p.player_id] || 0 }))
@@ -235,41 +361,32 @@ exports.handler = async (event) => {
         rank_before: rankBeforeMap[p.player_id],
         rank_now: rankNowMap[p.player_id],
         delta: (rankBeforeMap[p.player_id] || 0) - (rankNowMap[p.player_id] || 0),
-        // delta > 0 means climbed up
       }))
       .filter((m) => m.points_today > 0 || m.delta !== 0);
 
-    // Star of the day: highest single-day points
     movers.sort((a, b) => b.points_today - a.points_today);
     const star = movers.length && movers[0].points_today > 0 ? movers[0] : null;
 
-    // Biggest climber
     const climbers = [...movers].sort((a, b) => b.delta - a.delta);
     const topClimber = climbers.length && climbers[0].delta > 0 ? climbers[0] : null;
 
-    // Biggest faller (negative delta = dropped places)
     const fallers = [...movers].sort((a, b) => a.delta - b.delta);
     const topFaller =
       fallers.length && fallers[0].delta < 0 ? fallers[0] : null;
 
-    // Goalfest: match with most goals
     const goalfest = [...matchRecaps].sort(
       (a, b) => b.total_goals - a.total_goals
     )[0];
 
-    // Chalkiest call: highest consensus that came in
     const chalkiest = matchRecaps
       .filter((m) => m.consensus_result === m.actual_result)
       .sort((a, b) => b.consensus_pct - a.consensus_pct)[0];
 
-    // Biggest shock
     const shock = matchRecaps.filter((m) => m.is_shock).sort(
       (a, b) => b.consensus_pct - a.consensus_pct
     )[0];
 
-    // Players who scored 0
     const zeroPlayers = players.filter((p) => {
-      // Predicted at least one of yesterday's matches but got 0 from all
       const preds = predictions.filter(
         (pr) =>
           pr.player_id === p.player_id &&
@@ -295,6 +412,56 @@ exports.handler = async (event) => {
       zero_count: zeroPlayers.length,
       total_movers: movers.filter((m) => m.delta !== 0).length,
     };
+
+    // ── YOUR RIVALS' DAY (auth required) ───────────────────────
+    if (user) {
+      const myFavouriteIds = favourites
+        .filter((f) => f.player_id === user.player_id)
+        .map((f) => f.favourite_player_id);
+
+      if (myFavouriteIds.length > 0) {
+        const yourPoints = pointsToday[user.player_id] || 0;
+        const yourBullseyes = bullseyesToday[user.player_id] || 0;
+        const youPredicted = (predsTodayByPlayer[user.player_id] || 0) > 0;
+        const yourRankNow = rankNowMap[user.player_id];
+        const yourRankBefore = rankBeforeMap[user.player_id];
+
+        yourRivalsDay = myFavouriteIds
+          .map((rivalId) => {
+            const rival = playerById[rivalId];
+            if (!rival) return null;
+            const rivalPoints = pointsToday[rivalId] || 0;
+            const rivalBullseyes = bullseyesToday[rivalId] || 0;
+            const rivalPredicted = (predsTodayByPlayer[rivalId] || 0) > 0;
+            const rivalRankNow = rankNowMap[rivalId];
+            const rivalRankBefore = rankBeforeMap[rivalId];
+            const rankDelta = (rivalRankBefore || 0) - (rivalRankNow || 0);
+            const pointDelta = rivalPoints - yourPoints;
+
+            const takeaway = pickTakeaway(rival.screen_name, {
+              point_delta: pointDelta,
+              they_bullseyed: rivalBullseyes > 0,
+              you_bullseyed: yourBullseyes > 0,
+              they_predicted: rivalPredicted,
+              you_predicted: youPredicted,
+            });
+
+            return {
+              player_id: rivalId,
+              screen_name: rival.screen_name,
+              real_name: rival.real_name || "",
+              points_yesterday: rivalPoints,
+              bullseyes_yesterday: rivalBullseyes,
+              rank_now: rivalRankNow || null,
+              rank_change: rankDelta,
+              your_points_yesterday: yourPoints,
+              point_delta: pointDelta,
+              takeaway,
+            };
+          })
+          .filter(Boolean);
+      }
+    }
   }
 
   // ── UPCOMING DAY: previews ─────────────────────────────────────────
@@ -314,7 +481,6 @@ exports.handler = async (event) => {
         (p) => p.fixture_id === f.fixture_id && p.pred_a !== "" && p.pred_b !== ""
       );
 
-      // Aggregate by result
       const counts = { H: 0, D: 0, A: 0 };
       const scoreCounts = {};
       for (const p of matchPreds) {
@@ -325,7 +491,6 @@ exports.handler = async (event) => {
         scoreCounts[k] = (scoreCounts[k] || 0) + 1;
       }
 
-      // Most common scoreline
       let topScore = null;
       let topScoreCount = 0;
       for (const [k, n] of Object.entries(scoreCounts)) {
@@ -343,8 +508,6 @@ exports.handler = async (event) => {
       );
       const dominantPct = pct(counts[dominantResult], totalCounts);
 
-      // Diversity score: how spread are the picks? Higher = more divided.
-      // Normalised entropy (0-100). Perfectly even split = 100, all same = 0.
       let entropy = 0;
       if (totalCounts > 0) {
         for (const v of Object.values(counts)) {
@@ -391,12 +554,10 @@ exports.handler = async (event) => {
       };
     });
 
-    // Banker = highest consensus
     const banker = [...matchPreviews]
       .filter((m) => m.total_preds >= 3)
       .sort((a, b) => b.consensus_pct - a.consensus_pct)[0];
 
-    // Swing match = most divided (highest diversity)
     const swing = [...matchPreviews]
       .filter((m) => m.total_preds >= 3)
       .sort((a, b) => b.diversity - a.diversity)[0];
@@ -414,6 +575,7 @@ exports.handler = async (event) => {
   return respond(200, {
     yesterday,
     upcoming,
+    your_rivals_day: yourRivalsDay,
     has_anything: !!(yesterday || upcoming),
   });
 };

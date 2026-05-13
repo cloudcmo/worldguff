@@ -315,6 +315,117 @@
     .callout-arrow.up    { color: var(--phosphor); }
     .callout-arrow.down  { color: var(--signal-red); }
 
+    /* ── Your Rivals' Day ───────────────────────────────────── */
+    .rivals-section {
+      margin: 1.2rem 0 1.4rem;
+    }
+    .rivals-head {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      margin-bottom: 0.7rem;
+    }
+    .rivals-head .icon {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--mustard);
+      font-weight: 700;
+    }
+    .rivals-head .title {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .rivals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.7rem;
+    }
+    .rival-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 0.85rem 1rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    /* They beat you — red tint */
+    .rival-card.lost {
+      border-top: 2px solid var(--signal-red);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--signal-red) 6%, var(--bg-panel)) 0%, var(--bg-panel) 30%);
+    }
+    /* You beat them — green tint */
+    .rival-card.won {
+      border-top: 2px solid var(--phosphor);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--phosphor) 6%, var(--bg-panel)) 0%, var(--bg-panel) 30%);
+    }
+    /* Tied — neutral */
+    .rival-card.tied {
+      border-top: 2px solid var(--ink-mute);
+    }
+    .rival-card-row1 {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .rival-name {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .rival-real {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-faint);
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0.02em;
+      margin-left: 0.35rem;
+    }
+    .rival-pts {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.4rem;
+      line-height: 1;
+      color: var(--ink);
+    }
+    .rival-card.lost .rival-pts { color: var(--signal-red); }
+    .rival-card.won  .rival-pts { color: var(--phosphor); }
+    .rival-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-mute);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .rival-meta .sep { color: var(--ink-faint); }
+    .rival-rank-up    { color: var(--phosphor); }
+    .rival-rank-down  { color: var(--signal-red); }
+    .rival-rank-flat  { color: var(--ink-faint); }
+    .rival-takeaway {
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      line-height: 1.35;
+      color: var(--ink);
+      letter-spacing: 0.01em;
+      padding-top: 0.4rem;
+      border-top: 1px dashed var(--line);
+    }
+
     /* ── Preview cards (upcoming) ───────────────────────────── */
     .preview {
       background: var(--bg-panel);
@@ -465,6 +576,7 @@
       .pv-team { font-size: 0.88rem; }
       .pv-team .flag { font-size: 1.3rem; }
       .callouts { grid-template-columns: 1fr; }
+      .rivals-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -618,7 +730,7 @@ async function load() {
 
     // ── LOOKBACK ──
     if (data.yesterday) {
-      html += renderLookback(data.yesterday);
+      html += renderLookback(data.yesterday, data.your_rivals_day);
     }
 
     // ── LOOKAHEAD ──
@@ -632,7 +744,7 @@ async function load() {
   }
 }
 
-function renderLookback(d) {
+function renderLookback(d, yourRivalsDay) {
   let html = `
     <div class="section-head">
       <div class="tab-pill lookback"></div>
@@ -704,7 +816,60 @@ function renderLookback(d) {
     html += `<div class="callouts">${callouts.join("")}</div>`;
   }
 
+  // Your Rivals' Day — personal panel for logged-in users with favourites
+  if (yourRivalsDay && yourRivalsDay.length) {
+    html += renderRivalsDay(yourRivalsDay);
+  }
+
   return html;
+}
+
+function renderRivalsDay(rivals) {
+  const cards = rivals.map((r) => {
+    let cls = "tied";
+    if (r.point_delta > 0) cls = "lost";
+    else if (r.point_delta < 0) cls = "won";
+
+    let arrow = "";
+    if (r.rank_change > 0) {
+      arrow = `<span class="rival-rank-up">▲ up ${r.rank_change}</span>`;
+    } else if (r.rank_change < 0) {
+      arrow = `<span class="rival-rank-down">▼ down ${Math.abs(r.rank_change)}</span>`;
+    } else {
+      arrow = `<span class="rival-rank-flat">─ no change</span>`;
+    }
+
+    const realBit = r.real_name
+      ? `<span class="rival-real">${esc(r.real_name)}</span>`
+      : "";
+    const rankBit = r.rank_now ? `now ${ordinal(r.rank_now)}` : "";
+    const bullseyeBit = r.bullseyes_yesterday > 0
+      ? `<span class="sep">·</span>${r.bullseyes_yesterday} 🎯`
+      : "";
+
+    return `
+      <div class="rival-card ${cls}">
+        <div class="rival-card-row1">
+          <div>
+            <span class="rival-name">${esc(r.screen_name)}</span>${realBit}
+          </div>
+          <div class="rival-pts">${r.points_yesterday}</div>
+        </div>
+        <div class="rival-meta">
+          ${arrow}<span class="sep">·</span>${rankBit}${bullseyeBit}
+        </div>
+        <div class="rival-takeaway">${esc(r.takeaway)}</div>
+      </div>`;
+  }).join("");
+
+  return `
+    <div class="rivals-section">
+      <div class="rivals-head">
+        <span class="icon">★ Your Rivals</span>
+        <span class="title">How your favourites did</span>
+      </div>
+      <div class="rivals-grid">${cards}</div>
+    </div>`;
 }
 
 function renderRecap(m) {

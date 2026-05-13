@@ -1,12 +1,26 @@
 // Scheduled function: pulls World Cup live/finished match data from
 // football-data.org every 5 minutes and updates the fixtures sheet.
 //
+// Two jobs in one run:
+//   1. SCORE SYNC — picks up score changes for in-play/finished matches
+//      and recalculates the affected predictions' points.
+//   2. KNOCKOUT NAMING — when the API has filled in real team names for
+//      a previously-placeholder knockout fixture, write them to the sheet,
+//      flip live=TRUE, and email the admin.
+//
 // Required env vars:
 //   FOOTBALL_DATA_API_KEY  — API token from https://www.football-data.org/
 //   GOOGLE_SHEET_ID        — already configured for other functions
+//   ADMIN_NOTIFY_EMAIL     — for fixture-revealed notifications
+//   RESEND_API_KEY         — for the notification mailer
 //
 // Optional env vars:
 //   SYNC_COMPETITION_CODE  — defaults to "WC" (FIFA World Cup)
+//   NOTIFY_FROM_EMAIL      — defaults to hello@pubquizdaily.com
+//   SITE_BASE_URL          — manual override for email links. Normally not
+//                            needed: Netlify auto-sets the `URL` env var to
+//                            the correct value per deploy context (production
+//                            → guffbot.co.uk; staging → staging--worldguff.netlify.app).
 
 const {
   getRange,
@@ -14,14 +28,14 @@ const {
   batchUpdate,
   appendRow,
   clearSheetData,
+  updateCell,
   respond,
 } = require("./_sheets");
+const { sendEmail } = require("./_email");
 
 // Map football-data.org team names to whatever you put in your fixtures sheet.
 // Add entries here whenever the API name doesn't exactly match yours.
-// e.g.   "United States": "USA"
 const TEAM_NAME_OVERRIDES = {
-  // Common variants (extend as needed once the WC draw is confirmed)
   "United States": "USA",
   "Korea Republic": "South Korea",
   "Côte d'Ivoire": "Ivory Coast",
@@ -34,7 +48,7 @@ function normaliseName(s) {
     .trim()
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "") // strip accents
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/\s+/g, " ");
 }
 
@@ -43,9 +57,33 @@ function teamMatches(apiName, sheetName) {
   const a = normaliseName(apiName);
   const b = normaliseName(sheetName);
   if (a === b) return true;
-  // Check overrides
   const override = TEAM_NAME_OVERRIDES[apiName];
   if (override && normaliseName(override) === b) return true;
+  return false;
+}
+
+// What the sheet should record for the team name, given an API name.
+// Applies the override map so e.g. "United States" becomes "USA".
+function sheetNameForApi(apiName) {
+  return TEAM_NAME_OVERRIDES[apiName] || apiName;
+}
+
+// Decide whether a sheet team name is a placeholder (i.e. teams not yet
+// confirmed). We treat anything that looks like a bracket descriptor as
+// a placeholder so the API can overwrite it freely.
+function isPlaceholderTeamName(name) {
+  const s = String(name || "").trim();
+  if (!s) return true;
+  const lower = s.toLowerCase();
+  if (lower.startsWith("winner ")) return true;
+  if (lower.startsWith("runner-up")) return true;
+  if (lower.startsWith("runner up")) return true;
+  if (lower.startsWith("loser ")) return true;
+  if (lower.startsWith("best 3rd")) return true;
+  if (lower.startsWith("best third")) return true;
+  if (lower.includes("tbd") || lower.includes("tbc")) return true;
+  if (/^match\s*\d+$/i.test(s)) return true;
+  if (/^\d+[a-z]?$/i.test(s)) return true; // "1A", "2B", etc.
   return false;
 }
 
@@ -55,11 +93,91 @@ function getResult(a, b) {
   return "D";
 }
 
-// Compute points for a single prediction against a (possibly in-progress) score
 function scoreOnePrediction(predA, predB, actA, actB, pointsResult, pointsExact) {
   if (predA === actA && predB === actB) return pointsExact;
   if (getResult(predA, predB) === getResult(actA, actB)) return pointsResult;
   return 0;
+}
+
+function colLetter(idx0) {
+  let n = idx0;
+  let s = "";
+  while (n >= 0) {
+    s = String.fromCharCode(65 + (n % 26)) + s;
+    n = Math.floor(n / 26) - 1;
+  }
+  return s;
+}
+
+function stageLabel(stage) {
+  const map = {
+    LAST_32: "Round of 32",
+    LAST_16: "Round of 16",
+    QUARTER_FINALS: "Quarter-final",
+    SEMI_FINALS: "Semi-final",
+    THIRD_PLACE: "Third place",
+    FINAL: "Final",
+    GROUP_STAGE: "Group stage",
+  };
+  return map[stage] || stage || "";
+}
+
+function londonDateTimeLabel(utcStr) {
+  return new Date(utcStr).toLocaleString("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+async function notifyFixtureRevealed({ team_a, team_b, flag_a, flag_b, stage, kickoff_utc }) {
+  try {
+    const to = process.env.ADMIN_NOTIFY_EMAIL;
+    if (!to) return;
+    const from = process.env.NOTIFY_FROM_EMAIL || "hello@pubquizdaily.com";
+    // Resolve email link base URL. Order of preference:
+    //  1. SITE_BASE_URL — manual override if someone really wants it
+    //  2. URL — Netlify auto-sets this per deploy context. On prod it'll be
+    //     https://guffbot.co.uk; on staging it'll be the netlify.app URL.
+    //  3. Hard-coded production fallback for safety.
+    const base =
+      process.env.SITE_BASE_URL ||
+      process.env.URL ||
+      "https://guffbot.co.uk";
+    const stageStr = stageLabel(stage);
+    const when = kickoff_utc ? londonDateTimeLabel(kickoff_utc) : "TBC";
+    const matchupPlain = `${team_a} v ${team_b}`;
+    const matchupHtml = `${flag_a || ""} ${escapeHtml(team_a)} <span style="color:#888"> v </span> ${flag_b || ""} ${escapeHtml(team_b)}`;
+
+    const subject = `🤖 New fixture: ${matchupPlain} (${stageStr})`;
+    const text =
+      `New ${stageStr} fixture confirmed:\n\n` +
+      `${matchupPlain}\n` +
+      `Kick-off: ${when}\n\n` +
+      `It's now live for predictions.\n${base}/predictions.html\n\n— GuffBot`;
+    const html =
+      `<div style="font-family:system-ui,sans-serif;color:#1a1610;line-height:1.55">` +
+      `<p style="font-size:1.05rem;margin:0 0 0.5rem"><strong>${escapeHtml(stageStr)} fixture confirmed</strong></p>` +
+      `<p style="font-size:1.3rem;margin:0.4rem 0">${matchupHtml}</p>` +
+      `<p style="color:#666;margin:0.4rem 0">Kick-off: ${escapeHtml(when)}</p>` +
+      `<p style="color:#666;margin:0.8rem 0">It's now live for predictions.</p>` +
+      `<p><a href="${base}/predictions.html" style="display:inline-block;background:#1d3557;color:#fff;padding:0.55rem 1rem;border-radius:4px;text-decoration:none;font-weight:600">View on World Guff →</a></p>` +
+      `<hr style="border:none;border-top:1px solid #eee;margin:1rem 0">` +
+      `<p style="color:#999;font-size:0.85rem;margin:0">— GuffBot</p>` +
+      `</div>`;
+    await sendEmail({ from, to, subject, text, html });
+  } catch (e) {
+    console.error("notifyFixtureRevealed failed", e);
+  }
 }
 
 exports.handler = async (event, context) => {
@@ -74,13 +192,12 @@ exports.handler = async (event, context) => {
 
     const competition = process.env.SYNC_COMPETITION_CODE || "WC";
 
-    // ── Fetch in-play + recently-finished matches ─────────────
-    // We pull a wider set than just LIVE so we also catch FT transitions.
-    const url = `https://api.football-data.org/v4/competitions/${competition}/matches?status=LIVE,IN_PLAY,PAUSED,FINISHED`;
-
-    const apiRes = await fetch(url, {
-      headers: { "X-Auth-Token": apiKey },
-    });
+    // ── Fetch ALL WC matches (not just live) ───────────────────
+    // We need scheduled matches too so we can pick up newly-confirmed
+    // knockout team names. The free tier rate limit is 10/min; this is
+    // one call every 5 minutes — well within budget.
+    const url = `https://api.football-data.org/v4/competitions/${competition}/matches`;
+    const apiRes = await fetch(url, { headers: { "X-Auth-Token": apiKey } });
 
     if (!apiRes.ok) {
       const text = await apiRes.text().catch(() => "");
@@ -96,9 +213,10 @@ exports.handler = async (event, context) => {
     const apiMatches = Array.isArray(data.matches) ? data.matches : [];
 
     // ── Read sheet state ──────────────────────────────────────
-    const [fixtureRows, predRows] = await Promise.all([
-      getRange("fixtures!A:L"),
+    const [fixtureRows, predRows, flagsRows] = await Promise.all([
+      getRange("fixtures!A:Z"),
       getRange("predictions!A:G"),
+      getRange("team_flags!A:B").catch(() => []),
     ]);
 
     if (fixtureRows.length < 2) {
@@ -108,56 +226,116 @@ exports.handler = async (event, context) => {
     const fixtureHeaders = fixtureRows[0];
     const fixtures = toObjects(fixtureRows);
 
+    const idxFixtureId = fixtureHeaders.indexOf("fixture_id");
+    const idxTeamA = fixtureHeaders.indexOf("team_a");
+    const idxTeamB = fixtureHeaders.indexOf("team_b");
+    const idxFlagA = fixtureHeaders.indexOf("flag_a");
+    const idxFlagB = fixtureHeaders.indexOf("flag_b");
+    const idxLive = fixtureHeaders.indexOf("live");
     const idxScoreA = fixtureHeaders.indexOf("score_a");
     const idxScoreB = fixtureHeaders.indexOf("score_b");
+    const idxApiMatchId = fixtureHeaders.indexOf("api_match_id"); // optional
+
     if (idxScoreA === -1 || idxScoreB === -1) {
       return respond(500, { ok: false, reason: "score columns missing" });
     }
 
-    // ── Match each API result to a fixture row ────────────────
-    const liveSnapshot = []; // for live_state tab
-    const fixtureUpdates = []; // { rowNumber, score_a, score_b }
-    let scoresChanged = false;
+    // Build flag lookup (team name → emoji)
+    const flagByTeam = {};
+    if (flagsRows && flagsRows.length > 1) {
+      for (let i = 1; i < flagsRows.length; i++) {
+        const [name, flag] = flagsRows[i] || [];
+        if (name && flag) {
+          flagByTeam[normaliseName(name)] = flag;
+        }
+      }
+    }
+    function flagFor(teamName) {
+      return flagByTeam[normaliseName(teamName)] || "🏴";
+    }
 
-    for (const apiMatch of apiMatches) {
+    // ── Match each API row to a sheet row ──────────────────────
+    // We try in order:
+    //   1. api_match_id column (most reliable, knockouts after bootstrap)
+    //   2. team-name pair (group stage and any unbootstrapped rows)
+    function findSheetRow(apiMatch) {
+      if (idxApiMatchId !== -1) {
+        const apiId = String(apiMatch.id);
+        for (let i = 0; i < fixtures.length; i++) {
+          if (String(fixtures[i].api_match_id || "") === apiId) {
+            return { idx: i, row: fixtures[i] };
+          }
+        }
+      }
       const homeName = apiMatch.homeTeam && apiMatch.homeTeam.name;
       const awayName = apiMatch.awayTeam && apiMatch.awayTeam.name;
-      if (!homeName || !awayName) continue;
-
-      // Find fixture by team-name pair
-      let sheetRowIdx = -1; // 1-indexed sheet row (header is row 1, so first data row is 2)
-      let sheetRow = null;
+      if (!homeName || !awayName) return null;
       for (let i = 0; i < fixtures.length; i++) {
         const f = fixtures[i];
         if (
           teamMatches(homeName, f.team_a) &&
           teamMatches(awayName, f.team_b)
         ) {
-          sheetRowIdx = i + 2; // 1-based, plus header
-          sheetRow = f;
-          break;
+          return { idx: i, row: f };
         }
       }
+      return null;
+    }
 
-      if (!sheetRow) continue; // not in our fixtures (e.g. group-stage match for unrelated team)
+    const liveSnapshot = [];
+    const fixtureScoreUpdates = [];
+    const fixtureNameUpdates = [];
+    let scoresChanged = false;
 
+    for (const apiMatch of apiMatches) {
+      const homeName = apiMatch.homeTeam && apiMatch.homeTeam.name;
+      const awayName = apiMatch.awayTeam && apiMatch.awayTeam.name;
+
+      const found = findSheetRow(apiMatch);
+      if (!found) continue;
+      const sheetRowIdx = found.idx + 2;
+      const sheetRow = found.row;
+
+      // ── KNOCKOUT NAMING ────────────────────────────────────
+      const apiHasRealTeams =
+        apiMatch.homeTeam &&
+        apiMatch.homeTeam.id &&
+        apiMatch.awayTeam &&
+        apiMatch.awayTeam.id &&
+        homeName &&
+        awayName;
+      const sheetHasPlaceholders =
+        isPlaceholderTeamName(sheetRow.team_a) ||
+        isPlaceholderTeamName(sheetRow.team_b);
+
+      if (apiHasRealTeams && sheetHasPlaceholders) {
+        const newTeamA = sheetNameForApi(homeName);
+        const newTeamB = sheetNameForApi(awayName);
+        fixtureNameUpdates.push({
+          rowNumber: sheetRowIdx,
+          fixture_id: sheetRow.fixture_id,
+          team_a: newTeamA,
+          team_b: newTeamB,
+          flag_a: flagFor(newTeamA),
+          flag_b: flagFor(newTeamB),
+          stage: sheetRow.stage,
+          kickoff_utc: sheetRow.kickoff_utc,
+        });
+      }
+
+      // ── SCORE SYNC ─────────────────────────────────────────
       const score = apiMatch.score && apiMatch.score.fullTime;
       const apiHome = score && score.home != null ? score.home : null;
       const apiAway = score && score.away != null ? score.away : null;
-      if (apiHome == null || apiAway == null) continue; // no score yet
 
-      // Read what the sheet currently has
-      const sheetHomeStr = String(sheetRow.score_a ?? "");
-      const sheetAwayStr = String(sheetRow.score_b ?? "");
-      const sheetHome = sheetHomeStr === "" ? null : parseInt(sheetHomeStr);
-      const sheetAway = sheetAwayStr === "" ? null : parseInt(sheetAwayStr);
-
-      // Live state snapshot — even if score hasn't changed, we always refresh
-      // the live_state tab so the banner shows current minute / status.
       const status = apiMatch.status || "";
-      const minute = apiMatch.minute || null; // string like "73" for in-play, null otherwise
+      const minute = apiMatch.minute || null;
 
-      if (status === "LIVE" || status === "IN_PLAY" || status === "PAUSED") {
+      if (
+        (status === "LIVE" || status === "IN_PLAY" || status === "PAUSED") &&
+        apiHome != null &&
+        apiAway != null
+      ) {
         liveSnapshot.push({
           fixture_id: sheetRow.fixture_id,
           team_a: sheetRow.team_a,
@@ -171,25 +349,77 @@ exports.handler = async (event, context) => {
         });
       }
 
-      // Score changed? Schedule a sheet update.
-      if (apiHome !== sheetHome || apiAway !== sheetAway) {
-        scoresChanged = true;
-        fixtureUpdates.push({
-          rowNumber: sheetRowIdx,
-          score_a: apiHome,
-          score_b: apiAway,
-        });
+      if (apiHome != null && apiAway != null) {
+        const sheetHomeStr = String(sheetRow.score_a ?? "");
+        const sheetAwayStr = String(sheetRow.score_b ?? "");
+        const sheetHome = sheetHomeStr === "" ? null : parseInt(sheetHomeStr);
+        const sheetAway = sheetAwayStr === "" ? null : parseInt(sheetAwayStr);
+        if (apiHome !== sheetHome || apiAway !== sheetAway) {
+          scoresChanged = true;
+          fixtureScoreUpdates.push({
+            rowNumber: sheetRowIdx,
+            score_a: apiHome,
+            score_b: apiAway,
+          });
+        }
       }
     }
 
-    // ── Apply fixture score updates (one cell at a time — small N) ──
-    if (fixtureUpdates.length > 0) {
-      // Compute column letters for score_a / score_b
-      const colA = String.fromCharCode(65 + idxScoreA);
-      const colB = String.fromCharCode(65 + idxScoreB);
-      for (const u of fixtureUpdates) {
-        // Use a 2-cell range like "fixtures!H5:I5" since the columns are adjacent.
-        // But guard for non-adjacency too.
+    // ── Apply knockout name updates ────────────────────────────
+    let predsWipedTotal = 0;
+    for (const u of fixtureNameUpdates) {
+      if (idxTeamA !== -1) {
+        await updateCell(`fixtures!${colLetter(idxTeamA)}${u.rowNumber}`, u.team_a);
+      }
+      if (idxTeamB !== -1) {
+        await updateCell(`fixtures!${colLetter(idxTeamB)}${u.rowNumber}`, u.team_b);
+      }
+      if (idxFlagA !== -1) {
+        await updateCell(`fixtures!${colLetter(idxFlagA)}${u.rowNumber}`, u.flag_a);
+      }
+      if (idxFlagB !== -1) {
+        await updateCell(`fixtures!${colLetter(idxFlagB)}${u.rowNumber}`, u.flag_b);
+      }
+      if (idxLive !== -1) {
+        await updateCell(`fixtures!${colLetter(idxLive)}${u.rowNumber}`, "TRUE");
+      }
+
+      // Safety net: wipe any existing predictions for this fixture.
+      const predHeaders = predRows[0] || [];
+      const idxPFixId = predHeaders.indexOf("fixture_id");
+      const idxPredA = predHeaders.indexOf("pred_a");
+      const idxPredB = predHeaders.indexOf("pred_b");
+      const idxPredPts = predHeaders.indexOf("points_awarded");
+      if (idxPFixId >= 0 && idxPredA >= 0 && idxPredB >= 0) {
+        for (let r = 1; r < predRows.length; r++) {
+          const row = predRows[r];
+          if (!row || !row.length) continue;
+          if (row[idxPFixId] !== u.fixture_id) continue;
+          const sheetRowNum = r + 1;
+          await updateCell(`predictions!${colLetter(idxPredA)}${sheetRowNum}`, "");
+          await updateCell(`predictions!${colLetter(idxPredB)}${sheetRowNum}`, "");
+          if (idxPredPts >= 0) {
+            await updateCell(`predictions!${colLetter(idxPredPts)}${sheetRowNum}`, "");
+          }
+          predsWipedTotal++;
+        }
+      }
+
+      await notifyFixtureRevealed({
+        team_a: u.team_a,
+        team_b: u.team_b,
+        flag_a: u.flag_a,
+        flag_b: u.flag_b,
+        stage: u.stage,
+        kickoff_utc: u.kickoff_utc,
+      });
+    }
+
+    // ── Apply score updates ────────────────────────────────────
+    if (fixtureScoreUpdates.length > 0) {
+      const colA = colLetter(idxScoreA);
+      const colB = colLetter(idxScoreB);
+      for (const u of fixtureScoreUpdates) {
         if (idxScoreB === idxScoreA + 1) {
           await batchUpdate(
             `fixtures!${colA}${u.rowNumber}:${colB}${u.rowNumber}`,
@@ -202,13 +432,10 @@ exports.handler = async (event, context) => {
       }
     }
 
-    // ── Recalculate points for affected fixtures ──────────────
-    // We only touch predictions for fixtures whose score actually changed.
-    // (Recalculating *all* predictions on every poll would burn write quota.)
+    // ── Recalculate points for affected fixtures ───────────────
     let predsRecalculated = 0;
     if (scoresChanged) {
-      // Need a fresh read of fixtures since we just wrote new scores.
-      const refreshedFixturesRows = await getRange("fixtures!A:L");
+      const refreshedFixturesRows = await getRange("fixtures!A:Z");
       const refreshedFixtures = toObjects(refreshedFixturesRows);
       const fixtureMap = {};
       for (const f of refreshedFixtures) {
@@ -216,7 +443,7 @@ exports.handler = async (event, context) => {
       }
 
       const changedFixtureIds = new Set(
-        fixtureUpdates
+        fixtureScoreUpdates
           .map((u) => fixtures[u.rowNumber - 2])
           .filter(Boolean)
           .map((f) => f.fixture_id)
@@ -229,7 +456,7 @@ exports.handler = async (event, context) => {
       const idxPoints = predHeaders.indexOf("points_awarded");
 
       if (idxPredA >= 0 && idxPredB >= 0 && idxFixId >= 0 && idxPoints >= 0) {
-        const colPoints = String.fromCharCode(65 + idxPoints);
+        const colPoints = colLetter(idxPoints);
         for (let r = 1; r < predRows.length; r++) {
           const row = predRows[r];
           if (!row || !row.length) continue;
@@ -262,7 +489,7 @@ exports.handler = async (event, context) => {
           );
           const oldPoints = String(row[idxPoints] ?? "");
           if (oldPoints !== String(newPoints)) {
-            const sheetRowNum = r + 1; // 1-based, header is row 1
+            const sheetRowNum = r + 1;
             await batchUpdate(
               `predictions!${colPoints}${sheetRowNum}`,
               [[newPoints]]
@@ -274,8 +501,6 @@ exports.handler = async (event, context) => {
     }
 
     // ── Write live_state snapshot ─────────────────────────────
-    // Single-row tab: clear it, then write the snapshot as a single JSON cell
-    // so we keep the schema simple.
     const stateRow = [
       new Date().toISOString(),
       JSON.stringify(liveSnapshot),
@@ -291,8 +516,10 @@ exports.handler = async (event, context) => {
     return respond(200, {
       ok: true,
       api_matches: apiMatches.length,
-      score_updates: fixtureUpdates.length,
+      score_updates: fixtureScoreUpdates.length,
+      name_updates: fixtureNameUpdates.length,
       preds_recalculated: predsRecalculated,
+      preds_wiped: predsWipedTotal,
       live_now: liveSnapshot.length,
       duration_ms: Date.now() - startedAt,
     });
@@ -302,9 +529,7 @@ exports.handler = async (event, context) => {
   }
 };
 
-// Cron: every 5 minutes, all the time.
-// (When the tournament's idle, the function still runs but returns quickly
-// because the football-data API will report no live matches.)
+// Cron: every 5 minutes.
 exports.config = {
   schedule: "*/5 * * * *",
 };
