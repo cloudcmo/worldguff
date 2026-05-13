@@ -99,6 +99,56 @@ function scoreOnePrediction(predA, predB, actA, actB, pointsResult, pointsExact)
   return 0;
 }
 
+// Extract the score that predictions should be judged against.
+//
+// Players predict the FULL-TIME score, where "full time" means after extra
+// time (if any) but BEFORE penalties. So:
+//   - Regular finish (group stage or knockout decided in 90'):
+//       fullTime is the 90' score → use it.
+//   - Knockout decided in extra time:
+//       fullTime is the 120' score (90' + ET goals) → use it.
+//   - Knockout decided on penalties:
+//       fullTime is INFLATED by the penalty count (per football-data.org
+//       convention — they treat penalties as part of fullTime). We can't use
+//       it directly. Instead reconstruct the 120' score as
+//       regularTime + extraTime.
+//
+// Returns { home, away } or { home: null, away: null } if no score available.
+function extractPredictionScore(apiMatch) {
+  const score = apiMatch && apiMatch.score;
+  if (!score) return { home: null, away: null };
+
+  const duration = score.duration || "REGULAR";
+
+  if (duration === "PENALTY_SHOOTOUT") {
+    // Use 120' score: regularTime + extraTime. Defensive on missing nodes.
+    const reg = score.regularTime || {};
+    const et = score.extraTime || {};
+    const regH = reg.home != null ? reg.home : null;
+    const regA = reg.away != null ? reg.away : null;
+    if (regH == null || regA == null) {
+      // Fall back to fullTime if regularTime is missing for some reason.
+      // This shouldn't happen for a match that went to pens, but defensive.
+      const ft = score.fullTime || {};
+      return {
+        home: ft.home != null ? ft.home : null,
+        away: ft.away != null ? ft.away : null,
+      };
+    }
+    const etH = et.home != null ? et.home : 0;
+    const etA = et.away != null ? et.away : 0;
+    return { home: regH + etH, away: regA + etA };
+  }
+
+  // Regular or extra-time finish: fullTime is exactly what we want
+  // (90' for regular, 120' for ET).
+  const ft = score.fullTime || {};
+  return {
+    home: ft.home != null ? ft.home : null,
+    away: ft.away != null ? ft.away : null,
+  };
+}
+
 function colLetter(idx0) {
   let n = idx0;
   let s = "";
@@ -324,9 +374,9 @@ exports.handler = async (event, context) => {
       }
 
       // ── SCORE SYNC ─────────────────────────────────────────
-      const score = apiMatch.score && apiMatch.score.fullTime;
-      const apiHome = score && score.home != null ? score.home : null;
-      const apiAway = score && score.away != null ? score.away : null;
+      // Use the "for-prediction" score (90' for groups & regular knockouts;
+      // 120' for knockouts going to ET or pens — penalties always excluded).
+      const { home: apiHome, away: apiAway } = extractPredictionScore(apiMatch);
 
       const status = apiMatch.status || "";
       const minute = apiMatch.minute || null;

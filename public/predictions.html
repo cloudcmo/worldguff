@@ -328,6 +328,35 @@ function renderSortToggle(mode) {
     </div>`;
 }
 
+// Knockout-stage detection. Group-stage fixtures have stage values like
+// "Group A"; knockouts are "Round of 32", "Round of 16", "Quarter-final",
+// "Semi-final", "Third place", "Final".
+function isKnockoutStage(stage) {
+  if (!stage) return false;
+  const s = String(stage).toLowerCase();
+  return (
+    s.startsWith("round of") ||
+    s.startsWith("quarter") ||
+    s.startsWith("semi") ||
+    s.startsWith("third") ||
+    s === "final"
+  );
+}
+
+function sectionContainsKnockout(section) {
+  if (!section || !section.matches) return false;
+  return section.matches.some((m) => isKnockoutStage(m.stage));
+}
+
+function renderKnockoutNote() {
+  return `
+    <div class="card knockout-note-card" style="border-left:3px solid var(--mustard);padding:0.9rem 1rem;margin-bottom:1rem">
+      <div style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--mustard);font-weight:700;margin-bottom:0.35rem">⚠ Knockout rule</div>
+      <div style="font-family:var(--font-display);font-size:0.95rem;color:var(--ink);line-height:1.4;margin-bottom:0.3rem">Predict the full-time score, including any extra time.</div>
+      <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--ink-mute);line-height:1.5">Penalty shootouts don't count. A match that ends 1-1 (90') then 1-1 (after ET) is recorded as a 1-1 draw for World Guff purposes — even if it goes on to be settled on pens.</div>
+    </div>`;
+}
+
 // ── Poll interspersion ───────────────────────────────────────────────
 const POLL_INTERVAL = 4;
 
@@ -392,7 +421,16 @@ function renderFixtures(fixtures) {
   const woven = weaveWithPolls(sections, pollsInList);
 
   let html = renderSortToggle(mode);
+  let knockoutNoteShown = false;
   for (const section of woven) {
+    // Insert the knockout rule note above the first section that contains
+    // any knockout-stage fixture. Both "by stage" and "by date" modes are
+    // handled: in stage mode this lands above "Round of 32"; in date mode
+    // it lands above whichever date card first contains a knockout match.
+    if (!knockoutNoteShown && sectionContainsKnockout(section)) {
+      html += renderKnockoutNote();
+      knockoutNoteShown = true;
+    }
     html += `<div class="card">
       <div class="card-header">
         <h2>${section.title}</h2>
