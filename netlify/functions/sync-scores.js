@@ -36,11 +36,11 @@ const { sendEmail } = require("./_email");
 // Map football-data.org team names to whatever you put in your fixtures sheet.
 // Add entries here whenever the API name doesn't exactly match yours.
 const TEAM_NAME_OVERRIDES = {
+  "Bosnia-Herzegovina": "Bosnia & Herzegovina",
+  "Cape Verde Islands": "Cape Verde",
+  "Congo DR": "DR Congo",
+  "Turkey": "Türkiye",
   "United States": "USA",
-  "Korea Republic": "South Korea",
-  "Côte d'Ivoire": "Ivory Coast",
-  "IR Iran": "Iran",
-  "Türkiye": "Turkey",
 };
 
 function normaliseName(s) {
