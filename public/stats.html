@@ -560,6 +560,104 @@
       letter-spacing: 0.04em;
     }
 
+    /* ── Prediction spread (what everyone picked) ───────────── */
+    .spread {
+      padding-top: 0.6rem;
+      margin-top: 0.55rem;
+      border-top: 1px dashed var(--line);
+    }
+    .spread-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin-bottom: 0.5rem;
+    }
+    .spread-head .coverage { color: var(--ink-faint); letter-spacing: 0.06em; }
+    .spread-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.4rem;
+    }
+    .spread-score {
+      flex-shrink: 0;
+      min-width: 3.1rem;
+      text-align: center;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.92rem;
+      letter-spacing: 0.03em;
+      padding: 0.18rem 0.45rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+      color: var(--ink);
+    }
+    .spread-score.top { color: var(--vfd-orange); }
+    .spread-track {
+      flex: 1;
+      height: 13px;
+      background: var(--bg-deep);
+      border: 1px solid var(--line);
+      border-radius: var(--r-pill);
+      overflow: hidden;
+    }
+    .spread-fill {
+      display: block;
+      height: 13px;
+      min-width: 6px;
+      border-radius: var(--r-pill);
+      transition: width 0.4s ease;
+    }
+    .spread-fill.home { background: var(--mustard); }
+    .spread-fill.draw { background: var(--lavender); }
+    .spread-fill.away { background: var(--peach); }
+    .spread-count {
+      flex-shrink: 0;
+      min-width: 1.8rem;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-mute);
+    }
+    .spread-more {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-faint);
+      letter-spacing: 0.04em;
+      margin-top: 0.15rem;
+    }
+    .spread-outlier {
+      margin-top: 0.55rem;
+      padding: 0.45rem 0.65rem;
+      background: rgba(184, 164, 240, 0.07);
+      border: 1px dashed var(--lavender);
+      border-radius: var(--r-tight);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink);
+      letter-spacing: 0.01em;
+      line-height: 1.45;
+    }
+    .spread-outlier .bold-score {
+      font-family: var(--font-display);
+      font-weight: 900;
+      color: var(--lavender);
+      letter-spacing: 0.03em;
+    }
+    .spread-coverage-line {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-mute);
+      text-align: right;
+      margin-top: 0.5rem;
+    }
+
     /* ── Empty state ────────────────────────────────────────── */
     .guff-empty {
       text-align: center;
@@ -951,6 +1049,55 @@ function renderLookahead(d) {
   return html;
 }
 
+function renderSpread(m, dist) {
+  const resultClass = (r) => (r === "H" ? "home" : r === "A" ? "away" : "draw");
+  const maxCount = dist[0].count;
+  const TOP_N = 4;
+  const shown = dist.slice(0, TOP_N);
+
+  const rows = shown.map((d, i) => {
+    const w = Math.round((d.count / maxCount) * 100);
+    return `<div class="spread-row">
+      <span class="spread-score ${i === 0 ? "top" : ""}">${d.score.replace("-", "–")}</span>
+      <span class="spread-track"><span class="spread-fill ${resultClass(d.result)}" style="width:${w}%"></span></span>
+      <span class="spread-count">×${d.count}</span>
+    </div>`;
+  }).join("");
+
+  // "+ N more scorelines" tail when the spread is longer than what we show.
+  const remaining = dist.length - shown.length;
+  const moreLine = remaining > 0
+    ? `<div class="spread-more">+ ${remaining} other scoreline${remaining !== 1 ? "s" : ""} predicted</div>`
+    : "";
+
+  // Anonymous outlier callout — boldest singleton, no names. Only worth
+  // showing if there's more than one prediction in (a lone outlier when
+  // only one person has predicted at all isn't interesting yet).
+  let outlierLine = "";
+  const total = m.total_preds || 0;
+  if (Array.isArray(m.outliers) && m.outliers.length > 0 && total >= 3) {
+    const bold = m.outliers[0];
+    // Only call it out if it's genuinely a lone, non-obvious pick.
+    if (bold.total_goals >= 3) {
+      outlierLine = `<div class="spread-outlier">
+        🎢 Boldest call: <span class="bold-score">${bold.score.replace("-", "–")}</span>
+        — just <strong>1 brave soul</strong> sees it that way
+      </div>`;
+    }
+  }
+
+  return `<div class="spread">
+    <div class="spread-head">
+      <span>What everyone predicted</span>
+      <span class="coverage">${total} in</span>
+    </div>
+    ${rows}
+    ${moreLine}
+    ${outlierLine}
+    <div class="spread-coverage-line">${m.coverage_pct}% submitted</div>
+  </div>`;
+}
+
 function renderPreview(m) {
   const counts = m.result_counts;
   const total = counts.H + counts.D + counts.A;
@@ -976,7 +1123,11 @@ function renderPreview(m) {
     : `<div class="recap-stat-line" style="text-align:center">No predictions in yet.</div>`;
 
   let aside = "";
-  if (m.top_score && m.top_score_count >= 2) {
+  const dist = m.score_distribution;
+  if (Array.isArray(dist) && dist.length > 0) {
+    aside = renderSpread(m, dist);
+  } else if (m.top_score && m.top_score_count >= 2) {
+    // Fallback for the older backend payload (no score_distribution yet).
     aside = `<div class="preview-aside">
       Most popular score: <span class="pop-score">${m.top_score.replace("-", "–")}</span>
       <span style="opacity:0.7">· ${m.top_score_count} of you</span>
