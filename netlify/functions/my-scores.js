@@ -32,7 +32,7 @@ exports.handler = async (event) => {
     getRange("general_predictions!A:H"),
     getRange("gp_responses!A:F"),
     getRange("polls!A:E"),
-    getRange("poll_responses!A:D"),
+    getRange("poll_responses!A:E"),
   ]);
 
   const players = toObjects(playerRows);
