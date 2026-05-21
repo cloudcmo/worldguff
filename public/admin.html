@@ -394,6 +394,18 @@ const user = requireAuth();
 if (!user || !user.is_admin) window.location.href = "/predictions.html";
 buildNav();
 
+// The /leaderboard endpoint returns screen_name + real_name (not `name`),
+// so reading p.name directly renders "undefined". Derive a display name the
+// same way the rest of the app does, preferring the shared helper from
+// app.js and falling back gracefully if a field is missing.
+function adminName(p) {
+  if (typeof formatPlayerName === "function") {
+    const out = formatPlayerName(p);
+    if (out) return out;
+  }
+  return p.screen_name || p.real_name || p.name || "(no name)";
+}
+
 async function recalc() {
   const btn = document.getElementById("recalc-btn");
   const result = document.getElementById("recalc-result");
@@ -484,11 +496,11 @@ function renderPlayers(players) {
 
   el.innerHTML = players.map(p => `
     <div class="player-row">
-      <span class="player-name">${p.name}</span>
+      <span class="player-name">${adminName(p)}</span>
       <span class="player-pts">${p.points} pts</span>
       <input type="text" id="pin-${p.player_id}" placeholder="New PIN" maxlength="6" inputmode="numeric">
       <button class="btn" style="padding:0.45rem 0.9rem;font-size:0.7rem"
-        onclick="resetPin('${p.player_id}','${p.name}')">Reset</button>
+        onclick="resetPin('${p.player_id}','${escapeAttr(adminName(p))}')">Reset</button>
     </div>`).join("");
 }
 
@@ -516,8 +528,8 @@ function renderDeleteList(players) {
       : (p.is_admin ? '<span class="admin-tag">// ADMIN</span>' : '');
     return `
       <label class="delete-row${isMe ? " disabled" : ""}">
-        <input type="checkbox" class="del-cb" data-id="${p.player_id}" data-name="${escapeAttr(p.name)}" ${isMe ? "disabled" : ""} onchange="updateDeleteCounter()">
-        <span class="dr-name">${escapeHtml(p.name)}${tag}</span>
+        <input type="checkbox" class="del-cb" data-id="${p.player_id}" data-name="${escapeAttr(adminName(p))}" ${isMe ? "disabled" : ""} onchange="updateDeleteCounter()">
+        <span class="dr-name">${escapeHtml(adminName(p))}${tag}</span>
         <span class="dr-meta">${p.points} pts · ${p.predictions} preds</span>
       </label>`;
   }).join("")}</div>`;
@@ -581,7 +593,7 @@ function renderPreview(data, ids) {
   const t = data.totals;
   const rows = data.breakdown.map(b => `
     <tr>
-      <td>${escapeHtml(b.name)}</td>
+      <td>${escapeHtml(adminName(b))}</td>
       <td class="${b.predictions === 0 ? "num-zero" : ""}">${b.predictions}</td>
       <td class="${b.gp_responses === 0 ? "num-zero" : ""}">${b.gp_responses}</td>
       <td class="${b.poll_responses === 0 ? "num-zero" : ""}">${b.poll_responses}</td>
@@ -659,7 +671,7 @@ function renderAllPreds(players) {
   const rows = players.map(p => `
     <div class="lb-row">
       <span class="lb-rank">${p.rank}</span>
-      <span class="lb-name">${p.name}</span>
+      <span class="lb-name">${adminName(p)}</span>
       <span class="lb-pts">${p.points}</span>
       <span class="lb-meta">${p.exact} 🎯<br>${p.predictions} preds</span>
     </div>`).join("");
