@@ -15,6 +15,19 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="World Guff">
   <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* Muted, monospace technical line under the retry button. Kept visible
+       (not hidden) so a real failure stays diagnosable, but de-emphasised
+       so it doesn't read as the headline. */
+    .scores-error-detail {
+      margin-top: 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-faint);
+      word-break: break-word;
+    }
+  </style>
 </head>
 <body>
 <header class="site-header">
@@ -84,14 +97,38 @@ function dateKey(utcStr) {
 
 // ── Load ──────────────────────────────────────────────────────────────
 async function load() {
+  const content = document.getElementById("main-content");
+  content.innerHTML = `<div class="spinner"></div>`;
+  // Hide the summary header until we know the request succeeded — otherwise
+  // a stale "Your total" bar can linger above an error.
+  document.getElementById("scores-summary").style.display = "none";
   try {
     const data = await api("/my-scores");
     renderSummary(data.player);
     renderEverything(data);
   } catch (e) {
-    document.getElementById("main-content").innerHTML =
-      `<div class="empty-state"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
+    renderError(e);
   }
+}
+
+// ── Error state ──────────────────────────────────────────────────────
+// This is for a GENUINE request failure (network down, backend error,
+// expired session). It is deliberately distinct from the "nothing scored
+// yet" empty state below — we never want a real bug to masquerade as a
+// quiet pre-season. The real message stays visible so it's still
+// diagnosable, but it's wrapped in something that looks intentional.
+function renderError(e) {
+  const msg = (e && e.message) ? e.message : "Something went wrong";
+  document.getElementById("main-content").innerHTML = `
+    <div class="empty-state scores-error">
+      <div class="icon">🤖💥</div>
+      <h3>The scoreboard's having a moment</h3>
+      <p>Couldn't load your scores just now. This is usually temporary — give it another go.</p>
+      <p style="margin-top:1.25rem">
+        <button class="btn blue" onclick="load()">↻ Try again</button>
+      </p>
+      <p class="scores-error-detail">${esc(msg)}</p>
+    </div>`;
 }
 
 function renderSummary(p) {
@@ -111,14 +148,16 @@ function renderEverything(data) {
   const hasInPlay = data.in_play.length > 0;
   const hasPolls = data.polls.length > 0;
 
-  // ── Empty state for brand-new users ──────────────────────────────
+  // ── Empty state for brand-new users (request succeeded, no data) ──
   if (!hasCompleted && !hasInPlay && !hasPolls) {
     content.innerHTML = `
       <div class="empty-state scores-empty">
-        <div class="icon">📋</div>
-        <h3>Nothing scored yet</h3>
-        <p>Once matches kick off and predictions are scored, your full breakdown will appear here — including every match, general prediction and poll.</p>
-        <p style="margin-top:1rem"><a href="/predictions.html" class="btn-link">→ Go make some picks</a></p>
+        <div class="icon">🏟️</div>
+        <h3>No scores on the board yet</h3>
+        <p>The matches haven't kicked off, so there's nothing to tally. Get your predictions in and your scores will show up here once the games begin.</p>
+        <p style="margin-top:1.25rem">
+          <a href="/predictions.html" class="btn">⚽ Make your picks</a>
+        </p>
       </div>`;
     return;
   }
