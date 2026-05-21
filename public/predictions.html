@@ -141,6 +141,42 @@ function esc(s) {
     .replace(/'/g, "&#39;");
 }
 
+// ── Realistic auto-pick score generator ──────────────────────────────
+// Auto-picks are drawn from the real-world frequency of football scorelines
+// rather than a uniform 0–5, so a 2–1 or 1–0 is far more likely than a 5–5.
+// Base figures are aggregate frequencies from large samples of real matches
+// (80k+ European league games, cross-checked against other large samples),
+// then nudged a touch toward tournament/group-stage scoring: fewer goalless
+// draws, slightly more decisive two-goal results. Every scoreline up to 6–6
+// keeps a tiny probability so freak results stay possible, just rare.
+// Weights are relative (they happen to sum to ~100); the sampler normalises.
+const SCORE_WEIGHTS = {
+  "1-1":11.462, "2-1":10.238, "1-0":9.836, "2-0":8.128, "1-2":7.523, "0-1":7.418,
+  "0-2":6.067, "2-2":5.846, "0-0":5.703, "3-1":4.047, "3-0":3.26, "1-3":3.189,
+  "3-2":2.468, "0-3":2.361, "2-3":1.998, "4-1":1.329, "4-0":1.124, "3-3":1.022,
+  "1-4":0.971, "0-4":0.818, "4-2":0.818, "2-4":0.613, "5-1":0.562, "5-0":0.46,
+  "1-5":0.358, "4-3":0.307, "0-5":0.307, "5-2":0.307, "3-4":0.256, "2-5":0.204,
+  "0-6":0.053, "1-6":0.053, "2-6":0.053, "3-5":0.053, "3-6":0.053, "4-4":0.053,
+  "4-5":0.053, "4-6":0.053, "5-3":0.053, "5-4":0.053, "5-5":0.053, "5-6":0.053,
+  "6-0":0.053, "6-1":0.053, "6-2":0.053, "6-3":0.053, "6-4":0.053, "6-5":0.053,
+  "6-6":0.053
+};
+const SCORE_ENTRIES = Object.entries(SCORE_WEIGHTS);
+const SCORE_TOTAL = SCORE_ENTRIES.reduce((s, [, w]) => s + w, 0);
+
+// Returns a realistic random scoreline as { a, b } (integers).
+function realisticScore() {
+  let r = Math.random() * SCORE_TOTAL;
+  for (const [k, w] of SCORE_ENTRIES) {
+    r -= w;
+    if (r <= 0) {
+      const [a, b] = k.split("-").map(Number);
+      return { a, b };
+    }
+  }
+  return { a: 1, b: 1 };
+}
+
 // ── Sort preference ───────────────────────────────────────────────────
 const SORT_KEY = "wg_fixture_sort";
 function getSortMode() {
@@ -600,7 +636,7 @@ async function autoguessAll() {
 
   const confirmed = confirm(
     `Auto-guess all ${remaining.length} remaining match${remaining.length !== 1 ? "es" : ""}?\n\n` +
-    `Random scores (0–5) will be saved. You can still edit each one before kick-off.`
+    `Realistic random scores will be saved (think 1–0, 2–1 — not 5–5). You can still edit each one before kick-off.`
   );
   if (!confirmed) return;
 
@@ -610,8 +646,7 @@ async function autoguessAll() {
 
   let okCount = 0, failCount = 0;
   for (const f of remaining) {
-    const a = Math.floor(Math.random() * 6);
-    const b = Math.floor(Math.random() * 6);
+    const { a, b } = realisticScore();
     try {
       await api("/submit", {
         method: "POST",
