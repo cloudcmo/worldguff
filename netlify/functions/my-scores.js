@@ -52,7 +52,7 @@ exports.handler = async (event) => {
 
   // ── Compute board (mirrors leaderboard.js logic exactly) ────────────
   const board = players
-    .filter((p) => p.player_id)
+    .filter((p) => p.player_id && p.screen_name)
     .map((p) => {
       const myPreds = predictions.filter((pr) => pr.player_id === p.player_id);
       const myGps = gpResponses.filter((r) => r.player_id === p.player_id);
@@ -89,7 +89,7 @@ exports.handler = async (event) => {
   board.sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points;
     if (b.exact !== a.exact) return b.exact - a.exact;
-    return a.screen_name.localeCompare(b.screen_name);
+    return (a.screen_name || "").localeCompare(b.screen_name || "");
   });
   // Ranks (handle ties)
   let lastPts = null,

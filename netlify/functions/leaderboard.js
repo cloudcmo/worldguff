@@ -94,7 +94,7 @@ exports.handler = async (event) => {
   board.sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points;
     if (b.exact !== a.exact) return b.exact - a.exact;
-    return a.screen_name.localeCompare(b.screen_name);
+    return a.screen_name.localeCompare(b.screen_name || "");
   });
 
   // Assign ranks (handles ties: same points = same rank)
