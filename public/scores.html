@@ -144,9 +144,17 @@ function renderEverything(data) {
   const content = document.getElementById("main-content");
   let html = "";
 
-  const hasCompleted = data.completed.length > 0;
-  const hasInPlay = data.in_play.length > 0;
-  const hasPolls = data.polls.length > 0;
+  // Defensive: default each section to an empty array if the backend omits
+  // it (or sends null). Without this, a missing field throws "Cannot read
+  // properties of undefined (reading 'length')" and dumps the user on the
+  // error screen — the original "Request failed" failure mode.
+  const completed = Array.isArray(data.completed) ? data.completed : [];
+  const inPlay = Array.isArray(data.in_play) ? data.in_play : [];
+  const polls = Array.isArray(data.polls) ? data.polls : [];
+
+  const hasCompleted = completed.length > 0;
+  const hasInPlay = inPlay.length > 0;
+  const hasPolls = polls.length > 0;
 
   // ── Empty state for brand-new users (request succeeded, no data) ──
   if (!hasCompleted && !hasInPlay && !hasPolls) {
@@ -167,12 +175,12 @@ function renderEverything(data) {
     html += `<div class="card scores-card">
       <div class="card-header scores-card-header">
         <h2>📋 Completed</h2>
-        <span class="stage-label">${data.completed.length} scored</span>
+        <span class="stage-label">${completed.length} scored</span>
       </div>
       <div class="card-body scores-card-body">`;
 
     // Group completed items by date (London time)
-    const grouped = groupCompletedByDate(data.completed);
+    const grouped = groupCompletedByDate(completed);
     for (const g of grouped) {
       html += `<div class="scores-date-divider">
         <span class="scores-date-label">${esc(g.heading)}</span>
@@ -191,13 +199,13 @@ function renderEverything(data) {
     html += `<div class="card scores-card">
       <div class="card-header scores-card-header scores-card-header-muted">
         <h2>⏳ Still in play</h2>
-        <span class="stage-label">${data.in_play.length} awaiting</span>
+        <span class="stage-label">${inPlay.length} awaiting</span>
       </div>
       <div class="card-body scores-card-body">
         <div class="scores-section-intro">
           Submitted, locked in, and waiting on the world. Points still possible on these.
         </div>`;
-    for (const item of data.in_play) {
+    for (const item of inPlay) {
       if (item.type === "match") html += renderInPlayMatch(item);
       else html += renderInPlayGp(item);
     }
@@ -209,13 +217,13 @@ function renderEverything(data) {
     html += `<div class="card scores-card scores-polls-card">
       <div class="card-header scores-card-header scores-card-header-fun">
         <h2>🎲 Polls you voted on</h2>
-        <span class="stage-label">${data.polls.length} answered</span>
+        <span class="stage-label">${polls.length} answered</span>
       </div>
       <div class="card-body scores-card-body">
         <div class="scores-section-intro scores-section-intro-fun">
           For fun — no points awarded. Tap any to see the full split.
         </div>`;
-    for (const p of data.polls) html += renderPoll(p);
+    for (const p of polls) html += renderPoll(p);
     html += `</div></div>`;
   }
 
