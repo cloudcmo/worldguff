@@ -50,12 +50,12 @@ exports.handler = async (event) => {
   for (const f of fixtures) if (f.fixture_id) fixtureMap[f.fixture_id] = f;
 
   const predHeaders = predRows[0] || [];
-  const updatedPredRows = [predHeaders];
 
-  let matchUpdated = 0;
+  const predPointsIdx = predHeaders.indexOf("points_awarded");
+  const predPointsCol = [];
 
   for (let i = 1; i < predRows.length; i++) {
-    const row = [...(predRows[i] || [])];
+    const row = predRows[i] || [];
     const obj = {};
     predHeaders.forEach((h, idx) => (obj[h] = row[idx] ?? ""));
 
@@ -85,21 +85,25 @@ exports.handler = async (event) => {
       }
     }
 
-    const pointsIdx = predHeaders.indexOf("points_awarded");
-    if (pointsIdx >= 0) {
-      // Pad row if shorter than headers
-      while (row.length < predHeaders.length) row.push("");
-      if (String(row[pointsIdx] ?? "") !== String(pointsAwarded)) matchUpdated++;
-      row[pointsIdx] = pointsAwarded;
+    if (predPointsIdx >= 0) {
+      const prev = String(obj.points_awarded ?? "");
+      if (prev !== String(pointsAwarded)) matchUpdated++;
     }
-    updatedPredRows.push(row);
+    // One cell per data row — the value for the points_awarded column only.
+    predPointsCol.push([pointsAwarded]);
   }
 
-  if (predRows.length > 1 && predHeaders.length > 0) {
-    const lastCol = colLetter(predHeaders.length);
+  // Write back ONLY the points_awarded column (not the whole sheet). This is
+  // critical: a full-sheet rewrite would clobber any prediction a player
+  // amended while this recalc was running, silently reverting their change
+  // and scoring the stale prediction. Touching only the points column means
+  // recalc and a concurrent amend (which writes pred_a/pred_b/submitted_at)
+  // never collide on the same cells.
+  if (predPointsCol.length > 0 && predPointsIdx >= 0) {
+    const col = colLetter(predPointsIdx + 1);
     await batchUpdate(
-      `predictions!A1:${lastCol}${updatedPredRows.length}`,
-      updatedPredRows
+      `predictions!${col}2:${col}${predPointsCol.length + 1}`,
+      predPointsCol
     );
   }
 
@@ -109,12 +113,13 @@ exports.handler = async (event) => {
   for (const g of gps) if (g.gp_id) gpMap[g.gp_id] = g;
 
   const gpRespHeaders = gpResponseRows[0] || [];
-  const updatedGpRows = [gpRespHeaders];
+  const gpPointsIdx = gpRespHeaders.indexOf("points_awarded");
+  const gpPointsCol = [];
 
   let gpUpdated = 0;
 
   for (let i = 1; i < gpResponseRows.length; i++) {
-    const row = [...(gpResponseRows[i] || [])];
+    const row = gpResponseRows[i] || [];
     const obj = {};
     gpRespHeaders.forEach((h, idx) => (obj[h] = row[idx] ?? ""));
 
@@ -143,20 +148,20 @@ exports.handler = async (event) => {
       pointsAwarded = isCorrect ? pointsAvailable : 0;
     }
 
-    const pointsIdx = gpRespHeaders.indexOf("points_awarded");
-    if (pointsIdx >= 0) {
-      while (row.length < gpRespHeaders.length) row.push("");
-      if (String(row[pointsIdx] ?? "") !== String(pointsAwarded)) gpUpdated++;
-      row[pointsIdx] = pointsAwarded;
+    if (gpPointsIdx >= 0) {
+      const prev = String(obj.points_awarded ?? "");
+      if (prev !== String(pointsAwarded)) gpUpdated++;
     }
-    updatedGpRows.push(row);
+    gpPointsCol.push([pointsAwarded]);
   }
 
-  if (gpResponseRows.length > 1 && gpRespHeaders.length > 0) {
-    const lastCol = colLetter(gpRespHeaders.length);
+  // Same single-column write-back as predictions above — only touch the
+  // points_awarded column, never the whole sheet.
+  if (gpPointsCol.length > 0 && gpPointsIdx >= 0) {
+    const col = colLetter(gpPointsIdx + 1);
     await batchUpdate(
-      `gp_responses!A1:${lastCol}${updatedGpRows.length}`,
-      updatedGpRows
+      `gp_responses!${col}2:${col}${gpPointsCol.length + 1}`,
+      gpPointsCol
     );
   }
 
