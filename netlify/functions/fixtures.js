@@ -1,4 +1,4 @@
-const { getRange, toObjects, respond } = require("./_sheets");
+const { getRange, toObjects, isTrue, respond } = require("./_sheets");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
@@ -8,7 +8,7 @@ exports.handler = async (event) => {
   const now = new Date();
 
   const live = fixtures
-    .filter((f) => f.live === "TRUE")
+    .filter((f) => isTrue(f.live))
     .map((f) => {
       // kickoff_utc stored as ISO string e.g. "2026-06-11T19:00:00Z"
       const kickoff = new Date(f.kickoff_utc);

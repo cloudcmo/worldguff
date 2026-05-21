@@ -93,6 +93,77 @@ function getResult(a, b) {
   return "D";
 }
 
+// Normalise for GP text comparison — MUST match score.js's normalise()
+// exactly so the automatic and manual recalc paths score GPs identically.
+function normaliseGpAnswer(s) {
+  return String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+// Score general predictions in-line during sync, so that filling in a
+// correct_answer in the general_predictions tab gets picked up on the next
+// run with no manual recalc. Mirrors score.js's GP logic exactly, and writes
+// back ONLY the points_awarded column (never the whole sheet). Returns the
+// number of gp_responses whose points changed.
+async function scoreGeneralPredictions() {
+  const [gpRows, gpResponseRows] = await Promise.all([
+    getRange("general_predictions!A:H"),
+    getRange("gp_responses!A:F"),
+  ]);
+
+  const gps = toObjects(gpRows);
+  const gpMap = {};
+  for (const g of gps) if (g.gp_id) gpMap[g.gp_id] = g;
+
+  const headers = gpResponseRows[0] || [];
+  const pointsIdx = headers.indexOf("points_awarded");
+  if (pointsIdx < 0 || gpResponseRows.length < 2) return 0;
+
+  const pointsCol = [];
+  let changed = 0;
+
+  for (let i = 1; i < gpResponseRows.length; i++) {
+    const row = gpResponseRows[i] || [];
+    const obj = {};
+    headers.forEach((h, idx) => (obj[h] = row[idx] ?? ""));
+
+    const gp = gpMap[obj.gp_id];
+    let pointsAwarded = "";
+
+    if (
+      gp &&
+      gp.correct_answer !== undefined &&
+      gp.correct_answer !== "" &&
+      obj.answer !== ""
+    ) {
+      const pointsAvailable = parseInt(gp.points_available || "0");
+      let isCorrect = false;
+      if (gp.answer_type === "number") {
+        const userVal = parseFloat(obj.answer);
+        const correctVal = parseFloat(gp.correct_answer);
+        isCorrect =
+          !isNaN(userVal) && !isNaN(correctVal) && userVal === correctVal;
+      } else {
+        isCorrect =
+          normaliseGpAnswer(obj.answer) === normaliseGpAnswer(gp.correct_answer);
+      }
+      pointsAwarded = isCorrect ? pointsAvailable : 0;
+    }
+
+    if (String(obj.points_awarded ?? "") !== String(pointsAwarded)) changed++;
+    pointsCol.push([pointsAwarded]);
+  }
+
+  if (pointsCol.length > 0) {
+    // NOTE: colLetter here is 0-indexed (idx0=0 -> "A"), so pass pointsIdx as-is.
+    const col = colLetter(pointsIdx);
+    await batchUpdate(
+      `gp_responses!${col}2:${col}${pointsCol.length + 1}`,
+      pointsCol
+    );
+  }
+  return changed;
+}
+
 function scoreOnePrediction(predA, predB, actA, actB, pointsResult, pointsExact) {
   if (predA === actA && predB === actB) return pointsExact;
   if (getResult(predA, predB) === getResult(actA, actB)) return pointsResult;
@@ -550,6 +621,17 @@ exports.handler = async (event, context) => {
       }
     }
 
+    // ── Score general predictions (auto, no manual recalc needed) ──
+    // Picks up any GP where you've filled in correct_answer in the sheet.
+    // Isolated in its own try/catch: if GP scoring fails, the core score
+    // sync above has already succeeded and must still report success.
+    let gpsScored = 0;
+    try {
+      gpsScored = await scoreGeneralPredictions();
+    } catch (e) {
+      console.warn("general-prediction scoring failed:", e.message);
+    }
+
     // ── Write live_state snapshot ─────────────────────────────
     const stateRow = [
       new Date().toISOString(),
@@ -570,6 +652,7 @@ exports.handler = async (event, context) => {
       name_updates: fixtureNameUpdates.length,
       preds_recalculated: predsRecalculated,
       preds_wiped: predsWipedTotal,
+      gps_scored: gpsScored,
       live_now: liveSnapshot.length,
       duration_ms: Date.now() - startedAt,
     });

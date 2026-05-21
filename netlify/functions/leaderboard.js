@@ -1,4 +1,4 @@
-const { getRange, toObjects, respond } = require("./_sheets");
+const { getRange, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 
 exports.handler = async (event) => {
@@ -36,7 +36,7 @@ exports.handler = async (event) => {
 
   // Total live fixtures (used for "X/Y predicted" display)
   const total_fixtures = fixtures.filter(
-    (f) => f.live === "TRUE" && f.fixture_id
+    (f) => isTrue(f.live) && f.fixture_id
   ).length;
 
   // Build a lookup of fixture results & points configuration
@@ -80,7 +80,7 @@ exports.handler = async (event) => {
         player_id: p.player_id,
         screen_name: p.screen_name,
         real_name: p.real_name || "",
-        is_admin: p.is_admin === "TRUE",
+        is_admin: isTrue(p.is_admin),
         is_favourite: myFavouriteIds.has(p.player_id),
         points: matchPoints + gpPoints,
         match_points: matchPoints,
@@ -94,7 +94,7 @@ exports.handler = async (event) => {
   board.sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points;
     if (b.exact !== a.exact) return b.exact - a.exact;
-    return a.screen_name.localeCompare(b.screen_name || "");
+    return a.screen_name.localeCompare(b.screen_name);
   });
 
   // Assign ranks (handles ties: same points = same rank)

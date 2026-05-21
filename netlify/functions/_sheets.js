@@ -98,6 +98,16 @@ function toObjects(rows) {
   );
 }
 
+// Tolerant truthiness check for sheet boolean columns (live, is_admin,
+// has_other, etc.). Google Sheets stores a typed boolean as the string
+// "True"/"False" on export, but a hand-typed text cell is "TRUE"/"FALSE".
+// A strict === "TRUE" check silently fails on the former, which can make
+// the whole game look empty. Accept any common spelling/casing.
+function isTrue(v) {
+  if (v === true) return true;
+  return String(v == null ? "" : v).trim().toLowerCase() === "true";
+}
+
 function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
@@ -124,5 +134,6 @@ module.exports = {
   replaceSheetData,
   toObjects,
   respond,
+  isTrue,
   SHEET_ID,
 };

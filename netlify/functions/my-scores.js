@@ -1,4 +1,4 @@
-const { getRange, toObjects, respond } = require("./_sheets");
+const { getRange, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 
 /**
@@ -32,19 +32,19 @@ exports.handler = async (event) => {
     getRange("general_predictions!A:H"),
     getRange("gp_responses!A:F"),
     getRange("polls!A:E"),
-    getRange("poll_responses!A:E"),
+    getRange("poll_responses!A:D"),
   ]);
 
   const players = toObjects(playerRows);
   const fixtures = toObjects(fixtureRows).filter(
-    (f) => f.live === "TRUE" && f.fixture_id
+    (f) => isTrue(f.live) && f.fixture_id
   );
   const predictions = toObjects(predRows);
   const generalPredictions = toObjects(gpRows).filter(
-    (g) => g.live === "TRUE" && g.gp_id
+    (g) => isTrue(g.live) && g.gp_id
   );
   const gpResponses = toObjects(gpResponseRows);
-  const polls = toObjects(pollRows).filter((p) => p.live === "TRUE" && p.poll_id);
+  const polls = toObjects(pollRows).filter((p) => isTrue(p.live) && p.poll_id);
   const pollResponses = toObjects(pollResponseRows);
 
   // Build a fixtureMap once for exact-count tiebreak
@@ -52,7 +52,7 @@ exports.handler = async (event) => {
 
   // ── Compute board (mirrors leaderboard.js logic exactly) ────────────
   const board = players
-    .filter((p) => p.player_id && p.screen_name)
+    .filter((p) => p.player_id)
     .map((p) => {
       const myPreds = predictions.filter((pr) => pr.player_id === p.player_id);
       const myGps = gpResponses.filter((r) => r.player_id === p.player_id);
@@ -89,7 +89,7 @@ exports.handler = async (event) => {
   board.sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points;
     if (b.exact !== a.exact) return b.exact - a.exact;
-    return (a.screen_name || "").localeCompare(b.screen_name || "");
+    return a.screen_name.localeCompare(b.screen_name);
   });
   // Ranks (handle ties)
   let lastPts = null,
@@ -279,7 +279,7 @@ exports.handler = async (event) => {
         aggregate[r.answer] = (aggregate[r.answer] || 0) + 1;
       } else {
         aggregate["__other__"] = (aggregate["__other__"] || 0) + 1;
-        if (poll.has_other === "TRUE") otherAnswers.push(r.answer);
+        if (isTrue(poll.has_other)) otherAnswers.push(r.answer);
       }
     }
 
@@ -295,7 +295,7 @@ exports.handler = async (event) => {
       poll_id: poll.poll_id,
       question: poll.question,
       options,
-      has_other: poll.has_other === "TRUE",
+      has_other: isTrue(poll.has_other),
       my_answer: myAnswer,
       my_answer_pct: myAnswerPct,
       total_responses: total,

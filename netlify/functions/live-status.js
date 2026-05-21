@@ -9,7 +9,7 @@
 //     next_upcoming: { team_a, team_b, flag_a, flag_b, kickoff_utc } | null
 //   }
 
-const { getRange, toObjects, respond } = require("./_sheets");
+const { getRange, toObjects, isTrue, respond } = require("./_sheets");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
@@ -35,7 +35,7 @@ exports.handler = async (event) => {
 
     // ── Find most recent finished + next upcoming from fixtures ──
     const fixtures = toObjects(fixtureRows).filter(
-      (f) => f.live === "TRUE" && f.fixture_id
+      (f) => isTrue(f.live) && f.fixture_id
     );
 
     const now = new Date();

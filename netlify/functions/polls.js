@@ -1,4 +1,4 @@
-const { getRange, appendRow, toObjects, respond } = require("./_sheets");
+const { getRange, appendRow, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 
 exports.handler = async (event) => {
@@ -17,13 +17,13 @@ exports.handler = async (event) => {
     const responses = toObjects(responseRows);
 
     const result = polls
-      .filter((p) => p.live === "TRUE")
+      .filter((p) => isTrue(p.live))
       .map((poll) => {
         const pollResponses = responses.filter((r) => r.poll_id === poll.poll_id);
 
         // Parse options (pipe-separated in sheet)
         const options = poll.options.split("|").map((o) => o.trim()).filter(Boolean);
-        const has_other = poll.has_other === "TRUE";
+        const has_other = isTrue(poll.has_other);
 
         // Build aggregate
         const aggregate = {};
@@ -73,7 +73,7 @@ exports.handler = async (event) => {
     const polls = toObjects(pollRows);
     const poll = polls.find((p) => p.poll_id === poll_id);
     if (!poll) return respond(404, { error: "Poll not found" });
-    if (poll.live !== "TRUE") return respond(400, { error: "Poll not active" });
+    if (!isTrue(poll.live)) return respond(400, { error: "Poll not active" });
 
     // Check hasn't already voted
     const responseRows = await getRange("poll_responses!A:E");
@@ -86,7 +86,7 @@ exports.handler = async (event) => {
     // Validate answer is one of the options (or free text if has_other)
     const options = poll.options.split("|").map((o) => o.trim());
     const isValidOption = options.includes(answer);
-    const isOther = poll.has_other === "TRUE" && !isValidOption;
+    const isOther = isTrue(poll.has_other) && !isValidOption;
     if (!isValidOption && !isOther) return respond(400, { error: "Invalid answer" });
     if (isOther && answer.length > 200) return respond(400, { error: "Answer too long" });
 
