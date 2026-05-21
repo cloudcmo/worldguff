@@ -1,4 +1,4 @@
-const { getRange, appendRow, toObjects, batchUpdate, respond } = require("./_sheets");
+const { getRange, appendRow, toObjects, isTrue, batchUpdate, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 
 exports.handler = async (event) => {
@@ -26,7 +26,7 @@ exports.handler = async (event) => {
   const fixture = fixtures.find((f) => f.fixture_id === fixture_id);
 
   if (!fixture) return respond(404, { error: "Fixture not found" });
-  if (fixture.live !== "TRUE") return respond(400, { error: "Fixture not live" });
+  if (!isTrue(fixture.live)) return respond(400, { error: "Fixture not live" });
 
   const kickoff = new Date(fixture.kickoff_utc);
   if (new Date() >= kickoff) return respond(400, { error: "Predictions locked — match has started" });

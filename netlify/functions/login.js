@@ -1,4 +1,4 @@
-const { getRange, toObjects, respond } = require("./_sheets");
+const { getRange, toObjects, respond, isTrue } = require("./_sheets");
 const { signToken } = require("./_auth");
 const crypto = require("crypto");
 
@@ -30,7 +30,7 @@ exports.handler = async (event) => {
   const token = signToken({
     player_id: player.player_id,
     screen_name: player.screen_name,
-    is_admin: player.is_admin === "TRUE",
+    is_admin: isTrue(player.is_admin),
   });
 
   return respond(200, {
@@ -38,6 +38,6 @@ exports.handler = async (event) => {
     player_id: player.player_id,
     screen_name: player.screen_name,
     real_name: player.real_name || "",
-    is_admin: player.is_admin === "TRUE",
+    is_admin: isTrue(player.is_admin),
   });
 };
