@@ -645,20 +645,36 @@ async function autoguessAll() {
   btn.textContent = "🪄 Auto-guessing...";
 
   let okCount = 0, failCount = 0;
-  for (const f of remaining) {
-    const { a, b } = realisticScore();
-    try {
-      await api("/submit", {
-        method: "POST",
-        body: JSON.stringify({ fixture_id: f.fixture_id, pred_a: a, pred_b: b }),
-      });
-      okCount++;
-    } catch { failCount++; }
-  }
+  try {
+    for (const f of remaining) {
+      const { a, b } = realisticScore();
+      try {
+        await api("/submit", {
+          method: "POST",
+          body: JSON.stringify({ fixture_id: f.fixture_id, pred_a: a, pred_b: b }),
+        });
+        okCount++;
+        // Optimistically mark this fixture predicted in our local copy, so the
+        // re-render reflects the new state even if the Google Sheets read-back
+        // hasn't caught up yet (append propagation can lag a second or two).
+        const local = allFixtures.find(x => x.fixture_id === f.fixture_id);
+        if (local) local.prediction = { pred_a: a, pred_b: b };
+      } catch { failCount++; }
+    }
 
-  if (failCount === 0) toast(`🪄 All ${okCount} predictions saved!`);
-  else toast(`${okCount} saved, ${failCount} failed`, "error");
-  load();
+    if (failCount === 0) toast(`🪄 All ${okCount} predictions saved!`);
+    else toast(`${okCount} saved, ${failCount} failed — tap again to retry the rest`, "error");
+  } finally {
+    // Always restore the button to a usable state, whatever happened above.
+    // renderProgress (via load) will set the correct label/visibility; this
+    // guarantees it's never left stuck on "Auto-guessing…" or disabled.
+    btn.disabled = false;
+    // Re-render immediately from our optimistically-updated local state…
+    renderProgress(allFixtures);
+    // …then reconcile with the server. await so any late failure still leaves
+    // the button in a good state (finally already ran, but load refreshes data).
+    try { await load(); } catch (e) { /* load handles its own error UI */ }
+  }
 }
 
 // ── General Predictions ──────────────────────────────────────────────
