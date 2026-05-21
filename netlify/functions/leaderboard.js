@@ -112,5 +112,32 @@ exports.handler = async (event) => {
     }
   });
 
-  return respond(200, { leaderboard: board, total_fixtures });
+  // ── Caching to stay under the Google Sheets 60-reads/min/user quota ──
+  // The leaderboard body is identical for every viewer EXCEPT the per-user
+  // `is_favourite` stars. So we cache differently depending on who's asking:
+  //
+  //   • Logged-OUT ("see the table" view): no per-user data at all, so we
+  //     serve ONE shared copy from Netlify's edge for 60s. A whole crowd of
+  //     logged-out viewers then costs ~1 set of sheet reads per minute.
+  //
+  //   • Logged-IN: the response contains this user's favourite stars, so it
+  //     must NOT be shared at the edge (that would leak A's favourites to B).
+  //     We cache it PRIVATE — only in that user's own browser — for 60s, which
+  //     still kills the common burst: one person mashing refresh, or the live
+  //     banner re-triggering loads, no longer re-reads the sheet every time.
+  //
+  // 60s staleness is fine here: the table only moves on a score sync or recalc,
+  // and nobody watches the leaderboard goal-by-goal during a live match.
+  const cacheHeaders = user
+    ? {
+        // Private = this browser only, never a shared/edge cache.
+        "Cache-Control": "private, max-age=60",
+      }
+    : {
+        // Public = shareable. Edge-cache for 60s across all logged-out viewers.
+        "Cache-Control": "public, max-age=30, s-maxage=60",
+        "Netlify-CDN-Cache-Control": "public, s-maxage=60",
+      };
+
+  return respond(200, { leaderboard: board, total_fixtures }, cacheHeaders);
 };

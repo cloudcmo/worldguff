@@ -318,8 +318,15 @@ async function pollLive() {
   try {
     const state = await fetch("/.netlify/functions/live-status").then(r => r.json());
 
+    // Banner re-renders every poll (so the minute ticks visually), but we
+    // only want the EXPENSIVE leaderboard reload when something that affects
+    // points actually changes — a goal or a status change. Deliberately
+    // exclude `minute` here: the clock ticking every 30s must not trigger a
+    // full leaderboard re-read (that was multiplying our Google Sheets reads
+    // during live matches for no benefit — the table doesn't change just
+    // because a minute passed).
     const sig = JSON.stringify({
-      live: (state.live || []).map(m => `${m.fixture_id}:${m.score_a}-${m.score_b}:${m.minute}:${m.status}`),
+      live: (state.live || []).map(m => `${m.fixture_id}:${m.score_a}-${m.score_b}:${m.status}`),
       finished: state.last_finished ? `${state.last_finished.team_a}-${state.last_finished.team_b}-${state.last_finished.score_a}-${state.last_finished.score_b}` : null,
     });
 
