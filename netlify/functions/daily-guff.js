@@ -491,14 +491,32 @@ exports.handler = async (event) => {
         scoreCounts[k] = (scoreCounts[k] || 0) + 1;
       }
 
-      let topScore = null;
-      let topScoreCount = 0;
-      for (const [k, n] of Object.entries(scoreCounts)) {
-        if (n > topScoreCount) {
-          topScore = k;
-          topScoreCount = n;
-        }
-      }
+      // Full ranked distribution of every predicted scoreline. Sorted by
+      // count (desc), then by the score string for a stable order on ties.
+      // Each entry carries the H/D/A outcome so the frontend can colour it.
+      const scoreDistribution = Object.entries(scoreCounts)
+        .map(([k, n]) => {
+          const [sa, sb] = k.split("-").map((x) => parseInt(x));
+          return { score: k, count: n, result: getResult(sa, sb) };
+        })
+        .sort((a, b) => b.count - a.count || a.score.localeCompare(b.score));
+
+      const topScore = scoreDistribution.length ? scoreDistribution[0].score : null;
+      const topScoreCount = scoreDistribution.length ? scoreDistribution[0].count : 0;
+
+      // Anonymous outliers: scorelines exactly one person predicted. These
+      // power the "1 brave soul picked 4-4" callout. Names are deliberately
+      // NOT included — only the lone scoreline and the fact it stands alone.
+      // We surface only the more eye-catching singletons (higher combined
+      // goals first) so the callout highlights genuinely bold calls rather
+      // than a mundane lone 1-0.
+      const outliers = scoreDistribution
+        .filter((d) => d.count === 1)
+        .map((d) => {
+          const [sa, sb] = d.score.split("-").map((x) => parseInt(x));
+          return { score: d.score, result: d.result, total_goals: sa + sb };
+        })
+        .sort((a, b) => b.total_goals - a.total_goals);
 
       const totalPreds = matchPreds.length;
       const totalPlayers = players.length;
@@ -550,6 +568,8 @@ exports.handler = async (event) => {
             : "Draw",
         top_score: topScore,
         top_score_count: topScoreCount,
+        score_distribution: scoreDistribution,
+        outliers,
         diversity: entropy,
       };
     });
