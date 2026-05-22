@@ -1,13 +1,14 @@
 const { getRange, toObjects, isTrue, respond } = require("./_sheets");
-const { verifyToken } = require("./_auth");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
-  // Logged-out callers (the "See the table" CTA) still get the leaderboard,
-  // they just don't get any favourite stars. Only do the favourites lookup
-  // when there's a valid user.
-  const user = verifyToken(event.headers.authorization);
+  // The leaderboard is now identical for every viewer (no per-user data), so
+  // it can be served from a single shared edge cache — this is what keeps us
+  // under Google's 60-reads/min quota when a crowd hits the table during a
+  // live match. Personal favourite stars used to live here, which made the
+  // response per-user and un-shareable; they've moved to the Players page
+  // (their natural home), leaving this endpoint fully cacheable.
 
   const sheetReads = [
     getRange("players!A:F"),
@@ -15,24 +16,14 @@ exports.handler = async (event) => {
     getRange("gp_responses!A:F"),
     getRange("fixtures!A:L"),
   ];
-  if (user) sheetReads.push(getRange("favourites!A:C"));
 
   const sheetResults = await Promise.all(sheetReads);
-  const [playerRows, predRows, gpResponseRows, fixtureRows, favouriteRows] = sheetResults;
+  const [playerRows, predRows, gpResponseRows, fixtureRows] = sheetResults;
 
   const players = toObjects(playerRows);
   const predictions = toObjects(predRows);
   const gpResponses = toObjects(gpResponseRows);
   const fixtures = toObjects(fixtureRows);
-
-  // Set of player_ids the current user has favourited (empty if logged-out)
-  const myFavouriteIds = new Set(
-    user && favouriteRows
-      ? toObjects(favouriteRows)
-          .filter((f) => f.player_id === user.player_id)
-          .map((f) => f.favourite_player_id)
-      : []
-  );
 
   // Total live fixtures (used for "X/Y predicted" display)
   const total_fixtures = fixtures.filter(
@@ -81,7 +72,6 @@ exports.handler = async (event) => {
         screen_name: p.screen_name,
         real_name: p.real_name || "",
         is_admin: isTrue(p.is_admin),
-        is_favourite: myFavouriteIds.has(p.player_id),
         points: matchPoints + gpPoints,
         match_points: matchPoints,
         gp_points: gpPoints,
@@ -112,32 +102,17 @@ exports.handler = async (event) => {
     }
   });
 
-  // ── Caching to stay under the Google Sheets 60-reads/min/user quota ──
-  // The leaderboard body is identical for every viewer EXCEPT the per-user
-  // `is_favourite` stars. So we cache differently depending on who's asking:
-  //
-  //   • Logged-OUT ("see the table" view): no per-user data at all, so we
-  //     serve ONE shared copy from Netlify's edge for 60s. A whole crowd of
-  //     logged-out viewers then costs ~1 set of sheet reads per minute.
-  //
-  //   • Logged-IN: the response contains this user's favourite stars, so it
-  //     must NOT be shared at the edge (that would leak A's favourites to B).
-  //     We cache it PRIVATE — only in that user's own browser — for 60s, which
-  //     still kills the common burst: one person mashing refresh, or the live
-  //     banner re-triggering loads, no longer re-reads the sheet every time.
-  //
-  // 60s staleness is fine here: the table only moves on a score sync or recalc,
-  // and nobody watches the leaderboard goal-by-goal during a live match.
-  const cacheHeaders = user
-    ? {
-        // Private = this browser only, never a shared/edge cache.
-        "Cache-Control": "private, max-age=60",
-      }
-    : {
-        // Public = shareable. Edge-cache for 60s across all logged-out viewers.
-        "Cache-Control": "public, max-age=30, s-maxage=60",
-        "Netlify-CDN-Cache-Control": "public, s-maxage=60",
-      };
-
-  return respond(200, { leaderboard: board, total_fixtures }, cacheHeaders);
+  // Shared edge cache: one copy serves everyone for 60s. With this, a match-day
+  // crowd of 50-60 players refreshing the table costs ~1 set of sheet reads per
+  // minute instead of one set per view — which is what keeps us under Google's
+  // 60-reads/min/user quota. 60s staleness is fine: the table only moves on a
+  // score sync or recalc, and nobody watches it goal-by-goal during a match.
+  return respond(
+    200,
+    { leaderboard: board, total_fixtures },
+    {
+      "Cache-Control": "public, max-age=30, s-maxage=60",
+      "Netlify-CDN-Cache-Control": "public, s-maxage=60",
+    }
+  );
 };
