@@ -132,31 +132,124 @@ function buildNav() {
   const navUser = document.getElementById("nav-user");
   if (!nav) return;
 
-  // Path-based active detection. "scores" must be checked BEFORE "predictions"
-  // doesn't matter since neither substring overlaps, but we use exact basename matching
-  // to be safe.
+  // Path-based active detection using exact basename matching.
   const path = location.pathname;
   const isOn = (name) => path === "/" + name + ".html" || path.endsWith("/" + name + ".html");
 
-  if (user) {
-    nav.innerHTML = `
-      <a href="/predictions.html" ${isOn("predictions") ? 'class="active"' : ""}>⚽ Make Picks</a>
-      <a href="/scores.html" ${isOn("scores") ? 'class="active"' : ""}>📋 My Scores</a>
-      <a href="/stats.html" ${isOn("stats") ? 'class="active"' : ""}>📊 Stats</a>
-      <a href="/leaderboard.html" ${isOn("leaderboard") ? 'class="active"' : ""}>🏆 Table</a>
-      <a href="/players.html" ${isOn("players") ? 'class="active"' : ""}>👥 Players</a>
-      ${user.is_admin ? `<a href="/admin.html" ${isOn("admin") ? 'class="active"' : ""}>⚙️ Admin</a>` : ""}
-    `;
-    if (navUser) {
-      navUser.innerHTML = `
-        <span class="nav-user">${user.screen_name || user.name || ""}</span>
-        <a href="#" onclick="logout();return false;" style="color:rgba(255,255,255,0.5);font-size:0.75rem;margin-left:0.5rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:0.04em">Out</a>`;
-    }
-  } else {
-    nav.innerHTML = `
-      <a href="/leaderboard.html">🏆 Table</a>
-      <a href="/login.html">Login</a>`;
+  // Single source of truth for the links, so the desktop bar and the mobile
+  // burger panel can never drift apart.
+  const links = user
+    ? [
+        { href: "/predictions.html", name: "predictions", label: "⚽ Make Picks" },
+        { href: "/scores.html",      name: "scores",      label: "📋 My Scores" },
+        { href: "/stats.html",       name: "stats",       label: "📊 Stats" },
+        { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
+        { href: "/players.html",     name: "players",     label: "👥 Players" },
+        ...(user.is_admin
+          ? [{ href: "/admin.html", name: "admin", label: "⚙️ Admin" }]
+          : []),
+      ]
+    : [
+        { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
+        { href: "/login.html",       name: "login",       label: "Login" },
+      ];
+
+  const linkHTML = links
+    .map(
+      (l) =>
+        `<a href="${l.href}"${isOn(l.name) ? ' class="active"' : ""}>${l.label}</a>`
+    )
+    .join("");
+
+  // Desktop horizontal nav (unchanged behaviour).
+  nav.innerHTML = linkHTML;
+
+  // User block (desktop).
+  if (navUser && user) {
+    navUser.innerHTML = `
+      <span class="nav-user">${esc(user.screen_name || user.name || "")}</span>
+      <a href="#" class="nav-out" onclick="logout();return false;">Out</a>`;
+  } else if (navUser) {
+    navUser.innerHTML = "";
   }
+
+  buildBurger(user, linkHTML);
+}
+
+// Lightweight HTML-escape for the username (defensive — names are user-set).
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+// Injects (once) and populates the mobile burger button + slide-in panel.
+// All markup lives here so individual page HTML never needs touching; the
+// CSS in style.css hides the burger on desktop and the inline nav on mobile.
+function buildBurger(user, linkHTML) {
+  const headerInner = document.querySelector(".header-inner");
+  if (!headerInner) return;
+
+  // Create the button + panel + overlay once.
+  let btn = document.getElementById("nav-burger");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "nav-burger";
+    btn.className = "nav-burger";
+    btn.setAttribute("aria-label", "Menu");
+    btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML = "<span></span><span></span><span></span>";
+    headerInner.appendChild(btn);
+
+    const overlay = document.createElement("div");
+    overlay.id = "nav-overlay";
+    overlay.className = "nav-overlay";
+    document.body.appendChild(overlay);
+
+    const panel = document.createElement("nav");
+    panel.id = "nav-panel";
+    panel.className = "nav-panel";
+    document.body.appendChild(panel);
+
+    const close = () => setBurger(false);
+    btn.addEventListener("click", () =>
+      setBurger(btn.getAttribute("aria-expanded") !== "true")
+    );
+    overlay.addEventListener("click", close);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") close();
+    });
+  }
+
+  // Populate the panel: the same links, plus the user/logout block.
+  const panel = document.getElementById("nav-panel");
+  const userBlock = user
+    ? `<div class="nav-panel-user">
+         <span class="nav-panel-name">${esc(user.screen_name || user.name || "")}</span>
+         <a href="#" class="nav-panel-out" onclick="logout();return false;">Log out</a>
+       </div>`
+    : "";
+  panel.innerHTML = `<div class="nav-panel-links">${linkHTML}</div>${userBlock}`;
+
+  // Close the menu when any link inside it is tapped.
+  panel.querySelectorAll("a").forEach((a) => {
+    if (!a.classList.contains("nav-panel-out")) {
+      a.addEventListener("click", () => setBurger(false));
+    }
+  });
+}
+
+function setBurger(open) {
+  const btn = document.getElementById("nav-burger");
+  const panel = document.getElementById("nav-panel");
+  const overlay = document.getElementById("nav-overlay");
+  if (!btn || !panel || !overlay) return;
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  btn.classList.toggle("is-open", open);
+  panel.classList.toggle("is-open", open);
+  overlay.classList.toggle("is-open", open);
+  // Prevent the page scrolling behind an open menu.
+  document.body.style.overflow = open ? "hidden" : "";
 }
 
 // ── Add-to-home promo (mobile-only, logged-in only, site-wide) ────────
