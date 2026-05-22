@@ -199,13 +199,9 @@ async function loadLeaderboard() {
       const adminBadge = p.is_admin ? ' <span title="Admin" style="font-size:0.85em">🤖</span>' : '';
       // Note: formatPlayerNameHTML already escapes both name fields.
       const displayHTML = formatPlayerNameHTML(p, { isMe });
-      // Star next to favourited players — never on your own row.
-      const favStar = p.is_favourite && !isMe
-        ? ' <span class="lb-fav-star" title="In your favourites">★</span>'
-        : '';
       return `<div class="lb-row">
         <span class="lb-rank ${rankClass(p.rank)}">${rankLabel}</span>
-        <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${favStar}${adminBadge}${isMe ? " (you)" : ""}</span>
+        <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${adminBadge}${isMe ? " (you)" : ""}</span>
         <span class="lb-pts">${p.points}</span>
         <span class="lb-meta">${p.exact} 🎯<br>${p.predictions}/${total_fixtures}</span>
       </div>`;
@@ -318,13 +314,12 @@ async function pollLive() {
   try {
     const state = await fetch("/.netlify/functions/live-status").then(r => r.json());
 
-    // Banner re-renders every poll (so the minute ticks visually), but we
-    // only want the EXPENSIVE leaderboard reload when something that affects
-    // points actually changes — a goal or a status change. Deliberately
-    // exclude `minute` here: the clock ticking every 30s must not trigger a
-    // full leaderboard re-read (that was multiplying our Google Sheets reads
-    // during live matches for no benefit — the table doesn't change just
-    // because a minute passed).
+    // Banner re-renders every poll (so the minute still ticks visually), but
+    // the EXPENSIVE leaderboard reload only fires when something affecting
+    // points changes — a goal or status change. `minute` is deliberately
+    // excluded: the clock ticking every 30s must not trigger a full leaderboard
+    // re-read (that multiplied our Google Sheets reads during live matches for
+    // no benefit — the table doesn't change just because a minute passed).
     const sig = JSON.stringify({
       live: (state.live || []).map(m => `${m.fixture_id}:${m.score_a}-${m.score_b}:${m.status}`),
       finished: state.last_finished ? `${state.last_finished.team_a}-${state.last_finished.team_b}-${state.last_finished.score_a}-${state.last_finished.score_b}` : null,
