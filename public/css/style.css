@@ -2380,6 +2380,11 @@ html.scores-banner-dismissed .scores-banner { display: none !important; }
 
 .nav-overlay { display: none; }
 
+/* Hidden on desktop by default; the mobile media query below re-enables it
+   (display:flex) and slides it in. Without this base rule the panel's links
+   render as an unstyled block at the foot of every desktop page. */
+.nav-panel { display: none; }
+
 @media (max-width: 768px) {
   /* Hide the horizontal nav and desktop user block; the burger takes over. */
   .nav-links { display: none; }
