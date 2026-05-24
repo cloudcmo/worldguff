@@ -29,6 +29,7 @@
   // matches >0 elements wins. Add your real one to the front if you know it.
   var ROW_SELECTORS = [
     "[data-fixture-id]",
+    ".fixture",
     ".fixture-row",
     ".fixture-card",
     ".match-card",

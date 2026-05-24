@@ -590,7 +590,7 @@ function renderFixture(f) {
   const codeFor = (name) => (typeof fifaCode === "function" ? fifaCode(name) : name);
 
   return `
-    <div class="fixture${f.double_points ? " fixture-double" : ""}">
+    <div class="fixture${f.double_points ? " fixture-double" : ""}" data-fixture-id="${esc(f.fixture_id)}" data-team-a="${esc(f.team_a)}" data-team-b="${esc(f.team_b)}">
       ${pointsBanner}
       <div class="fixture-grid">
         <div class="team">
@@ -919,5 +919,7 @@ document.addEventListener("click", (e) => {
 
 load();
 </script>
+<script src="/js/guffbot.js"></script>
+<script src="/js/guffbot-tags.js"></script>
 </body>
 </html>
