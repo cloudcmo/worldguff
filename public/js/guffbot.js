@@ -174,6 +174,72 @@
     "reckons {a} v {b} is anyone's guess"
   ];
 
+  // ── The rig (shhh) ────────────────────────────────────────────────
+  // A loving, tongue-in-cheek thumb on the scale: hopelessly optimistic
+  // about England, friendly-rivalry dismissive about Scotland. Overt by
+  // design — the bias IS the joke, so Guffbot winks at it rather than
+  // hiding it. Rotating lines keep it fresh across a page / across days.
+  //
+  // {opp} = the other team's name. Kept gentle and affectionate — banter,
+  // not nastiness.
+  var ENGLAND_LINES = [
+    "is, predictably, all over England",
+    "fancies England (it's contractually obliged to)",
+    "has England winning this — no further questions",
+    "is backing England with its whole circuit board",
+    "sees only one winner here, and it's wearing three lions",
+    "reckons England have got this — it would say that, wouldn't it",
+    "is irrationally confident about England, as ever"
+  ];
+  var SCOTLAND_LINES = [
+    "wouldn't back Scotland with your money",
+    "has Scotland packing their bags early, sorry",
+    "fancies anyone but Scotland, obviously",
+    "loves Scotland dearly but isn't backing them",
+    "has done the maths on Scotland and looked away politely",
+    "expects Scotland to give it a go and lose anyway, bless them",
+    "is, regretfully, not seeing it for Scotland"
+  ];
+  // The derby itself deserves bespoke treatment.
+  var ENG_V_SCO = [
+    "doesn't even need to think about this one — England, comfortably",
+    "has England over Scotland before kick-off, naturally",
+    "calls the auld enemy for England — you knew it would"
+  ];
+
+  // Resolve which rigged line (if any) applies. Returns a ready string or null.
+  function riggedLine(teamA, teamB, seed) {
+    var na = norm(teamA), nb = norm(teamB);
+    var aEng = na === "england", bEng = nb === "england";
+    var aSco = na === "scotland", bSco = nb === "scotland";
+
+    // The derby — check first so it isn't swallowed by the single-team rules.
+    if ((aEng && bSco) || (aSco && bEng)) {
+      return "Guffbot " + ENG_V_SCO[pickIndex(seed + "derby", ENG_V_SCO.length)];
+    }
+    if (aEng || bEng) {
+      return "Guffbot " + ENGLAND_LINES[pickIndex(seed + "eng", ENGLAND_LINES.length)];
+    }
+    if (aSco || bSco) {
+      return "Guffbot " + SCOTLAND_LINES[pickIndex(seed + "sco", SCOTLAND_LINES.length)];
+    }
+    return null;
+  }
+
+  // The rigged FAVOURITE team name (or null if no rig applies). Used so the
+  // Daily Guff "model vs crowd" contrast stays consistent with the banter:
+  // England is always the pick; Scotland is never the pick (their opponent is).
+  function riggedPick(teamA, teamB) {
+    var na = norm(teamA), nb = norm(teamB);
+    var aEng = na === "england", bEng = nb === "england";
+    var aSco = na === "scotland", bSco = nb === "scotland";
+    if (aEng) return teamA;
+    if (bEng) return teamB;
+    if (aSco) return teamB; // Scotland doomed → favour the opponent
+    if (bSco) return teamA;
+    return null;
+  }
+
   // Simple deterministic hash → index, so each fixture gets a stable phrasing.
   function pickIndex(seedStr, len) {
     var h = 0, s = String(seedStr);
@@ -190,6 +256,11 @@
 
     var seed = norm(teamA) + "|" + norm(teamB) + (opts.salt || "");
 
+    // The rig: England/Scotland banter overrides the real verdict (but only
+    // on known, rated fixtures — the quiet rule above still wins first).
+    var rigged = riggedLine(teamA, teamB, seed);
+    if (rigged) return rigged;
+
     if (p.favourite === null) {
       var tmpl = TOSS[pickIndex(seed + "toss", TOSS.length)];
       return "Guffbot " + tmpl.replace("{a}", teamA).replace("{b}", teamB);
@@ -199,10 +270,23 @@
     return "Guffbot " + verb + " " + pick;
   }
 
+  // Returns the favoured team NAME for a fixture (rig-aware), or null when
+  // it's a genuine toss / quiet / placeholder. One call for callers that
+  // need the structured pick (e.g. Daily Guff's model-vs-crowd line).
+  function pick(teamA, teamB, opts) {
+    var p = predict(teamA, teamB, opts || {});
+    if (!p.known) return null;
+    var rigged = riggedPick(teamA, teamB);
+    if (rigged) return rigged;
+    if (p.favourite === null) return null;
+    return p.favourite === "a" ? teamA : teamB;
+  }
+
   // Public surface.
   var Guffbot = {
     predict: predict,
     tag: tag,
+    pick: pick,
     pct: pct,
     isRated: isRated,
     isPlaceholder: isPlaceholder,

@@ -558,11 +558,7 @@ exports.handler = async (event) => {
         // NAME (or null on a too-close-to-call / quiet), so the frontend can
         // compare it against consensus_label for the model-vs-crowd line.
         guffbot: Guffbot.tag(f.team_a, f.team_b, { salt: "dayahead" }),
-        guffbot_pick: (() => {
-          const p = Guffbot.predict(f.team_a, f.team_b);
-          if (!p.known || p.favourite === null) return null;
-          return p.favourite === "a" ? f.team_a : f.team_b;
-        })(),
+        guffbot_pick: Guffbot.pick(f.team_a, f.team_b),
       };
     });
 
