@@ -148,17 +148,21 @@ function buildNav() {
         ...(user.is_admin
           ? [{ href: "/admin.html", name: "admin", label: "⚙️ Admin" }]
           : []),
+        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz Daily", external: true },
       ]
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/login.html",       name: "login",       label: "Login" },
+        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz Daily", external: true },
       ];
 
   const linkHTML = links
-    .map(
-      (l) =>
-        `<a href="${l.href}"${isOn(l.name) ? ' class="active"' : ""}>${l.label}</a>`
-    )
+    .map((l) => {
+      if (l.external) {
+        return `<a href="${l.href}" class="nav-external" target="_blank" rel="noopener noreferrer">${l.label}<span class="nav-external-arrow" aria-hidden="true">↗</span></a>`;
+      }
+      return `<a href="${l.href}"${isOn(l.name) ? ' class="active"' : ""}>${l.label}</a>`;
+    })
     .join("");
 
   // Desktop horizontal nav (unchanged behaviour).
