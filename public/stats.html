@@ -547,6 +547,24 @@
       border-top: 1px dashed var(--line);
       letter-spacing: 0.02em;
     }
+    .guffbot-line {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-top: 0.55rem;
+      padding-top: 0.55rem;
+      border-top: 1px dashed var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.02em;
+    }
+    .guffbot-line .guffbot-bot {
+      flex-shrink: 0;
+      font-size: 0.95rem;
+      filter: drop-shadow(0 0 3px rgba(255, 59, 72, 0.4));
+    }
+    .guffbot-line .guffbot-text { color: var(--phosphor); }
+    .guffbot-line .guffbot-vs-crowd { color: var(--ink-mute); }
     .preview-aside strong { color: var(--ink); }
     .preview-aside .pop-score {
       display: inline-block;
@@ -1137,6 +1155,28 @@ function renderPreview(m) {
     aside = `<div class="preview-aside" style="text-align:right">${m.coverage_pct}% have submitted</div>`;
   }
 
+  // ── Guffbot's verdict line ──────────────────────────────────────
+  // m.guffbot is the ready string (or null = stay quiet). When Guffbot's
+  // pick differs from the crowd's consensus, frame it as a contrast — that
+  // tension is the interesting bit. When they agree (or it's a toss, or no
+  // predictions yet), just show the verdict.
+  let guffbotLine = "";
+  if (m.guffbot) {
+    const crowd = m.consensus_label;          // team name or "Draw" or null
+    const bot = m.guffbot_pick;               // favoured team name, or null
+    const disagrees =
+      bot && crowd && total > 0 &&
+      crowd !== "Draw" && crowd !== bot;
+    const contrast = disagrees
+      ? ` <span class="guffbot-vs-crowd">— but the room's backing ${esc(crowd)}</span>`
+      : "";
+    guffbotLine = `
+      <div class="guffbot-line">
+        <span class="guffbot-bot" aria-hidden="true">🤖</span>
+        <span class="guffbot-text">${esc(m.guffbot)}${contrast}</span>
+      </div>`;
+  }
+
   return `
     <div class="preview${m.double_points ? " double-points" : ""}">
       <div class="preview-meta">
@@ -1155,6 +1195,7 @@ function renderPreview(m) {
         </div>
       </div>
       ${consensusBar}
+      ${guffbotLine}
       ${aside}
     </div>`;
 }

@@ -2528,6 +2528,31 @@ html.scores-banner-dismissed .scores-banner { display: none !important; }
   }
 }
 
+/* ════════════════════════════════════════════════════════════════════
+   GUFFBOT TAG — the house brain's verdict on a match card.
+   Injected by guffbot-tags.js. Phosphor for a pick, lavender for a toss.
+   ════════════════════════════════════════════════════════════════════ */
+.guffbot-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--line-faint);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+}
+.guffbot-tag .guffbot-bot {
+  flex-shrink: 0;
+  font-size: 0.95rem;
+  filter: drop-shadow(0 0 3px rgba(255, 59, 72, 0.4));
+}
+.guffbot-tag .guffbot-text { color: var(--ink-mute); }
+.guffbot-tag--pick .guffbot-text { color: var(--phosphor); }
+.guffbot-tag--toss .guffbot-text { color: var(--lavender); }
+
 /* Desktop "Out" link styling (moved out of inline style in app.js). */
 .nav-out {
   color: rgba(255, 255, 255, 0.5);
