@@ -157,6 +157,26 @@ a:hover { color: var(--peach); }
   background: var(--mustard);
 }
 
+/* External / off-site link (e.g. Pub Quiz Daily). Lavender tint sets it apart
+   from the internal mustard items so people aren't surprised to leave the site. */
+.nav-links a.nav-external {
+  color: var(--lavender);
+}
+.nav-links a.nav-external:hover {
+  color: var(--bg-deep);
+  background: var(--lavender);
+}
+.nav-external-arrow {
+  display: inline-block;
+  margin-left: 0.3em;
+  font-size: 0.85em;
+  transform: translateY(-1px);
+  transition: transform 0.15s;
+}
+.nav-links a.nav-external:hover .nav-external-arrow {
+  transform: translate(2px, -3px);
+}
+
 .nav-user {
   font-family: var(--font-mono);
   font-size: 0.8rem;
@@ -2468,6 +2488,11 @@ html.scores-banner-dismissed .scores-banner { display: none !important; }
   .nav-panel-links a.active {
     color: var(--bg-deep);
     background: var(--mustard);
+  }
+  .nav-panel-links a.nav-external { color: var(--lavender); }
+  .nav-panel-links a.nav-external:hover {
+    color: var(--bg-deep);
+    background: var(--lavender);
   }
 
   .nav-panel-user {
