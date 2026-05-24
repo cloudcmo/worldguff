@@ -1,4 +1,5 @@
 const { getRange, toObjects, isTrue, respond } = require("./_sheets");
+const Guffbot = require("./guffbot.js");
 
 // Optional auth — if a valid token is present we add per-user rivals data.
 // If not, the public response (yesterday + upcoming) still works fine.
@@ -551,6 +552,17 @@ exports.handler = async (event) => {
         top_score: topScore,
         top_score_count: topScoreCount,
         diversity: entropy,
+        // Guffbot's verdict on this fixture. `guffbot` is the ready-to-show
+        // string ("Guffbot fancies Brazil") or null when Guffbot stays quiet
+        // (placeholder/unrated teams). `guffbot_pick` is the favoured team's
+        // NAME (or null on a too-close-to-call / quiet), so the frontend can
+        // compare it against consensus_label for the model-vs-crowd line.
+        guffbot: Guffbot.tag(f.team_a, f.team_b, { salt: "dayahead" }),
+        guffbot_pick: (() => {
+          const p = Guffbot.predict(f.team_a, f.team_b);
+          if (!p.known || p.favourite === null) return null;
+          return p.favourite === "a" ? f.team_a : f.team_b;
+        })(),
       };
     });
 
