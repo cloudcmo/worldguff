@@ -31,3 +31,13 @@
   from = "/add-to-home"
   to = "/add-to-home.html"
   status = 200
+
+[[redirects]]
+  from = "/calendar"
+  to = "/calendar.html"
+  status = 200
+
+[[redirects]]
+  from = "/fixtures.ics"
+  to = "/.netlify/functions/calendar"
+  status = 200
