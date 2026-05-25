@@ -2564,3 +2564,57 @@ html.scores-banner-dismissed .scores-banner { display: none !important; }
   letter-spacing: 0.04em;
   text-decoration: none;
 }
+
+/* ════════════════════════════════════════════════════════════════════
+   CALENDAR SUBSCRIBE LOZENGE
+   A phosphor-green sibling of .ath-promo, used by the small
+   <div class="cal-promo-wrap"> block at the foot of the leaderboard,
+   scores and stats pages. Links to /calendar (the subscribe instructions).
+   ════════════════════════════════════════════════════════════════════ */
+.cal-promo-wrap {
+  max-width: 580px;
+  margin: 2.5rem auto 0;
+  display: flex;
+}
+.cal-promo {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--phosphor);
+  border-radius: var(--r-card);
+  padding: 0.7rem 1rem;
+  text-decoration: none;
+  transition: all 0.14s ease;
+}
+.cal-promo:hover {
+  border-color: var(--phosphor);
+  transform: translateY(-1px);
+}
+.cal-promo-text {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--ink-mute);
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+.cal-promo-text strong {
+  color: var(--phosphor);
+  font-weight: 600;
+}
+.cal-promo-cta {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--phosphor);
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .cal-promo-text { font-size: 0.76rem; }
+}

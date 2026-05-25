@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Subscribe to World Guff fixtures</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0a0e1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="World Guff">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* Reuses the .ath-* component family from add-to-home.html so this page
+       sits in exactly the same visual language. Only calendar-specific extras
+       (the URL copy box) are added below. */
+    .ath-container {
+      max-width: 580px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    .ath-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--mustard);
+      margin-bottom: 0.6rem;
+    }
+    .ath-eyebrow::before { content: "// "; color: var(--signal-red); font-weight: 700; }
+
+    .ath-heading {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(1.6rem, 6vw, 2.1rem);
+      line-height: 1.1;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+    .ath-heading .accent { color: var(--mustard); }
+
+    .ath-intro {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--ink-mute);
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.01em;
+    }
+    .ath-intro strong { color: var(--phosphor); font-weight: 600; }
+
+    /* ── URL copy box ────────────────────────────────────────── */
+    .cal-url-box {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      margin-bottom: 2rem;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r-pill);
+      overflow: hidden;
+      background: var(--bg-recess);
+    }
+    .cal-url-text {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--phosphor);
+      padding: 0.7rem 0.9rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      letter-spacing: 0.01em;
+    }
+    .cal-url-copy {
+      flex-shrink: 0;
+      border: none;
+      background: var(--mustard);
+      color: var(--bg-deep);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 0 1.1rem;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .cal-url-copy:hover { background: var(--vfd-orange); }
+    .cal-url-copy.copied { background: var(--phosphor); }
+
+    /* ── Tabs (segmented pill) — same as add-to-home ──────────── */
+    .ath-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      padding: 4px;
+      border-radius: var(--r-pill);
+      margin-bottom: 1.5rem;
+    }
+    .ath-tab-btn {
+      flex: 1;
+      padding: 0.6rem 0.4rem;
+      border: none;
+      background: transparent;
+      font-family: var(--font-display);
+      font-size: 0.66rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      color: var(--ink-mute);
+      border-radius: var(--r-pill);
+      transition: all 0.12s;
+      font-weight: 700;
+    }
+    .ath-tab-btn:hover { color: var(--ink); }
+    .ath-tab-btn.active { background: var(--mustard); color: var(--bg-deep); }
+
+    /* ── Steps — same as add-to-home ─────────────────────────── */
+    .ath-steps { display: flex; flex-direction: column; gap: 0.85rem; }
+    .ath-step {
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 1rem 1.1rem;
+      position: relative;
+    }
+    .ath-step:nth-child(1) { border-left: 3px solid var(--signal-red); }
+    .ath-step:nth-child(2) { border-left: 3px solid var(--mustard); }
+    .ath-step:nth-child(3) { border-left: 3px solid var(--phosphor); }
+    .ath-step:nth-child(4) { border-left: 3px solid var(--lavender); }
+
+    .ath-step-num {
+      width: 36px; height: 36px;
+      background: var(--bg-recess);
+      color: var(--vfd-orange);
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.2rem;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; line-height: 1;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      text-shadow: 0 0 6px rgba(255, 149, 66, 0.5);
+    }
+    .ath-step-body { flex: 1; min-width: 0; }
+    .ath-step-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      margin-bottom: 0.4rem;
+    }
+    .ath-step-desc {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--ink-mute);
+      line-height: 1.55;
+      letter-spacing: 0.01em;
+    }
+    .ath-step-desc strong { color: var(--mustard); font-weight: 600; }
+
+    .ath-pill {
+      display: inline-block;
+      background: var(--signal-red);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.74rem;
+      padding: 0.18rem 0.6rem;
+      border-radius: var(--r-pill);
+      letter-spacing: 0.04em;
+      vertical-align: middle;
+      margin: 0 0.15rem;
+      white-space: nowrap;
+    }
+    .ath-pill.light {
+      background: var(--bg-recess);
+      color: var(--mustard);
+      border: 1px solid var(--mustard);
+    }
+
+    .ath-tab-content { display: none; }
+    .ath-tab-content.active { display: block; animation: fade-in 0.25s ease; }
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── One-tap subscribe button (Apple / mobile) ───────────── */
+    .cal-subscribe-btn {
+      display: block;
+      text-align: center;
+      margin-top: 1.25rem;
+      padding: 0.85rem 1rem;
+      background: var(--phosphor);
+      color: var(--bg-deep);
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.82rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border-radius: var(--r-pill);
+      text-decoration: none;
+      transition: all 0.12s;
+    }
+    .cal-subscribe-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+    /* ── Note banner ─────────────────────────────────────────── */
+    .ath-done {
+      margin-top: 2rem;
+      padding: 1.1rem 1.25rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--lavender);
+      border-radius: var(--r-card);
+    }
+    .ath-done-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--lavender);
+      margin-bottom: 0.4rem;
+    }
+    .ath-done-sub {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--ink-mute);
+      letter-spacing: 0.01em;
+      line-height: 1.55;
+    }
+
+    .ath-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-top: 1.5rem;
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      text-decoration: none;
+      padding: 0.6rem 1.1rem;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r-pill);
+      transition: all 0.12s;
+    }
+    .ath-back:hover { color: var(--mustard); border-color: var(--mustard); transform: translateY(-1px); }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
+    <nav id="nav-links" class="nav-links"></nav>
+    <div id="nav-user"></div>
+  </div>
+</header>
+
+<main class="ath-container">
+  <div class="ath-eyebrow">Calendar Sync</div>
+  <h1 class="ath-heading">Get every <span class="accent">fixture</span> in your calendar</h1>
+  <p class="ath-intro">Subscribe once and all <strong>104 matches</strong> drop into your calendar — kick-off times in your local timezone, knockout teams filling in as the bracket resolves, and the <strong>final score</strong> appearing after each match.</p>
+
+  <div class="cal-url-box">
+    <span class="cal-url-text" id="cal-url">https://guffbot.co.uk/fixtures.ics</span>
+    <button class="cal-url-copy" id="cal-copy" onclick="copyUrl()">Copy</button>
+  </div>
+
+  <div class="ath-tabs">
+    <button class="ath-tab-btn active" id="tab-apple-btn" onclick="showTab('apple')">📱 iPhone / Mac</button>
+    <button class="ath-tab-btn" id="tab-google-btn" onclick="showTab('google')">📆 Google</button>
+    <button class="ath-tab-btn" id="tab-outlook-btn" onclick="showTab('outlook')">📧 Outlook</button>
+  </div>
+
+  <!-- ── Apple ── -->
+  <div class="ath-tab-content active" id="tab-apple">
+    <div class="ath-steps">
+      <div class="ath-step">
+        <div class="ath-step-num">1</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Tap subscribe</div>
+          <div class="ath-step-desc">On your iPhone or iPad, just tap the button below. Your Calendar app will open and offer to add the World Guff feed.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">2</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Confirm</div>
+          <div class="ath-step-desc">Tap <span class="ath-pill">Subscribe</span> in the top-right. That's it — the fixtures appear in your calendar.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">3</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">On a Mac instead?</div>
+          <div class="ath-step-desc">In Calendar, go to <strong>File → New Calendar Subscription</strong>, paste the URL above, and click Subscribe. Set "Auto-refresh" to <strong>Every day</strong> so scores keep flowing.</div>
+        </div>
+      </div>
+    </div>
+    <a class="cal-subscribe-btn" id="apple-sub-btn" href="webcal://guffbot.co.uk/fixtures.ics">📅 Subscribe on this device</a>
+  </div>
+
+  <!-- ── Google ── -->
+  <div class="ath-tab-content" id="tab-google">
+    <div class="ath-steps">
+      <div class="ath-step">
+        <div class="ath-step-num">1</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Copy the feed URL</div>
+          <div class="ath-step-desc">Use the <strong>Copy</strong> button above. Google Calendar needs the link pasted in — it can't subscribe from a tap.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">2</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Open Google Calendar on a computer</div>
+          <div class="ath-step-desc">Subscriptions can only be <em>added</em> on the desktop site (they sync to your phone afterwards). Go to <strong>calendar.google.com</strong>.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">3</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Add by URL</div>
+          <div class="ath-step-desc">Next to <strong>"Other calendars"</strong> click <span class="ath-pill light">+</span> → <span class="ath-pill light">From URL</span>, paste the link, and hit <span class="ath-pill">Add calendar</span>.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">4</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Done</div>
+          <div class="ath-step-desc">It'll show up on your phone's Google Calendar within a little while, and refresh on Google's own schedule from then on.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Outlook ── -->
+  <div class="ath-tab-content" id="tab-outlook">
+    <div class="ath-steps">
+      <div class="ath-step">
+        <div class="ath-step-num">1</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Copy the feed URL</div>
+          <div class="ath-step-desc">Use the <strong>Copy</strong> button above to grab the link.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">2</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Open Outlook calendar</div>
+          <div class="ath-step-desc">Go to <strong>Add calendar → Subscribe from web</strong> (on outlook.com or in the desktop app).</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">3</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Paste &amp; import</div>
+          <div class="ath-step-desc">Paste the URL, give it a name like "World Guff", and click <span class="ath-pill">Import</span>.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ath-done">
+    <div class="ath-done-title">⏳ One thing to know</div>
+    <div class="ath-done-sub">Calendar apps refresh subscriptions on their own clock — often once a day, especially Google. So a score might take a few hours to land in your calendar after the final whistle. For live scores, the <strong>leaderboard</strong> is always bang up to date.</div>
+  </div>
+
+  <a class="ath-back" href="/predictions.html">← Back to my picks</a>
+</main>
+
+<script src="/js/app.js"></script>
+<script>
+  buildNav();
+
+  // Pre-select the most likely tab for the visitor's device.
+  (function () {
+    var ua = navigator.userAgent || "";
+    if (/Android/.test(ua)) showTab('google');
+    else if (/iPhone|iPad|iPod|Macintosh/.test(ua)) showTab('apple');
+  })();
+
+  function showTab(name) {
+    ['apple', 'google', 'outlook'].forEach(function (n) {
+      document.getElementById('tab-' + n + '-btn').classList.toggle('active', n === name);
+      document.getElementById('tab-' + n).classList.toggle('active', n === name);
+    });
+  }
+
+  function copyUrl() {
+    var url = document.getElementById('cal-url').textContent.trim();
+    var btn = document.getElementById('cal-copy');
+    var done = function () {
+      btn.textContent = 'Copied ✓';
+      btn.classList.add('copied');
+      setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      var t = document.createElement('textarea');
+      t.value = url; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(t);
+    }
+  }
+</script>
+</body>
+</html>
