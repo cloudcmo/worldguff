@@ -1,0 +1,157 @@
+// Inbound email forwarder.
+//
+// Resend receives mail sent to worldguff@kidaxo.resend.app and POSTs an
+// `email.received` webhook here. We fetch the email's content and forward it
+// on to a real inbox you actually check — so "forgot username" requests land
+// where your eyes already are, instead of sitting unseen in the Resend
+// dashboard.
+//
+// Built in the same style as _email.js: plain fetch against Resend's REST
+// API, no `resend` npm package, and it reuses the same RESEND_API_KEY that
+// already powers the daily-stats emails. Sending is delegated to the existing
+// sendEmail() helper, so the send half is your battle-tested code.
+//
+// Required env vars (RESEND_API_KEY is already set for the other emails):
+//   RESEND_API_KEY        — your Resend API key (re_...)            [existing]
+//   FORWARD_TO            — the inbox you read, e.g. your Gmail     [new]
+//   RESEND_WEBHOOK_SECRET — signing secret from the Resend webhook  [new, optional]
+//
+// FORWARD_FROM is not required: we reuse the already-verified
+// hello@pubquizdaily.com sender. Override with FORWARD_FROM if you later
+// verify a World Guff address.
+//
+// Resend webhook setup: add endpoint
+//   https://guffbot.co.uk/.netlify/functions/inbound-email
+// subscribed to the `email.received` event, and copy its signing secret into
+// RESEND_WEBHOOK_SECRET.
+
+const crypto = require("crypto");
+const { sendEmail } = require("./_email");
+
+const RECEIVING_ENDPOINT = "https://api.resend.com/emails/receiving";
+
+const FORWARD_TO = process.env.FORWARD_TO;
+const FORWARD_FROM = process.env.FORWARD_FROM || "hello@pubquizdaily.com";
+const WEBHOOK_SECRET = process.env.RESEND_WEBHOOK_SECRET;
+
+// ── Svix signature verification ────────────────────────────────────
+// Resend signs webhooks with Svix-style headers. We verify without the svix
+// package: the signed content is `${id}.${timestamp}.${body}`, HMAC-SHA256
+// with the secret (the part after "whsec_", base64-decoded), compared against
+// any of the space-separated values in svix-signature (each "v1,<sig>").
+function verifySignature(headers, rawBody) {
+  const id = headers["svix-id"];
+  const timestamp = headers["svix-timestamp"];
+  const signature = headers["svix-signature"];
+  if (!id || !timestamp || !signature) return false;
+
+  const secret = WEBHOOK_SECRET.startsWith("whsec_")
+    ? WEBHOOK_SECRET.slice(6)
+    : WEBHOOK_SECRET;
+  const secretBytes = Buffer.from(secret, "base64");
+
+  const signedContent = `${id}.${timestamp}.${rawBody}`;
+  const expected = crypto
+    .createHmac("sha256", secretBytes)
+    .update(signedContent)
+    .digest("base64");
+
+  // svix-signature can carry multiple space-separated "v1,<sig>" entries.
+  return signature.split(" ").some((part) => {
+    const sig = part.includes(",") ? part.split(",")[1] : part;
+    try {
+      return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+    } catch {
+      return false; // length mismatch → not equal
+    }
+  });
+}
+
+exports.handler = async function (event) {
+  if (event.httpMethod !== "POST") {
+    return { statusCode: 405, body: "Method Not Allowed" };
+  }
+
+  // Verify the signature when a secret is configured.
+  if (WEBHOOK_SECRET) {
+    const ok = verifySignature(event.headers || {}, event.body || "");
+    if (!ok) return { statusCode: 401, body: "Invalid signature" };
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(event.body || "{}");
+  } catch (e) {
+    return { statusCode: 400, body: "Bad JSON" };
+  }
+
+  // Only act on inbound mail; 200 everything else so Resend won't retry.
+  if (payload.type !== "email.received") {
+    return { statusCode: 200, body: JSON.stringify({ ignored: payload.type || "unknown" }) };
+  }
+
+  if (!FORWARD_TO) {
+    console.error("inbound-email: FORWARD_TO not set");
+    return { statusCode: 200, body: JSON.stringify({ error: "FORWARD_TO not configured" }) };
+  }
+
+  const emailId = payload.data && payload.data.email_id;
+  if (!emailId) {
+    console.error("inbound-email: no email_id in payload");
+    return { statusCode: 200, body: JSON.stringify({ error: "no email_id" }) };
+  }
+
+  // ── Fetch the received email's content ─────────────────────────────
+  // The webhook carries only metadata; the body must be fetched by id.
+  let received;
+  try {
+    const res = await fetch(`${RECEIVING_ENDPOINT}/${emailId}`, {
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+    });
+    received = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      console.error("inbound-email: retrieve failed", res.status, received);
+      // 500 → Resend retries later; the email stays stored on their side.
+      return { statusCode: 500, body: "Retrieve failed" };
+    }
+  } catch (e) {
+    console.error("inbound-email: retrieve threw", e);
+    return { statusCode: 500, body: "Retrieve error" };
+  }
+
+  // ── Build a tidy forward and send it via the existing helper ───────
+  const origFrom = (received.headers && received.headers.from) || received.from || "unknown sender";
+  const origSubject = received.subject || "(no subject)";
+
+  // Prepend a small banner so you can see who really sent it (the forward
+  // itself comes from the verified sender, not the original address).
+  const banner = `📬 Forwarded from World Guff inbox\nOriginal sender: ${origFrom}\n\n———\n\n`;
+  const bannerHtml =
+    `<p style="font:14px/1.5 system-ui,sans-serif;color:#555">` +
+    `📬 <strong>Forwarded from World Guff inbox</strong><br>` +
+    `Original sender: ${escapeHtml(origFrom)}</p><hr>`;
+
+  const text = received.text ? banner + received.text : undefined;
+  const html = received.html ? bannerHtml + received.html : undefined;
+
+  const result = await sendEmail({
+    from: FORWARD_FROM,
+    to: FORWARD_TO,
+    subject: `[World Guff] ${origSubject}`,
+    text: text || (html ? undefined : banner + "(no body)"),
+    html,
+  });
+
+  if (!result.ok) {
+    console.error("inbound-email: send failed", result);
+    return { statusCode: 500, body: "Send failed" };
+  }
+
+  return { statusCode: 200, body: JSON.stringify({ forwarded: true, id: result.id }) };
+};
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
