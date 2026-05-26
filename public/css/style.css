@@ -1806,6 +1806,56 @@ html.ath-dismissed .ath-promo-wrap { display: none !important; }
   .ath-promo-cta { font-size: 0.66rem; }
 }
 
+/* ── Calendar subscribe lozenge (.cal-promo) ────────────────────
+   Phosphor-green sibling of the mustard .ath-promo. Used by the
+   "Fixtures in your calendar" block at the foot of leaderboard / scores /
+   stats. Visible to everyone (not mobile-gated) — unlike the add-to-home
+   promo, subscribing to the calendar is just as useful on desktop. */
+.cal-promo-wrap {
+  max-width: 580px;
+  margin: 2.5rem auto 0;
+  display: flex;
+}
+.cal-promo {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--phosphor);
+  border-radius: var(--r-card);
+  padding: 0.7rem 1rem;
+  text-decoration: none;
+  transition: all 0.14s ease;
+}
+.cal-promo:hover {
+  border-color: var(--phosphor);
+  transform: translateY(-1px);
+}
+.cal-promo-text {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--ink-mute);
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+.cal-promo-text strong { color: var(--phosphor); font-weight: 600; }
+.cal-promo-cta {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--phosphor);
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .cal-promo-text { font-size: 0.76rem; }
+}
+
 /* ── Progress panel ─────────────────────────────────────────── */
 .progress-panel {
   background: var(--bg-panel);
