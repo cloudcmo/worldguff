@@ -110,9 +110,14 @@ exports.handler = async function (event) {
     });
     received = await res.json().catch(() => ({}));
     if (!res.ok) {
+      // Surface the real status + message in the webhook response so it's
+      // visible in the Resend dashboard (not just buried in function logs).
+      const detail =
+        (received && (received.message || (received.error && received.error.message))) ||
+        JSON.stringify(received).slice(0, 200);
       console.error("inbound-email: retrieve failed", res.status, received);
       // 500 → Resend retries later; the email stays stored on their side.
-      return { statusCode: 500, body: "Retrieve failed" };
+      return { statusCode: 500, body: `Retrieve failed: ${res.status} ${detail}` };
     }
   } catch (e) {
     console.error("inbound-email: retrieve threw", e);
