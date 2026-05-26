@@ -228,20 +228,20 @@
       display: inline-block;
     }
     .cta-btn.primary {
-      background: var(--signal-red);
-      color: var(--ink);
-      box-shadow: 0 0 0 0 rgba(255, 59, 72, 0.5);
+      background: var(--phosphor);
+      color: var(--bg-deep);
+      box-shadow: 0 0 0 0 rgba(108, 240, 138, 0.5);
       animation: cta-pulse 2.4s ease-in-out infinite;
     }
     .cta-btn.primary:hover {
-      background: #ff5360;
+      background: #7dff9b;
       transform: translateY(-2px);
       animation: none;
-      box-shadow: 0 6px 20px rgba(255, 59, 72, 0.4);
+      box-shadow: 0 6px 20px rgba(108, 240, 138, 0.4);
     }
     @keyframes cta-pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 72, 0.4); }
-      50%      { box-shadow: 0 0 0 8px rgba(255, 59, 72, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(108, 240, 138, 0.4); }
+      50%      { box-shadow: 0 0 0 8px rgba(108, 240, 138, 0); }
     }
     .cta-btn.secondary {
       background: transparent;
@@ -496,7 +496,7 @@
        flash; the bottom script swaps to the logged-in group if there's a
        valid session. -->
   <div class="cta-row" id="cta-logged-out">
-    <a href="/login.html" class="cta-btn primary">Join the game</a>
+    <a href="/login.html" class="cta-btn primary">Play</a>
     <a href="/leaderboard.html" class="cta-btn secondary">See the table</a>
   </div>
 
