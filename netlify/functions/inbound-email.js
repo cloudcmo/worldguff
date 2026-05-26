@@ -7,28 +7,41 @@
 // dashboard.
 //
 // Built in the same style as _email.js: plain fetch against Resend's REST
-// API, no `resend` npm package, and it reuses the same RESEND_API_KEY that
-// already powers the daily-stats emails. Sending is delegated to the existing
-// sendEmail() helper, so the send half is your battle-tested code.
+// API, no `resend` npm package. Uses its OWN dedicated key so it never touches
+// the send-only RESEND_API_KEY that powers the daily emails.
 //
-// Required env vars (RESEND_API_KEY is already set for the other emails):
-//   RESEND_API_KEY        — your Resend API key (re_...)            [existing]
-//   FORWARD_TO            — the inbox you read, e.g. your Gmail     [new]
-//   RESEND_WEBHOOK_SECRET — signing secret from the Resend webhook  [new, optional]
+// Required env vars:
+//   WORLDGUFF_INBOUND_KEY — a FULL-ACCESS Resend key (re_...). Full access is
+//                           required because forwarding READS the received
+//                           email then SENDS it; the existing send-only key
+//                           can't do the read. Keep this separate from
+//                           RESEND_API_KEY so that key is never disturbed.  [new]
+//   FORWARD_TO            — the inbox you read, e.g. your Gmail             [set]
+//   RESEND_WEBHOOK_SECRET — signing secret from the Resend webhook          [set]
 //
-// FORWARD_FROM is not required: we reuse the already-verified
-// hello@pubquizdaily.com sender. Override with FORWARD_FROM if you later
-// verify a World Guff address.
+// FORWARD_FROM is optional: defaults to the already-verified
+// hello@pubquizdaily.com sender. Override by setting FORWARD_FROM.
+//
+// (If WORLDGUFF_INBOUND_KEY is unset, the code falls back to RESEND_API_KEY,
+// but that key is send-only so the retrieve will fail — set the dedicated
+// full-access key.)
 //
 // Resend webhook setup: add endpoint
 //   https://guffbot.co.uk/.netlify/functions/inbound-email
 // subscribed to the `email.received` event, and copy its signing secret into
 // RESEND_WEBHOOK_SECRET.
 
+
 const crypto = require("crypto");
-const { sendEmail } = require("./_email");
 
 const RECEIVING_ENDPOINT = "https://api.resend.com/emails/receiving";
+
+// Dedicated Full-access key for the inbound forwarder. Kept SEPARATE from the
+// send-only RESEND_API_KEY that powers the daily emails, so that key is never
+// touched. Falls back to RESEND_API_KEY only if the dedicated one isn't set
+// (but RESEND_API_KEY is send-only, so the retrieve will fail on that path —
+// the whole point is to set WORLDGUFF_INBOUND_KEY to a Full-access key).
+const INBOUND_API_KEY = process.env.WORLDGUFF_INBOUND_KEY || process.env.RESEND_API_KEY;
 
 const FORWARD_TO = process.env.FORWARD_TO;
 const FORWARD_FROM = process.env.FORWARD_FROM || "hello@pubquizdaily.com";
@@ -106,7 +119,7 @@ exports.handler = async function (event) {
   let received;
   try {
     const res = await fetch(`${RECEIVING_ENDPOINT}/${emailId}`, {
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+      headers: { Authorization: `Bearer ${INBOUND_API_KEY}` },
     });
     received = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -139,17 +152,38 @@ exports.handler = async function (event) {
   const text = received.text ? banner + received.text : undefined;
   const html = received.html ? bannerHtml + received.html : undefined;
 
-  const result = await sendEmail({
+  // Send via Resend directly with the dedicated inbound key (same style as
+  // _email.js, but using INBOUND_API_KEY so this function depends on exactly
+  // one key and never reads the send-only RESEND_API_KEY).
+  const sendBody = {
     from: FORWARD_FROM,
     to: FORWARD_TO,
     subject: `[World Guff] ${origSubject}`,
-    text: text || (html ? undefined : banner + "(no body)"),
-    html,
-  });
+  };
+  const finalText = text || (html ? undefined : banner + "(no body)");
+  if (finalText) sendBody.text = finalText;
+  if (html) sendBody.html = html;
 
-  if (!result.ok) {
-    console.error("inbound-email: send failed", result);
-    return { statusCode: 500, body: "Send failed" };
+  let result;
+  try {
+    const sendRes = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${INBOUND_API_KEY}`,
+      },
+      body: JSON.stringify(sendBody),
+    });
+    result = await sendRes.json().catch(() => ({}));
+    if (!sendRes.ok) {
+      const detail = (result && (result.message || (result.error && result.error.message))) ||
+        JSON.stringify(result).slice(0, 200);
+      console.error("inbound-email: send failed", sendRes.status, result);
+      return { statusCode: 500, body: `Send failed: ${sendRes.status} ${detail}` };
+    }
+  } catch (e) {
+    console.error("inbound-email: send threw", e);
+    return { statusCode: 500, body: "Send error" };
   }
 
   return { statusCode: 200, body: JSON.stringify({ forwarded: true, id: result.id }) };
