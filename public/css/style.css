@@ -1728,6 +1728,84 @@ html.ath-dismissed .ath-banner-wrap { display: none !important; }
   .ath-footer { font-size: 0.7rem; }
 }
 
+/* ── Inline add-to-home promo lozenge (.ath-promo) ──────────────
+   This is the inline promo placed directly in page markup (leaderboard,
+   players, etc.) — distinct from the app.js-injected .ath-banner above.
+   It was previously unstyled, so it rendered as bare text. Styled here as a
+   mustard-accented sibling of the phosphor .cal-promo lozenge so the two
+   promos read as a matched set. Mobile-only + dismissable, same as the banner. */
+.ath-promo-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  max-width: 580px;
+  margin: 0 auto 1rem;
+}
+.ath-promo {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--mustard);
+  border-radius: var(--r-card);
+  padding: 0.7rem 1rem;
+  text-decoration: none;
+  transition: all 0.14s ease;
+}
+.ath-promo:hover {
+  border-color: var(--mustard);
+  transform: translateY(-1px);
+}
+.ath-promo-text {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--ink-mute);
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+.ath-promo-text strong { color: var(--mustard); font-weight: 600; }
+.ath-promo-cta {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mustard);
+  white-space: nowrap;
+}
+.ath-promo-dismiss-btn {
+  flex-shrink: 0;
+  width: 38px;
+  border: 1px solid var(--line);
+  background: var(--bg-recess);
+  color: var(--ink-mute);
+  border-radius: var(--r-card);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.ath-promo-dismiss-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+
+/* Mobile-only: hide the inline promo on desktop (mouse) and when installed. */
+@media (hover: hover) and (pointer: fine) {
+  .ath-promo-wrap { display: none !important; }
+}
+@media (display-mode: standalone) {
+  .ath-promo-wrap { display: none !important; }
+}
+/* Hide once dismissed (the dismiss handler adds .ath-dismissed to <html>). */
+html.ath-dismissed .ath-promo-wrap { display: none !important; }
+
+@media (max-width: 380px) {
+  .ath-promo-text { font-size: 0.76rem; }
+  .ath-promo-cta { font-size: 0.66rem; }
+}
+
 /* ── Progress panel ─────────────────────────────────────────── */
 .progress-panel {
   background: var(--bg-panel);
@@ -2563,58 +2641,4 @@ html.scores-banner-dismissed .scores-banner { display: none !important; }
   text-transform: uppercase;
   letter-spacing: 0.04em;
   text-decoration: none;
-}
-
-/* ════════════════════════════════════════════════════════════════════
-   CALENDAR SUBSCRIBE LOZENGE
-   A phosphor-green sibling of .ath-promo, used by the small
-   <div class="cal-promo-wrap"> block at the foot of the leaderboard,
-   scores and stats pages. Links to /calendar (the subscribe instructions).
-   ════════════════════════════════════════════════════════════════════ */
-.cal-promo-wrap {
-  max-width: 580px;
-  margin: 2.5rem auto 0;
-  display: flex;
-}
-.cal-promo {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  background: var(--bg-panel);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--phosphor);
-  border-radius: var(--r-card);
-  padding: 0.7rem 1rem;
-  text-decoration: none;
-  transition: all 0.14s ease;
-}
-.cal-promo:hover {
-  border-color: var(--phosphor);
-  transform: translateY(-1px);
-}
-.cal-promo-text {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  color: var(--ink-mute);
-  letter-spacing: 0.01em;
-  line-height: 1.4;
-}
-.cal-promo-text strong {
-  color: var(--phosphor);
-  font-weight: 600;
-}
-.cal-promo-cta {
-  flex-shrink: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--phosphor);
-  white-space: nowrap;
-}
-@media (max-width: 480px) {
-  .cal-promo-text { font-size: 0.76rem; }
 }
