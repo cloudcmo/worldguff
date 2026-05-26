@@ -24,6 +24,7 @@
       margin: 0.35rem 0 0;
       line-height: 1.4;
     }
+    .field-help strong { color: var(--mustard); font-weight: 700; }
     .reg-suggestions {
       margin-top: 0.6rem;
       padding: 0.6rem 0.75rem;
@@ -80,7 +81,7 @@
 
     <div id="form-login">
       <div class="form-group">
-        <label for="login-name">Your name</label>
+        <label for="login-name">Your screen name</label>
         <input type="text" id="login-name" placeholder="e.g. Jonesy" autocomplete="username">
       </div>
       <div class="form-group">
@@ -102,7 +103,7 @@
       <div class="form-group">
         <label for="reg-screen-name">Your screen name</label>
         <input type="text" id="reg-screen-name" placeholder="e.g. Jonesy" autocomplete="username" maxlength="20">
-        <p class="field-help">What you'll be known as in the game. Get creative.</p>
+        <p class="field-help">What you'll be known as in the game — and what you'll <strong>log in with</strong>, so make it memorable.</p>
         <div id="reg-suggestions" class="reg-suggestions" style="display:none"></div>
       </div>
       <div class="form-group">
