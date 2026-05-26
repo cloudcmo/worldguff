@@ -335,14 +335,20 @@ function injectAthFooter() {
 }
 
 function setupAthPromos() {
-  // Only show ATH promos for logged-in users
-  if (!getUser()) return;
-  // Don't show on the add-to-home page itself — they're already there
-  const p = location.pathname;
-  if (p === "/add-to-home" || p === "/add-to-home.html" ||
-      p.endsWith("/add-to-home") || p.endsWith("/add-to-home.html")) return;
-  injectAthBanner();
-  injectAthFooter();
+  // DISABLED: the add-to-home prompt is now the inline lozenge (.ath-promo)
+  // hard-coded into leaderboard.html and players.html, not an injected banner.
+  // We previously injected a top banner + footer link site-wide, but that
+  // duplicated the inline lozenge on those pages. Keeping the injection off
+  // means exactly one prompt, only where the markup is placed.
+  //
+  // dismissAthPromo() and the wg_ath_dismissed machinery above are still used
+  // by the inline lozenge's × button, so they remain. The injectAthBanner /
+  // injectAthFooter functions are now dead code, retained only so this is a
+  // one-line revert if you ever want the site-wide banner back (just restore
+  // the two calls below).
+  return;
+  // injectAthBanner();
+  // injectAthFooter();
 }
 
 // Run after DOM ready so insertion targets exist
