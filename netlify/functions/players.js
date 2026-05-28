@@ -28,10 +28,22 @@ exports.handler = async (event) => {
   );
   const favourites = toObjects(favouriteRows);
 
-  // Which players the current user has favourited
+  // The set of player_ids that still exist. A favourite is only "live" if its
+  // target is in here — favourites pointing at since-deleted accounts are
+  // orphans and must be ignored, or the count drifts above the visible stars
+  // (you'd see "max 3 favourites" with nothing starred). Counting and the
+  // is_favourite flags below both derive from this same set so they can never
+  // disagree.
+  const existingPlayerIds = new Set(players.map((p) => p.player_id));
+
+  // Which players the current user has favourited — orphaned targets excluded.
   const myFavouritedIds = new Set(
     favourites
-      .filter((f) => f.player_id === user.player_id)
+      .filter(
+        (f) =>
+          f.player_id === user.player_id &&
+          existingPlayerIds.has(f.favourite_player_id)
+      )
       .map((f) => f.favourite_player_id)
   );
 

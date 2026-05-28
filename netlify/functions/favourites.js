@@ -56,7 +56,16 @@ exports.handler = async (event) => {
     }
 
     const favourites = toObjects(favouriteRows);
-    const mine = favourites.filter((f) => f.player_id === user.player_id);
+
+    // Only count favourites whose target still exists. Orphaned rows (pointing
+    // at since-deleted accounts) must not count toward the cap, or you get
+    // locked out of adding new ones while the Players page shows no stars.
+    const existingPlayerIds = new Set(players.map((p) => p.player_id));
+    const mine = favourites.filter(
+      (f) =>
+        f.player_id === user.player_id &&
+        existingPlayerIds.has(f.favourite_player_id)
+    );
 
     // Already favourited? Silent no-op (idempotent).
     if (mine.some((f) => f.favourite_player_id === targetId)) {
