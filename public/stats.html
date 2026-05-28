@@ -762,6 +762,35 @@ function lookbackOpener(d) {
   return pick(variants);
 }
 
+// ── Opening-fixture special: Mexico v South Africa ──────────────
+// A one-off, hand-written editorial for the tournament's first match,
+// naming real Guffers and their picks. It only fires while that fixture
+// is the upcoming one and hasn't kicked off yet; the moment the game has
+// a result and the page rolls on, this disappears and the normal
+// auto-generated openers (lookaheadOpener) take over for every other day.
+// Detected by team names so it doesn't depend on fixture IDs in the payload.
+function openingFixtureEditorial(d) {
+  if (!d || !Array.isArray(d.matches)) return null;
+  const m = d.matches.find(x =>
+    /mexico/i.test(x.team_a || "") && /south africa/i.test(x.team_b || "")
+  );
+  // Only while it's still to be played (no score in yet).
+  if (!m) return null;
+  const played = (m.score_a !== undefined && m.score_a !== null && m.score_a !== "")
+              || (m.actual_result);
+  if (played) return null;
+
+  // Hand-written from the predictions that were in pre-kickoff. If you want
+  // me to refresh this with the latest picks, just ask.
+  return `<em>And we're off.</em> The whole tournament starts with Mexico v South Africa, ` +
+    `and the Guffers have spoken — <em>six of the first seven</em> are backing Mexico, ` +
+    `with only <em>Rory</em> swimming against the tide on a cheeky 1–2 to South Africa. ` +
+    `Three of you — Carl, Richie Roo and McGinn &amp; Tonic — have independently settled on the ` +
+    `identical safe-as-houses <em>2–0</em>. Danielle's the romantic, calling a <em>3–2</em> ` +
+    `goal-fest, while danthesoundman wants a full <em>3–0</em> Mexican procession. ` +
+    `Bold or boring? Kick-off settles it.`;
+}
+
 function lookaheadOpener(d) {
   const matches = d.matches.length;
   const isToday = isLookaheadToday(d);
@@ -1039,13 +1068,15 @@ function renderLookahead(d) {
   const isToday = isLookaheadToday(d);
   const heading = isToday ? "Today" : "Next Up";
 
+  const opener = openingFixtureEditorial(d) || lookaheadOpener(d);
+
   let html = `
     <div class="section-head" style="margin-top: 2rem">
       <div class="tab-pill lookahead"></div>
       <h2>${heading}</h2>
       <span class="date-tag">${esc(d.label)}</span>
     </div>
-    <div class="editorial lookahead">${lookaheadOpener(d)}</div>`;
+    <div class="editorial lookahead">${opener}</div>`;
 
   // Banker / Swing callouts
   const cs = [];
