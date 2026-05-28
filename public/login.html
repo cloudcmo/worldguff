@@ -161,7 +161,9 @@
 
     if (!realName || !screenName || !pin) return setMsg("Fill in all fields", "error");
     if (screenName.length < 2 || screenName.length > 20) return setMsg("Screen name must be 2–20 characters", "error");
+    if (!/^[A-Za-z0-9 ]+$/.test(screenName)) return setMsg("Screen name can only use letters, numbers and spaces — no emoji or symbols", "error");
     if (realName.length < 2 || realName.length > 50) return setMsg("Real name must be 2–50 characters", "error");
+    if (!/^[A-Za-z .'-]+$/.test(realName)) return setMsg("Real name can only use letters, spaces, hyphens and apostrophes", "error");
     if (pin !== pin2) return setMsg("PINs don't match", "error");
     if (!/^\d{4,6}$/.test(pin)) return setMsg("PIN must be 4–6 digits", "error");
 
@@ -223,6 +225,19 @@
   document.addEventListener("keydown", e => {
     if (e.key !== "Enter") return;
     document.getElementById("tab-login").classList.contains("active") ? doLogin() : doRegister();
+  });
+
+  // Strip disallowed characters (emoji, symbols, etc.) as they're typed or
+  // pasted, so they never reach the spreadsheet. Screen name: letters,
+  // numbers and spaces. Real name: letters, spaces, hyphens, apostrophes.
+  document.getElementById("reg-screen-name").addEventListener("input", e => {
+    e.target.value = e.target.value.replace(/[^A-Za-z0-9 ]/g, "");
+  });
+  document.getElementById("reg-real-name").addEventListener("input", e => {
+    e.target.value = e.target.value.replace(/[^A-Za-z .'-]/g, "");
+  });
+  document.getElementById("login-name").addEventListener("input", e => {
+    e.target.value = e.target.value.replace(/[^A-Za-z0-9 ]/g, "");
   });
 </script>
 </body>

@@ -51,8 +51,10 @@ exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return respond(405, { error: "Method not allowed" });
 
   const body = JSON.parse(event.body || "{}");
-  const screen_name = (body.screen_name || "").trim();
-  const real_name   = (body.real_name   || "").trim();
+  // Normalise to NFC so look-alike Unicode encodings store and compare
+  // consistently (and can't create two "identical-looking" screen names).
+  const screen_name = (body.screen_name || "").normalize("NFC").trim();
+  const real_name   = (body.real_name   || "").normalize("NFC").trim();
   const pin         = (body.pin         || "").trim();
 
   // ── Validation ──────────────────────────────────────────────────
@@ -65,8 +67,16 @@ exports.handler = async (event) => {
   if (screen_name.length < 2 || screen_name.length > 20) {
     return respond(400, { error: "Screen name must be 2–20 characters" });
   }
+  // Letters, numbers and spaces only — no emoji, symbols or control chars.
+  // Backstop against direct POSTs that bypass the form's own filtering.
+  if (!/^[A-Za-z0-9 ]+$/.test(screen_name)) {
+    return respond(400, { error: "Screen name can only use letters, numbers and spaces" });
+  }
   if (real_name.length < 2 || real_name.length > 50) {
     return respond(400, { error: "Real name must be 2–50 characters" });
+  }
+  if (!/^[A-Za-z .'-]+$/.test(real_name)) {
+    return respond(400, { error: "Real name can only use letters, spaces, hyphens and apostrophes" });
   }
 
   // ── Uniqueness check on screen_name (case-insensitive) ──────────
@@ -75,7 +85,7 @@ exports.handler = async (event) => {
   const players = toObjects(rows);
 
   const lcExisting = new Set(
-    players.map((p) => (p.screen_name || "").toLowerCase())
+    players.map((p) => (p.screen_name || "").normalize("NFC").trim().toLowerCase())
   );
 
   if (lcExisting.has(screen_name.toLowerCase())) {
