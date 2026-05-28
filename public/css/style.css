@@ -2692,3 +2692,234 @@ html.scores-banner-dismissed .scores-banner { display: none !important; }
   letter-spacing: 0.04em;
   text-decoration: none;
 }
+
+/* ════════════════════════════════════════════════════════════════════
+   ALL-TIME HALL OF FAME — the eternal champions' roll.
+   A ceremonial lavender-accented lozenge that crowns the leaderboard.
+   Collapsed by default to a single LCARS pill; expands into a reverent
+   roll-call of every World/Euro Guff champion ever crowned. The tone is
+   deliberately, gloriously over the top — these are immortals.
+   Markup + render logic live in leaderboard.html.
+   ════════════════════════════════════════════════════════════════════ */
+.hof {
+  position: relative;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--lavender);
+  border-radius: var(--r-card);
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+}
+
+/* The clickable crown bar — doubles as the collapsed state. */
+.hof-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0.85rem 1.1rem 0.85rem 4.5rem;
+  position: relative;
+  min-height: 60px;
+  color: var(--ink);
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+/* LCARS pill — lavender, the ceremonial colour. */
+.hof-bar::before {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 50px;
+  height: calc(100% - 14px);
+  background: var(--lavender);
+  border-radius: var(--r-pill) 8px 8px var(--r-pill);
+}
+.hof-bar:hover { background: rgba(200, 155, 255, 0.05); }
+
+.hof-bar-titles { flex: 1; min-width: 0; }
+.hof-bar-kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--lavender);
+  margin-bottom: 0.18rem;
+}
+.hof-bar-title {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 0.95rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink);
+  line-height: 1.05;
+}
+.hof-bar-sub {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-mute);
+  margin-top: 0.25rem;
+}
+
+.hof-laurel {
+  flex-shrink: 0;
+  font-size: 1.6rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 6px rgba(200, 155, 255, 0.45));
+}
+.hof-chevron {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  color: var(--lavender);
+  transition: transform 0.28s ease;
+}
+.hof.is-open .hof-chevron { transform: rotate(180deg); }
+
+/* Expanding body — animates max-height. */
+.hof-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.hof.is-open .hof-body { max-height: 1400px; }
+
+.hof-scroll {
+  border-top: 1px solid var(--line);
+  padding: 0.4rem 0 0.3rem;
+}
+
+/* Preamble — the over-the-top dedication. */
+.hof-preamble {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+  color: var(--ink-mute);
+  padding: 0.85rem 1.25rem 0.65rem;
+  border-bottom: 1px dashed var(--line);
+  font-style: italic;
+}
+.hof-preamble strong { color: var(--lavender); font-weight: 700; font-style: normal; }
+
+/* Each champion's enshrinement row. */
+.hof-row {
+  display: grid;
+  grid-template-columns: 3.4rem 1fr auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 1.25rem;
+  border-bottom: 1px dashed var(--line);
+  position: relative;
+}
+.hof-row:last-child { border-bottom: none; }
+
+/* The two-time immortal gets a quiet golden halo. */
+.hof-row.is-legend {
+  background: rgba(200, 155, 255, 0.06);
+}
+.hof-row.is-legend::after {
+  content: "★★";
+  position: absolute;
+  top: 0.45rem;
+  right: 1.25rem;
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  color: var(--lavender);
+  text-shadow: 0 0 6px rgba(200, 155, 255, 0.5);
+}
+
+.hof-year {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.15rem;
+  text-align: center;
+  color: var(--vfd-orange);
+  text-shadow: 0 0 8px rgba(255, 149, 66, 0.35);
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.hof-champ { min-width: 0; }
+.hof-champ-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.98rem;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  line-height: 1.15;
+}
+.hof-row.is-legend .hof-champ-name {
+  color: var(--lavender);
+  text-shadow: 0 0 8px rgba(200, 155, 255, 0.35);
+}
+.hof-champ-title {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-top: 0.22rem;
+}
+
+/* Competition badge — WORLD vs EURO vs the legendary WEURO. */
+.hof-comp {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.32rem 0.6rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-mute);
+  white-space: nowrap;
+}
+.hof-comp.world { color: var(--mustard); border-color: var(--mustard-dim); }
+.hof-comp.euro  { color: var(--peach);  border-color: var(--peach); }
+.hof-comp.weuro {
+  color: var(--bg-deep);
+  background: var(--lavender);
+  border-color: var(--lavender);
+  text-shadow: none;
+}
+
+/* Closing benediction. */
+.hof-coda {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink-faint);
+  padding: 0.85rem 1.25rem 0.95rem;
+}
+.hof-coda .blink { color: var(--lavender); animation: hof-pulse 2.4s ease-in-out infinite; }
+@keyframes hof-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+@media (max-width: 480px) {
+  .hof-bar { padding-left: 4.2rem; }
+  .hof-bar-title { font-size: 0.85rem; }
+  .hof-row {
+    grid-template-columns: 2.8rem 1fr auto;
+    gap: 0.6rem;
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
+  .hof-row.is-legend::after { right: 0.9rem; }
+  .hof-year { font-size: 1rem; }
+  .hof-champ-name { font-size: 0.88rem; }
+  .hof-comp { font-size: 0.55rem; padding: 0.28rem 0.45rem; }
+  .hof-preamble { font-size: 0.68rem; padding: 0.75rem 1rem 0.6rem; }
+}

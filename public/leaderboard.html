@@ -163,6 +163,7 @@
   </a>
 
   <div id="live-banner-mount"></div>
+  <div id="hall-of-fame-mount"></div>
   <div id="main-content"><div class="spinner"></div></div>
 
   <!-- Calendar subscribe lozenge -->
@@ -181,6 +182,76 @@ function esc(s) {
   return String(s ?? "")
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+// ── All-Time Hall of Fame ───────────────────────────────────
+// The eternal roll of champions. A static historical record — no API
+// needed. Crowned in chronological order; the two-time immortal is
+// flagged `legend`. Edit this array to enshrine future champions.
+const HALL_OF_FAME = [
+  { year: "2010", name: "Darren Gavigan",   comp: "world", title: "Inaugural World Champion" },
+  { year: "2012", name: "Paul Harrington",  comp: "euro",  title: "Champion of Europe" },
+  { year: "2014", name: "Tom Ralston",      comp: "world", title: "Champion of the World" },
+  { year: "2016", name: "Luca Townend",     comp: "euro",  title: "Champion of Europe" },
+  { year: "2018", name: "Paul Conroy",      comp: "world", title: "Champion of the World" },
+  { year: "2021", name: "Caspar Woolly",    comp: "euro",  title: "Champion of Europe", legend: true },
+  { year: "2022", name: "Caspar Woolly",    comp: "weuro", title: "WEuro Champion — back-to-back", legend: true },
+  { year: "2022", name: "William Shanahan", comp: "world", title: "Champion of the World" },
+  { year: "2024", name: "Pete Smith",       comp: "euro",  title: "Champion of Europe" },
+];
+
+const HOF_COMP_LABEL = { world: "World Guff", euro: "Euro Guff", weuro: "WEuro Guff" };
+
+function renderHallOfFame() {
+  const mount = document.getElementById("hall-of-fame-mount");
+  if (!mount) return;
+
+  const count = HALL_OF_FAME.length;
+
+  // Newest champions first — the most recently anointed lead the procession.
+  const rows = [...HALL_OF_FAME].reverse().map(c => {
+    const compLabel = HOF_COMP_LABEL[c.comp] || c.comp;
+    return `<div class="hof-row ${c.legend ? "is-legend" : ""}">
+      <span class="hof-year">${esc(c.year)}</span>
+      <span class="hof-champ">
+        <span class="hof-champ-name">${esc(c.name)}</span>
+        <span class="hof-champ-title">${esc(c.title)}</span>
+      </span>
+      <span class="hof-comp ${esc(c.comp)}">${esc(compLabel)}</span>
+    </div>`;
+  }).join("");
+
+  mount.innerHTML = `
+    <section class="hof" id="hof">
+      <button class="hof-bar" type="button" aria-expanded="false" aria-controls="hof-body" onclick="toggleHallOfFame()">
+        <span class="hof-laurel">🏛️</span>
+        <span class="hof-bar-titles">
+          <span class="hof-bar-kicker">Eternal Record</span>
+          <span class="hof-bar-title">Hall of Fame</span>
+          <span class="hof-bar-sub">${count} immortals enshrined · 2010 – present</span>
+        </span>
+        <span class="hof-chevron">▼</span>
+      </button>
+      <div class="hof-body" id="hof-body">
+        <div class="hof-scroll">
+          <p class="hof-preamble">
+            Herein are recorded the <strong>undisputed champions of Guff</strong> — those rare and
+            luminous souls who, across the long arc of history, ascended above all rivals to seize
+            glory eternal. Their names are spoken in reverence. Their reigns shall never be forgotten.
+          </p>
+          ${rows}
+          <p class="hof-coda">⟡ Greatness, once achieved, is forever ⟡<br><span class="blink">Long may they reign</span></p>
+        </div>
+      </div>
+    </section>`;
+}
+
+function toggleHallOfFame() {
+  const hof = document.getElementById("hof");
+  if (!hof) return;
+  const open = hof.classList.toggle("is-open");
+  const btn = hof.querySelector(".hof-bar");
+  if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
 }
 
 // ── Leaderboard render ──────────────────────────────────────
@@ -368,6 +439,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 loadLeaderboard();
+renderHallOfFame();
 pollLive();
 startPolling();
 </script>
