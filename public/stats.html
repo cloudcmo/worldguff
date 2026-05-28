@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="World Guff">
   <link rel="stylesheet" href="/css/style.css">
   <style>
-    /* ── Daily Guff masthead ──────────────────────────────────── */
+    /* ── Daily Guff masthead (tabloid image) ──────────────────── */
     .guff-masthead {
       text-align: center;
       padding: 1rem 0 1.25rem;
@@ -24,51 +24,14 @@
       margin-bottom: 1.5rem;
       position: relative;
     }
-    .guff-masthead .edition {
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--ink-faint);
-      margin-bottom: 0.4rem;
-    }
-    .guff-masthead .edition .pulse-dot {
-      display: inline-block;
-      width: 5px; height: 5px;
-      background: var(--phosphor);
-      border-radius: 50%;
-      margin: 0 0.35rem 1px;
-      vertical-align: middle;
-      animation: status-pulse 1.5s ease-in-out infinite;
-    }
-    .guff-masthead h1 {
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: clamp(1.6rem, 6.5vw, 2.2rem);
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--ink);
-      line-height: 1.05;
-    }
-    .guff-masthead h1 .the {
-      color: var(--ink-mute);
-      font-size: 0.6em;
-      letter-spacing: 0.3em;
+    .guff-masthead-img {
       display: block;
-      margin-bottom: 0.15rem;
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      margin: 0 auto;
+      border-radius: var(--r-tight);
     }
-    .guff-masthead h1 .guff {
-      color: var(--mustard);
-    }
-    .guff-masthead .strap {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--ink-mute);
-      margin-top: 0.6rem;
-    }
-    .guff-masthead .strap .star { color: var(--signal-red); }
 
     /* ── Section header ──────────────────────────────────────── */
     .section-head {
@@ -707,16 +670,7 @@
 
 <main class="container">
   <div class="guff-masthead">
-    <div class="edition">
-      <span class="pulse-dot"></span>The Daily Edition<span class="pulse-dot"></span>
-    </div>
-    <h1>
-      <span class="the">The Daily</span>
-      <span class="guff">Guff</span>
-    </h1>
-    <div class="strap">
-      <span class="star">★</span> Yesterday's verdict · today's tipping <span class="star">★</span>
-    </div>
+    <img src="/img/daily-guff-masthead.png" alt="The Daily Guff" class="guff-masthead-img">
   </div>
 
   <div id="content"><div class="spinner"></div></div>
