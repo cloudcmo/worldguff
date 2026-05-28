@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="World Guff">
   <link rel="stylesheet" href="/css/style.css">
   <style>
-    /* ── Daily Guff masthead ──────────────────────────────────── */
+    /* ── Daily Guff masthead (tabloid image) ──────────────────── */
     .guff-masthead {
       text-align: center;
       padding: 1rem 0 1.25rem;
@@ -24,51 +24,14 @@
       margin-bottom: 1.5rem;
       position: relative;
     }
-    .guff-masthead .edition {
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--ink-faint);
-      margin-bottom: 0.4rem;
-    }
-    .guff-masthead .edition .pulse-dot {
-      display: inline-block;
-      width: 5px; height: 5px;
-      background: var(--phosphor);
-      border-radius: 50%;
-      margin: 0 0.35rem 1px;
-      vertical-align: middle;
-      animation: status-pulse 1.5s ease-in-out infinite;
-    }
-    .guff-masthead h1 {
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: clamp(1.6rem, 6.5vw, 2.2rem);
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--ink);
-      line-height: 1.05;
-    }
-    .guff-masthead h1 .the {
-      color: var(--ink-mute);
-      font-size: 0.6em;
-      letter-spacing: 0.3em;
+    .guff-masthead-img {
       display: block;
-      margin-bottom: 0.15rem;
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      margin: 0 auto;
+      border-radius: var(--r-tight);
     }
-    .guff-masthead h1 .guff {
-      color: var(--mustard);
-    }
-    .guff-masthead .strap {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--ink-mute);
-      margin-top: 0.6rem;
-    }
-    .guff-masthead .strap .star { color: var(--signal-red); }
 
     /* ── Section header ──────────────────────────────────────── */
     .section-head {
@@ -707,16 +670,7 @@
 
 <main class="container">
   <div class="guff-masthead">
-    <div class="edition">
-      <span class="pulse-dot"></span>The Daily Edition<span class="pulse-dot"></span>
-    </div>
-    <h1>
-      <span class="the">The Daily</span>
-      <span class="guff">Guff</span>
-    </h1>
-    <div class="strap">
-      <span class="star">★</span> Yesterday's verdict · today's tipping <span class="star">★</span>
-    </div>
+    <img src="/img/daily-guff-masthead.png" alt="The Daily Guff" class="guff-masthead-img">
   </div>
 
   <div id="content"><div class="spinner"></div></div>
@@ -760,6 +714,35 @@ function lookbackOpener(d) {
     variants.push(`${d.zero_count} Guffer${d.zero_count !== 1 ? "s" : ""} drew a blank. <em>${goals} goal${goals !== 1 ? "s" : ""}</em> were not enough for everyone.`);
   }
   return pick(variants);
+}
+
+// ── Opening-fixture special: Mexico v South Africa ──────────────
+// A one-off, hand-written editorial for the tournament's first match,
+// naming real Guffers and their picks. It only fires while that fixture
+// is the upcoming one and hasn't kicked off yet; the moment the game has
+// a result and the page rolls on, this disappears and the normal
+// auto-generated openers (lookaheadOpener) take over for every other day.
+// Detected by team names so it doesn't depend on fixture IDs in the payload.
+function openingFixtureEditorial(d) {
+  if (!d || !Array.isArray(d.matches)) return null;
+  const m = d.matches.find(x =>
+    /mexico/i.test(x.team_a || "") && /south africa/i.test(x.team_b || "")
+  );
+  // Only while it's still to be played (no score in yet).
+  if (!m) return null;
+  const played = (m.score_a !== undefined && m.score_a !== null && m.score_a !== "")
+              || (m.actual_result);
+  if (played) return null;
+
+  // Hand-written from the predictions that were in pre-kickoff. If you want
+  // me to refresh this with the latest picks, just ask.
+  return `<em>And we're off.</em> The whole tournament starts with Mexico v South Africa, ` +
+    `and the Guffers have spoken — <em>six of the first seven</em> are backing Mexico, ` +
+    `with only <em>Rory</em> swimming against the tide on a cheeky 1–2 to South Africa. ` +
+    `Three of you — Carl, Richie Roo and McGinn &amp; Tonic — have independently settled on the ` +
+    `identical safe-as-houses <em>2–0</em>. Danielle's the romantic, calling a <em>3–2</em> ` +
+    `goal-fest, while danthesoundman wants a full <em>3–0</em> Mexican procession. ` +
+    `Bold or boring? Kick-off settles it.`;
 }
 
 function lookaheadOpener(d) {
@@ -1039,13 +1022,15 @@ function renderLookahead(d) {
   const isToday = isLookaheadToday(d);
   const heading = isToday ? "Today" : "Next Up";
 
+  const opener = openingFixtureEditorial(d) || lookaheadOpener(d);
+
   let html = `
     <div class="section-head" style="margin-top: 2rem">
       <div class="tab-pill lookahead"></div>
       <h2>${heading}</h2>
       <span class="date-tag">${esc(d.label)}</span>
     </div>
-    <div class="editorial lookahead">${lookaheadOpener(d)}</div>`;
+    <div class="editorial lookahead">${opener}</div>`;
 
   // Banker / Swing callouts
   const cs = [];
