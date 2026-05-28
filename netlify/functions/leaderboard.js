@@ -11,7 +11,7 @@ exports.handler = async (event) => {
   // (their natural home), leaving this endpoint fully cacheable.
 
   const sheetReads = [
-    getRange("players!A:F"),
+    getRange("players!A:G"),
     getRange("predictions!A:G"),
     getRange("gp_responses!A:F"),
     getRange("fixtures!A:L"),
@@ -67,6 +67,13 @@ exports.handler = async (event) => {
         );
       }).length;
 
+      // Past-competition honours. Read from the `titles` column (G) of the
+      // players tab: a whole number of previous Guff titles won. Rendered as
+      // 🏆 per title on the table (🏆 not ⭐, since ⭐ means favourite/follow).
+      // Blank / missing / non-numeric => 0. Identity is a human decision made
+      // when you fill the cell; the code never guesses a winner from a name.
+      const titles = Math.max(0, parseInt(p.titles || "0", 10) || 0);
+
       return {
         player_id: p.player_id,
         screen_name: p.screen_name,
@@ -77,6 +84,7 @@ exports.handler = async (event) => {
         gp_points: gpPoints,
         exact: exactCount,
         predictions: myPreds.length,
+        titles,
       };
     });
 

@@ -278,17 +278,15 @@ async function loadLeaderboard() {
     const medals = ["🥇", "🥈", "🥉"];
     const rankClass = (r) => r === 1 ? "gold" : r === 2 ? "silver" : r === 3 ? "bronze" : "";
 
-    // ── Honours: past champions get a 🏆 per title won (like World Cup
-    // shirt stars, but 🏆 since ⭐ is already used for favourites/following).
-    // Keyed by player_id so it survives screen-name changes and can't be
-    // mis-applied by a name collision. Add future winners' player_ids here.
-    const HONOURS = {
-      "bb23fa82-d72e-49a6-8f03-1d4ee05eef4a": 2, // Caspar — EuroGuff 2021 + WEuroGuff 2022
-      "6444758a-bbf0-4921-9cf3-64735544bbfd": 1, // twoshedzz / Pete Smith — EuroGuff 2024
-    };
-    const trophies = (pid) => {
-      const n = HONOURS[pid] || 0;
-      return n ? ` <span class="lb-honours" title="${n} previous title${n>1?"s":""}">${"🏆".repeat(n)}</span>` : "";
+    // ── Honours: past champions get a 🏆 per previous title won (like World
+    // Cup shirt stars, but 🏆 since ⭐ already means favourite/follow). The
+    // count comes from the `titles` column on the players sheet (sent by the
+    // leaderboard function as p.titles) — set it there when a past winner
+    // joins and the trophy appears on next load, no code change needed.
+    // Identity stays a human call, made when you fill that cell.
+    const trophies = (n) => {
+      const t = Math.max(0, parseInt(n || 0, 10) || 0);
+      return t ? ` <span class="lb-honours" title="${t} previous title${t>1?"s":""}">${"🏆".repeat(t)}</span>` : "";
     };
 
     let rows = leaderboard.map(p => {
@@ -300,7 +298,7 @@ async function loadLeaderboard() {
       const displayHTML = formatPlayerNameHTML(p, { isMe });
       return `<div class="lb-row">
         <span class="lb-rank ${rankClass(p.rank)}">${rankLabel}</span>
-        <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${trophies(p.player_id)}${adminBadge}${isMe ? " (you)" : ""}</span>
+        <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${trophies(p.titles)}${adminBadge}${isMe ? " (you)" : ""}</span>
         <span class="lb-pts">${p.points}</span>
         <span class="lb-meta">${p.exact} 🎯<br>${p.predictions}/${total_fixtures}</span>
       </div>`;
