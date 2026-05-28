@@ -208,8 +208,8 @@ function renderHallOfFame() {
 
   const count = HALL_OF_FAME.length;
 
-  // Newest champions first — the most recently anointed lead the procession.
-  const rows = [...HALL_OF_FAME].reverse().map(c => {
+  // Chronological order — the founding champion leads, the newest closes the roll.
+  const rows = HALL_OF_FAME.map(c => {
     const compLabel = HOF_COMP_LABEL[c.comp] || c.comp;
     return `<div class="hof-row ${c.legend ? "is-legend" : ""}">
       <span class="hof-year">${esc(c.year)}</span>

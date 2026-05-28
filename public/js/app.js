@@ -148,22 +148,33 @@ function buildNav() {
         ...(user.is_admin
           ? [{ href: "/admin.html", name: "admin", label: "⚙️ Admin" }]
           : []),
-        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz Daily", external: true },
+        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", mobileLabel: "🍺 Pub Quiz Daily", external: true },
       ]
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/login.html",       name: "login",       label: "Login" },
-        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz Daily", external: true },
+        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", mobileLabel: "🍺 Pub Quiz Daily", external: true },
       ];
 
-  const linkHTML = links
-    .map((l) => {
-      if (l.external) {
-        return `<a href="${l.href}" class="nav-external" target="_blank" rel="noopener noreferrer">${l.label}<span class="nav-external-arrow" aria-hidden="true">↗</span></a>`;
-      }
-      return `<a href="${l.href}"${isOn(l.name) ? ' class="active"' : ""}>${l.label}</a>`;
-    })
-    .join("");
+  // Render one link's <a>. Two per-surface tweaks for external links (the
+  // Pub Quiz link is the only one today):
+  //   - label: "Pub Quiz" on the cramped desktop bar, "Pub Quiz Daily" in the
+  //     roomy burger panel (mobileLabel).
+  //   - the ↗ "leaves-the-site" arrow is shown ONLY in the burger panel; on the
+  //     desktop bar it pushed the label onto a third wrapped line, so it's dropped.
+  const renderLink = (l, isMobile) => {
+    const label = (isMobile && l.mobileLabel) ? l.mobileLabel : l.label;
+    if (l.external) {
+      const arrow = isMobile
+        ? '<span class="nav-external-arrow" aria-hidden="true">↗</span>'
+        : "";
+      return `<a href="${l.href}" class="nav-external" target="_blank" rel="noopener noreferrer">${label}${arrow}</a>`;
+    }
+    return `<a href="${l.href}"${isOn(l.name) ? ' class="active"' : ""}>${label}</a>`;
+  };
+
+  const linkHTML       = links.map((l) => renderLink(l, false)).join("");
+  const mobileLinkHTML = links.map((l) => renderLink(l, true)).join("");
 
   // Desktop horizontal nav (unchanged behaviour).
   nav.innerHTML = linkHTML;
@@ -177,7 +188,7 @@ function buildNav() {
     navUser.innerHTML = "";
   }
 
-  buildBurger(user, linkHTML);
+  buildBurger(user, mobileLinkHTML);
 }
 
 // Lightweight HTML-escape for the username (defensive — names are user-set).
