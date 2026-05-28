@@ -156,14 +156,19 @@ function buildNav() {
         { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", mobileLabel: "🍺 Pub Quiz Daily", external: true },
       ];
 
-  // Render one link's <a>. `useMobileLabel` swaps in l.mobileLabel where a link
-  // defines one (e.g. the external Pub Quiz link is "Pub Quiz" on the desktop
-  // bar where space is tight, but the fuller "Pub Quiz Daily" in the burger
-  // panel where it gets its own line and never wraps).
-  const renderLink = (l, useMobileLabel) => {
-    const label = (useMobileLabel && l.mobileLabel) ? l.mobileLabel : l.label;
+  // Render one link's <a>. Two per-surface tweaks for external links (the
+  // Pub Quiz link is the only one today):
+  //   - label: "Pub Quiz" on the cramped desktop bar, "Pub Quiz Daily" in the
+  //     roomy burger panel (mobileLabel).
+  //   - the ↗ "leaves-the-site" arrow is shown ONLY in the burger panel; on the
+  //     desktop bar it pushed the label onto a third wrapped line, so it's dropped.
+  const renderLink = (l, isMobile) => {
+    const label = (isMobile && l.mobileLabel) ? l.mobileLabel : l.label;
     if (l.external) {
-      return `<a href="${l.href}" class="nav-external" target="_blank" rel="noopener noreferrer">${label}<span class="nav-external-arrow" aria-hidden="true">↗</span></a>`;
+      const arrow = isMobile
+        ? '<span class="nav-external-arrow" aria-hidden="true">↗</span>'
+        : "";
+      return `<a href="${l.href}" class="nav-external" target="_blank" rel="noopener noreferrer">${label}${arrow}</a>`;
     }
     return `<a href="${l.href}"${isOn(l.name) ? ' class="active"' : ""}>${label}</a>`;
   };
