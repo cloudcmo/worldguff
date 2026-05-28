@@ -148,22 +148,28 @@ function buildNav() {
         ...(user.is_admin
           ? [{ href: "/admin.html", name: "admin", label: "⚙️ Admin" }]
           : []),
-        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz Daily", external: true },
+        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", mobileLabel: "🍺 Pub Quiz Daily", external: true },
       ]
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/login.html",       name: "login",       label: "Login" },
-        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz Daily", external: true },
+        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", mobileLabel: "🍺 Pub Quiz Daily", external: true },
       ];
 
-  const linkHTML = links
-    .map((l) => {
-      if (l.external) {
-        return `<a href="${l.href}" class="nav-external" target="_blank" rel="noopener noreferrer">${l.label}<span class="nav-external-arrow" aria-hidden="true">↗</span></a>`;
-      }
-      return `<a href="${l.href}"${isOn(l.name) ? ' class="active"' : ""}>${l.label}</a>`;
-    })
-    .join("");
+  // Render one link's <a>. `useMobileLabel` swaps in l.mobileLabel where a link
+  // defines one (e.g. the external Pub Quiz link is "Pub Quiz" on the desktop
+  // bar where space is tight, but the fuller "Pub Quiz Daily" in the burger
+  // panel where it gets its own line and never wraps).
+  const renderLink = (l, useMobileLabel) => {
+    const label = (useMobileLabel && l.mobileLabel) ? l.mobileLabel : l.label;
+    if (l.external) {
+      return `<a href="${l.href}" class="nav-external" target="_blank" rel="noopener noreferrer">${label}<span class="nav-external-arrow" aria-hidden="true">↗</span></a>`;
+    }
+    return `<a href="${l.href}"${isOn(l.name) ? ' class="active"' : ""}>${label}</a>`;
+  };
+
+  const linkHTML       = links.map((l) => renderLink(l, false)).join("");
+  const mobileLinkHTML = links.map((l) => renderLink(l, true)).join("");
 
   // Desktop horizontal nav (unchanged behaviour).
   nav.innerHTML = linkHTML;
@@ -177,7 +183,7 @@ function buildNav() {
     navUser.innerHTML = "";
   }
 
-  buildBurger(user, linkHTML);
+  buildBurger(user, mobileLinkHTML);
 }
 
 // Lightweight HTML-escape for the username (defensive — names are user-set).
