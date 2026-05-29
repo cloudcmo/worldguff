@@ -716,33 +716,56 @@ function lookbackOpener(d) {
   return pick(variants);
 }
 
-// ── Opening-fixture special: Mexico v South Africa ──────────────
-// A one-off, hand-written editorial for the tournament's first match,
-// naming real Guffers and their picks. It only fires while that fixture
-// is the upcoming one and hasn't kicked off yet; the moment the game has
-// a result and the page rolls on, this disappears and the normal
-// auto-generated openers (lookaheadOpener) take over for every other day.
+// ── Opening-fixture special: Day 1 (Mexico v SA + Korea v Czechia) ──
+// A one-off, hand-written editorial for the tournament's opening guff-day,
+// which contains both Mexico v South Africa (Thu 20:00) and the early-hours
+// Korea v Czechia (Fri 03:00) — the latter is treated as Thursday's football
+// by the 7am guff-day boundary. Naming real Guffers and their picks. Only
+// fires while both fixtures are still to be played; once either has a score,
+// this disappears and the normal auto-generated opener takes over.
 // Detected by team names so it doesn't depend on fixture IDs in the payload.
 function openingFixtureEditorial(d) {
   if (!d || !Array.isArray(d.matches)) return null;
-  const m = d.matches.find(x =>
+  const mex = d.matches.find(x =>
     /mexico/i.test(x.team_a || "") && /south africa/i.test(x.team_b || "")
   );
-  // Only while it's still to be played (no score in yet).
-  if (!m) return null;
-  const played = (m.score_a !== undefined && m.score_a !== null && m.score_a !== "")
-              || (m.actual_result);
-  if (played) return null;
+  const kor = d.matches.find(x =>
+    /korea/i.test(x.team_a || "") && /czech/i.test(x.team_b || "")
+  );
+  // Need at least the Mexico opener present; Korea may be absent if the day
+  // has already rolled forward, in which case we fall back to generic.
+  if (!mex) return null;
+  const playedMex = (mex.score_a !== undefined && mex.score_a !== null && mex.score_a !== "")
+                 || (mex.actual_result);
+  if (playedMex) return null;
+  // If Korea isn't in this day's matches, don't fire the dual-fixture
+  // editorial — let the generic opener handle a Mexico-only day.
+  if (!kor) return null;
+  const playedKor = (kor.score_a !== undefined && kor.score_a !== null && kor.score_a !== "")
+                 || (kor.actual_result);
+  if (playedKor) return null;
 
-  // Hand-written from the predictions that were in pre-kickoff. If you want
-  // me to refresh this with the latest picks, just ask.
-  return `<em>And we're off.</em> The whole tournament starts with Mexico v South Africa, ` +
-    `and the Guffers have spoken — <em>six of the first seven</em> are backing Mexico, ` +
-    `with only <em>Rory</em> swimming against the tide on a cheeky 1–2 to South Africa. ` +
-    `Three of you — Carl, Richie Roo and McGinn &amp; Tonic — have independently settled on the ` +
-    `identical safe-as-houses <em>2–0</em>. Danielle's the romantic, calling a <em>3–2</em> ` +
-    `goal-fest, while danthesoundman wants a full <em>3–0</em> Mexican procession. ` +
-    `Bold or boring? Kick-off settles it.`;
+  // Hand-written from the predictions in pre-kickoff. Refreshable on request.
+  return `<em>And we're off.</em> Opening day is a double bill — Mexico v South Africa at ` +
+    `<em>20:00</em>, then the small-hours <em>03:00</em> Korea v Czechia for the brave ` +
+    `(or jet-lagged). The Guffers have spoken on both, and the moods couldn't be more different.<br><br>` +
+    `<em>Mexico v South Africa.</em> Landslide — <em>21 of 25</em> are backing Mexico, only ` +
+    `Rory swimming the other way with a cheeky <em>1–2</em> to South Africa. <em>Ten</em> of ` +
+    `you have independently parked on the safe-as-houses <em>2–0</em> (Carl, Richie Roo, ` +
+    `McGinn &amp; Tonic, Neil H, Percy, Wanderer Guff, 4-4-2 Guys!, Not Alexei Lalas, ` +
+    `The Chairman and Nick T — say what you like, the wisdom of the crowd is loud). ` +
+    `danthesoundman, twoshedzz and Dylan want a full <em>3–0</em> Mexican procession, ` +
+    `while Danielle and Ben are calling a <em>3–2</em> goal-fest. Jack J's the brave outlier ` +
+    `with a <em>1–1</em>. Bold or boring? Kick-off settles it.<br><br>` +
+    `<em>Korea v Czechia.</em> Now <em>this</em> is more like it — picks all over the shop. ` +
+    `Czechia edges on <em>46%</em>, the draw is alive at <em>33%</em>, and Korea limp ` +
+    `in on <em>21%</em>. The popular score is a <em>1–2</em> to Czechia (nine of you), but ` +
+    `look at the draws: <em>six</em> Guffers — Carl, McGinn &amp; Tonic, MarinerJim, ` +
+    `Wanderer Guff, 4-4-2 Guys! and The Tapas Tactician — have independently settled on a ` +
+    `<em>1–1</em>. Nick T's the lone wolf calling Korea to nick it <em>2–0</em>. ` +
+    `Special mention to <em>Eddie</em>, who's not so much watching a football match as ` +
+    `summoning one: a <em>5–4</em> Korea win, the only score-fest tip in the whole league. ` +
+    `If anyone's getting double points for ambition alone, it's that.`;
 }
 
 function lookaheadOpener(d) {
