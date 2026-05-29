@@ -272,6 +272,154 @@ exports.handler = async (event) => {
       ? `Up Next: ${guffDayWeekday(nextDayKey)}`
       : null;
 
+  // ── Standings & per-player context (always computed) ───────────────
+  // We lift this out of the `if (yesterdayKey)` block below because the
+  // lookahead section needs it too. On Day 1 of the tournament (no
+  // yesterday), every player still has zero points and rank is alphabetical
+  // — fine for the data layer, even if the editorial guidance is to
+  // ignore standings until a few matches have been scored.
+
+  // Total points per player from match predictions + general predictions.
+  const totalPoints = {};
+  for (const p of predictions) {
+    if (!p.player_id || p.points_awarded === "") continue;
+    totalPoints[p.player_id] =
+      (totalPoints[p.player_id] || 0) + parseInt(p.points_awarded || "0");
+  }
+  for (const r of gpResponses) {
+    if (!r.player_id || r.points_awarded === "") continue;
+    totalPoints[r.player_id] =
+      (totalPoints[r.player_id] || 0) + parseInt(r.points_awarded || "0");
+  }
+
+  // Current ranks (1-indexed). Tie-break: alphabetical on screen_name,
+  // matching the existing rankList used for movement-table computation.
+  const standingsNow = players
+    .map((p) => ({
+      player_id: p.player_id,
+      screen_name: p.screen_name,
+      real_name: p.real_name || "",
+      points: totalPoints[p.player_id] || 0,
+    }))
+    .sort((a, b) => b.points - a.points || a.screen_name.localeCompare(b.screen_name));
+  standingsNow.forEach((s, i) => (s.rank = i + 1));
+
+  const playerRankMap = {};      // player_id -> rank (1-indexed)
+  const playerPointsMap = {};    // player_id -> total points
+  for (const s of standingsNow) {
+    playerRankMap[s.player_id] = s.rank;
+    playerPointsMap[s.player_id] = s.points;
+  }
+
+  const leaderPoints = standingsNow.length ? standingsNow[0].points : 0;
+  // Total scored predictions across the field — used by the editorial
+  // layer to decide whether standings commentary is even meaningful yet.
+  // Roughly: standings start to matter once each player has ~2 scored
+  // predictions, but that's an editorial judgement so we just expose
+  // the raw count and let the prose decide.
+  let totalScoredPreds = 0;
+  for (const p of predictions) {
+    if (p.points_awarded !== "" && p.points_awarded != null) totalScoredPreds++;
+  }
+  for (const r of gpResponses) {
+    if (r.points_awarded !== "" && r.points_awarded != null) totalScoredPreds++;
+  }
+
+  // ── Streaks: bullseye + zero ─────────────────────────────────────
+  // For each player, walk their match predictions in kickoff order, look
+  // at the trailing run of scored predictions, and count consecutive
+  // bullseyes (exact score) or consecutive zeros at the END of the run.
+  // A player can be on a bullseye streak XOR a zero streak; not both.
+  //
+  // Why kickoff order, not submission order? The narrative arc people
+  // care about is "they got the last three matches bang on" — that's
+  // about the matches as played, not when the predictions were entered.
+
+  // Map: fixture_id -> { score_a, score_b } for fixtures with a final score.
+  const scoredFixtures = {};
+  for (const f of fixtures) {
+    if (f.score_a !== "" && f.score_b !== "") {
+      scoredFixtures[f.fixture_id] = {
+        score_a: parseInt(f.score_a),
+        score_b: parseInt(f.score_b),
+        kickoff_utc: f.kickoff_utc,
+      };
+    }
+  }
+
+  // Group predictions by player, keep only ones for scored fixtures,
+  // sort by the fixture's kickoff time ascending.
+  const predsByPlayer = {};
+  for (const p of predictions) {
+    if (!p.player_id) continue;
+    if (p.pred_a === "" || p.pred_b === "") continue;
+    const fx = scoredFixtures[p.fixture_id];
+    if (!fx) continue;
+    if (!predsByPlayer[p.player_id]) predsByPlayer[p.player_id] = [];
+    predsByPlayer[p.player_id].push({
+      pred_a: parseInt(p.pred_a),
+      pred_b: parseInt(p.pred_b),
+      score_a: fx.score_a,
+      score_b: fx.score_b,
+      kickoff_utc: fx.kickoff_utc,
+      points_awarded: parseInt(p.points_awarded || "0"),
+    });
+  }
+  for (const pid of Object.keys(predsByPlayer)) {
+    predsByPlayer[pid].sort((a, b) =>
+      new Date(a.kickoff_utc) - new Date(b.kickoff_utc)
+    );
+  }
+
+  // Compute trailing streaks. Returns { bullseye: n, zero: n } where at
+  // most one is > 0 (since they're mutually exclusive at the trailing end).
+  function computeStreak(playerPreds) {
+    if (!playerPreds || !playerPreds.length) return { bullseye: 0, zero: 0 };
+    // Walk from the end backwards.
+    let bullseye = 0;
+    let zero = 0;
+    let mode = null; // "bullseye" | "zero" | null
+    for (let i = playerPreds.length - 1; i >= 0; i--) {
+      const pp = playerPreds[i];
+      const isBullseye = pp.pred_a === pp.score_a && pp.pred_b === pp.score_b;
+      const isZero = pp.points_awarded === 0;
+      if (mode === null) {
+        if (isBullseye) { mode = "bullseye"; bullseye++; continue; }
+        if (isZero)     { mode = "zero";     zero++;     continue; }
+        break; // first trailing match was neither — no streak
+      }
+      if (mode === "bullseye" && isBullseye) { bullseye++; continue; }
+      if (mode === "zero"     && isZero)     { zero++;     continue; }
+      break;
+    }
+    return { bullseye, zero };
+  }
+
+  const playerStreakMap = {};
+  for (const pid of Object.keys(predsByPlayer)) {
+    playerStreakMap[pid] = computeStreak(predsByPlayer[pid]);
+  }
+
+  // Helper to build a per-player context object the lookahead can hand
+  // to the editorial layer. Always safe to call — defaults sensibly
+  // for players with no predictions / no rank yet.
+  function playerContext(playerId) {
+    const player = playerById[playerId];
+    const rank = playerRankMap[playerId] || null;
+    const points = playerPointsMap[playerId] || 0;
+    const streak = playerStreakMap[playerId] || { bullseye: 0, zero: 0 };
+    return {
+      player_id: playerId,
+      screen_name: player ? player.screen_name : null,
+      real_name: player ? (player.real_name || "") : "",
+      rank,
+      points,
+      points_behind_leader: rank && rank > 1 ? leaderPoints - points : 0,
+      bullseye_streak: streak.bullseye,
+      zero_streak: streak.zero,
+    };
+  }
+
   // ── YESTERDAY: build match recaps & movement table ────────────────
   let yesterday = null;
   let yourRivalsDay = null;
@@ -397,34 +545,27 @@ exports.handler = async (event) => {
       }
     }
 
-    const totalNow = {};
-    for (const p of predictions) {
-      if (!p.player_id || p.points_awarded === "") continue;
-      totalNow[p.player_id] =
-        (totalNow[p.player_id] || 0) + parseInt(p.points_awarded || "0");
-    }
-    for (const r of gpResponses) {
-      if (!r.player_id || r.points_awarded === "") continue;
-      totalNow[r.player_id] =
-        (totalNow[r.player_id] || 0) + parseInt(r.points_awarded || "0");
-    }
-
+    // Standings are already computed at handler scope (totalPoints,
+    // playerRankMap, standingsNow). We only need to compute "rank before
+    // today's points landed" here, which is local to the yesterday block.
     const rankList = (totals) =>
       players
         .map((p) => ({ player_id: p.player_id, name: p.screen_name, pts: totals[p.player_id] || 0 }))
         .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
 
-    const ranksNow = rankList(totalNow);
     const totalBefore = {};
-    for (const pid of Object.keys(totalNow)) {
-      totalBefore[pid] = (totalNow[pid] || 0) - (pointsToday[pid] || 0);
+    for (const pid of Object.keys(totalPoints)) {
+      totalBefore[pid] = (totalPoints[pid] || 0) - (pointsToday[pid] || 0);
     }
     const ranksBefore = rankList(totalBefore);
-
-    const rankNowMap = {};
-    ranksNow.forEach((r, i) => (rankNowMap[r.player_id] = i + 1));
     const rankBeforeMap = {};
     ranksBefore.forEach((r, i) => (rankBeforeMap[r.player_id] = i + 1));
+
+    // Backwards-compat aliases — code below this block was originally
+    // written against these names. Now they're just references to the
+    // handler-scope equivalents.
+    const totalNow = totalPoints;
+    const rankNowMap = playerRankMap;
 
     const movers = players
       .map((p) => ({
@@ -593,6 +734,30 @@ exports.handler = async (event) => {
         entropy = Math.round((entropy / Math.log2(3)) * 100);
       }
 
+      // Build the per-prediction list with player context attached.
+      // The editorial layer (both the hand-written matchEditorial in
+      // stats.html and the auto-generated lookaheadOpener) can use this
+      // to write contrasts like "current leader Dave is on a 1-2,
+      // but Bob in 2nd is calling 1-1".
+      const predictionsWithContext = matchPreds.map((p) => {
+        const ctx = playerContext(p.player_id);
+        return {
+          player_id: p.player_id,
+          screen_name: ctx.screen_name,
+          real_name: ctx.real_name,
+          pred_a: parseInt(p.pred_a),
+          pred_b: parseInt(p.pred_b),
+          pred_result: getResult(parseInt(p.pred_a), parseInt(p.pred_b)),
+          // Per-player league context. rank may be null if the player
+          // has somehow been removed; safe to ignore in that case.
+          rank: ctx.rank,
+          points: ctx.points,
+          points_behind_leader: ctx.points_behind_leader,
+          bullseye_streak: ctx.bullseye_streak,
+          zero_streak: ctx.zero_streak,
+        };
+      });
+
       return {
         fixture_id: f.fixture_id,
         team_a: f.team_a,
@@ -625,6 +790,8 @@ exports.handler = async (event) => {
         top_score: topScore,
         top_score_count: topScoreCount,
         diversity: entropy,
+        // Per-prediction list with rank + streak context. Editorial uses this.
+        predictions_with_context: predictionsWithContext,
         // Guffbot's verdict on this fixture. `guffbot` is the ready-to-show
         // string ("Guffbot fancies Brazil") or null when Guffbot stays quiet
         // (placeholder/unrated teams). `guffbot_pick` is the favoured team's
@@ -654,10 +821,33 @@ exports.handler = async (event) => {
     };
   }
 
+  // Top-level standings context for the editorial layer. Includes:
+  //  - leader / runner-up info so the prose can frame contrasts
+  //  - total_scored_preds so the editorial can decide whether standings
+  //    are mature enough to talk about (rule of thumb: ~3+ preds per
+  //    player average, so ~3 * total_players)
+  //  - top5 for quick reference
+  const standingsContext = {
+    total_players: standingsNow.length,
+    total_scored_preds: totalScoredPreds,
+    leader: standingsNow[0] || null,
+    runner_up: standingsNow[1] || null,
+    leader_gap: standingsNow.length >= 2
+      ? standingsNow[0].points - standingsNow[1].points
+      : 0,
+    top5: standingsNow.slice(0, 5),
+    // Editorial-readiness flag. Conservative threshold: each player has
+    // averaged at least ~2 scored predictions. Below this, standings
+    // shouldn't drive the narrative.
+    is_mature: standingsNow.length > 0 &&
+               totalScoredPreds >= 2 * standingsNow.length,
+  };
+
   return respond(200, {
     yesterday,
     upcoming,
     your_rivals_day: yourRivalsDay,
+    standings_context: standingsContext,
     has_anything: !!(yesterday || upcoming),
   });
 };
