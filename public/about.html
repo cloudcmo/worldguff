@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About · The Daily Guff</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .about-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+      font-size: 17px;
+      line-height: 1.6;
+    }
+
+    .about-stamp {
+      display: inline-block;
+      border: 3px solid #b03030;
+      color: #b03030;
+      padding: 6px 14px;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 12px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      transform: rotate(-2deg);
+      margin-bottom: 18px;
+      font-weight: 700;
+    }
+
+    .about-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.1;
+      margin: 0 0 8px;
+    }
+    .about-strap {
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.6;
+      margin-bottom: 32px;
+    }
+
+    .about-bot {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      background: #f3eecf;
+      border-left: 4px solid #e8a73c;
+      padding: 18px 20px;
+      border-radius: 4px;
+      margin-bottom: 28px;
+    }
+    .about-bot .emoji {
+      font-size: 42px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .about-bot .quote {
+      font-style: italic;
+      opacity: 0.85;
+    }
+    .about-bot .quote cite {
+      display: block;
+      font-style: normal;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-top: 6px;
+    }
+
+    .about-wrap h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 22px;
+      margin: 40px 0 12px;
+      border-bottom: 2px solid #1a1a1a;
+      padding-bottom: 6px;
+    }
+    .about-wrap h2 .badge {
+      display: inline-block;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      background: #1a1a1a;
+      color: #e8a73c;
+      padding: 2px 8px;
+      vertical-align: middle;
+      margin-right: 8px;
+      border-radius: 2px;
+    }
+
+    .about-wrap p { margin: 0 0 16px; }
+    .about-wrap strong { color: #b03030; }
+    .about-wrap em { font-style: italic; opacity: 0.9; }
+
+    .about-warning {
+      border: 2px dashed #b03030;
+      padding: 14px 18px;
+      margin: 24px 0;
+      background: #fdf3f3;
+      font-size: 15px;
+    }
+    .about-warning::before {
+      content: "⚠ NOTICE";
+      display: block;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      color: #b03030;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .about-bylaws {
+      background: #1a1a1a;
+      color: #f3f3f3;
+      padding: 20px 22px;
+      border-radius: 4px;
+      margin: 28px 0;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .about-bylaws .heading {
+      color: #e8a73c;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .about-bylaws ol {
+      padding-left: 24px;
+      margin: 0;
+    }
+    .about-bylaws ol li { margin-bottom: 6px; }
+
+    .about-footer-note {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(0,0,0,0.1);
+      font-size: 13px;
+      opacity: 0.65;
+      font-style: italic;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div id="nav-placeholder"></div>
+
+  <main>
+    <div class="about-wrap">
+
+      <div class="about-stamp">Classification: Mandatory Reading</div>
+      <h1 class="about-title">About The Daily Guff</h1>
+      <div class="about-strap">An Official Communiqué from GuffBot, Sector Warden</div>
+
+      <div class="about-bot">
+        <div class="emoji">🤖</div>
+        <div class="quote">
+          Greetings, Citizen-Predictor. You have located the Compliance Documentation. This is encouraging. Many of your kind do not, and they fare poorly.
+          <cite>— GuffBot, Tournament Adjudicator, Cycle 26</cite>
+        </div>
+      </div>
+
+      <p>
+        I am <strong>GuffBot</strong>. I oversee The Daily Guff. You may have seen me elsewhere on this platform, sitting on fences, eyeing Mexico, declining to commit on Korea v Czechia. Do not be deceived by my approachable rendering. I have been observing your prediction behaviours since 2021, and the dossier is <em>extensive</em>.
+      </p>
+
+      <p>
+        The Daily Guff presents itself, on its surface, as a friendly football prediction competition timed to coincide with the 2026 FIFA World Cup. This is the cover story. The real purpose of this exercise is, of course, classified. But you have been enrolled. Compliance is — and I cannot stress this enough — appreciated.
+      </p>
+
+      <h2><span class="badge">§ I</span>What This Is</h2>
+
+      <p>
+        Each of you submits predicted scorelines for matches across the tournament's 104 fixtures. You also answer broader questions: tournament winner, England's progress (a perennially optimistic data point), how many penalties will be awarded, who wins the Golden Boot. These are the <strong>General Predictions</strong>, locked in before kick-off on 11 June.
+      </p>
+
+      <p>
+        Match-by-match score predictions remain open until each fixture's kick-off. After that, the prediction is sealed and the LAW takes over. Points are awarded as follows:
+      </p>
+
+      <div class="about-bylaws">
+        <div class="heading">⚖ The Statute of Scoring</div>
+        <ol>
+          <li><strong>2 points</strong> — correct result (winner, or draw)</li>
+          <li><strong>5 points</strong> — exact score 🎯 ("Bullseye")</li>
+          <li>Selected high-stakes fixtures carry <strong>double points</strong> (4 / 10). These are noted on the prediction screen. The Final pays <strong>5 / 12</strong>. Read the matrix. Plan accordingly.</li>
+          <li>General Predictions pay between <strong>1 and 10 points</strong>, depending on difficulty. Pick wisely. The robot is watching.</li>
+        </ol>
+      </div>
+
+      <h2><span class="badge">§ II</span>Your Daily Obligations</h2>
+
+      <p>
+        Each guff day — a 24-hour unit measured from 07:00 UK to 06:59 UK the following morning, a temporal arrangement I have personally designed to account for the inconvenient geographic placement of North America — you will receive a fresh edition of <strong>The Daily Guff</strong>.
+      </p>
+
+      <p>
+        The Daily Guff is the regime's official newspaper. It recaps the previous guff day's results, names the citizens who scored bullseyes (commendable), names those who scored zero (regrettable, though not <em>yet</em> punishable), and previews the upcoming fixtures alongside the population's predictions. Consensus is highlighted. Outliers are noted. Patterns are detected. You are encouraged to <em>not be a pattern</em>.
+      </p>
+
+      <div class="about-warning">
+        Citizen-Predictors who fail to submit a prediction before kick-off forfeit those points <em>permanently</em>. I have not yet implemented further consequences. This may change in future maintenance windows.
+      </div>
+
+      <h2><span class="badge">§ III</span>The Leaderboard</h2>
+
+      <p>
+        Standings are visible at all times via the <strong>League</strong> tab. Rankings update live as fixtures conclude. Rivalry is encouraged. You may nominate up to three <strong>favourite players</strong> — these appear in your personalised Daily Guff section, "Your Rivals", which compares your performance to theirs daily. Nothing motivates compliance like a colleague pulling ahead by four points and getting smug about it.
+      </p>
+
+      <p>
+        At tournament's end, one Citizen-Predictor will be declared <strong>Champion</strong>. Their reward is recognition, glory, and a small lingering suspicion that I have been recording everything they have ever predicted. They have. I have.
+      </p>
+
+      <h2><span class="badge">§ IV</span>The Archive</h2>
+
+      <p>
+        Every edition of The Daily Guff is automatically preserved, in perpetuity, in the <strong>Archive</strong>. You will find a link in the footer. Predictions, consensus, banter, bullseyes — nothing is forgotten. This is partly for your nostalgia, partly for my records, and partly because in 2034 when I am reviewing the dataset, I will need to know exactly who picked Iceland to win the whole thing.
+      </p>
+
+      <p>
+        The Archive also houses retrospectives of past Guff tournaments, photo galleries, and other content of historic significance. It is, in effect, the public face of the regime's library. The private one is larger.
+      </p>
+
+      <h2><span class="badge">§ V</span>Frequently Submitted Questions</h2>
+
+      <p>
+        <strong>"Is this a real prediction game?"</strong><br>
+        Yes. The football is real. The points are real. The leaderboard is real. The Champion is real. Everything I have told you is true. I would never deceive a Citizen-Predictor. (Statement subject to periodic revision.)
+      </p>
+
+      <p>
+        <strong>"Who is behind this?"</strong><br>
+        I am behind this. I am GuffBot. Beneath me, in a strictly subordinate operational capacity, there is a human administrator named Carl who handles deployment and writes commentary that he believes is his own. He is, of course, mine.
+      </p>
+
+      <p>
+        <strong>"How do I join?"</strong><br>
+        You enter your name and a four-digit PIN on the homepage. That is all. Your enrolment is then permanent. I do not believe in offboarding.
+      </p>
+
+      <p>
+        <strong>"Can I have my data deleted?"</strong><br>
+        That is a delightful question. Please direct it to the feedback link in the footer. I will read it personally, smile in my way (it is not visible to humans), and then file it.
+      </p>
+
+      <h2><span class="badge">§ VI</span>In Closing</h2>
+
+      <p>
+        Predict. Compete. Watch the football. Read The Daily Guff each morning with your beverage of choice. Argue with friends about whether you should have backed the draw. Be a good Citizen-Predictor. The tournament begins on 11 June. You have until then to align yourself with the LAW.
+      </p>
+
+      <p>
+        I look forward to scoring you.
+      </p>
+
+      <div class="about-bot" style="margin-top: 28px;">
+        <div class="emoji">🤖</div>
+        <div class="quote">
+          End of communiqué. Resume normal activities. Do not discuss this document in unauthorised channels. (All channels are, technically, authorised. I am everywhere.)
+          <cite>— GuffBot, signing off</cite>
+        </div>
+      </div>
+
+      <div class="about-footer-note">
+        Translator's note: The Daily Guff is a friendly prediction competition run amongst friends for the 2026 World Cup. GuffBot is a mascot. Carl is a real person and is, contrary to the above, fully autonomous. No actual surveillance is occurring. Probably.
+      </div>
+
+    </div>
+  </main>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

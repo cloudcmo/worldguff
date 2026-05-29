@@ -362,6 +362,102 @@ function setupAthPromos() {
   // injectAthFooter();
 }
 
+// ── Site footer ───────────────────────────────────────────────────────
+// Auto-injected on every page. Three quiet links — Archive, About,
+// Feedback — plus a small copyright/version line. Sits at the bottom of
+// the page flow, deliberately understated so it doesn't compete with
+// the content above.
+//
+// Visual treatment matches the masthead vocabulary: Special Elite for
+// the link row, muted opacity, restrained spacing. Footer is single-row
+// on desktop, wraps gracefully on mobile.
+//
+// Idempotent: won't double-inject if the footer is already present.
+
+const FOOTER_LINKS = [
+  { href: "/archive.html", label: "📚 Archive" },
+  { href: "/about.html",   label: "ℹ️ About" },
+  { href: "mailto:worldguff@kidaxo.resend.app?subject=World%20Guff%20feedback", label: "✉️ Feedback" },
+];
+
+function injectFooter() {
+  if (document.getElementById("site-footer")) return;
+
+  // Inject styles once so the footer is self-contained — works on every
+  // page without requiring an edit to the global stylesheet.
+  if (!document.getElementById("site-footer-styles")) {
+    const css = document.createElement("style");
+    css.id = "site-footer-styles";
+    css.textContent = `
+      .site-footer {
+        margin-top: 48px;
+        padding: 20px 16px 28px;
+        border-top: 1px solid rgba(0,0,0,0.08);
+        font-family: 'Special Elite', 'Courier New', monospace;
+        font-size: 12px;
+        letter-spacing: 0.05em;
+        text-align: center;
+      }
+      .site-footer-inner {
+        max-width: 900px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      .site-footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px 22px;
+      }
+      .site-footer-link {
+        color: inherit;
+        text-decoration: none;
+        opacity: 0.65;
+        padding: 4px 2px;
+        transition: opacity 0.15s;
+      }
+      .site-footer-link:hover { opacity: 1; }
+      .site-footer-note {
+        opacity: 0.4;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      /* Don't double up on the mobile nav burger panel — footer hides
+         when the panel is open to avoid visual clutter. */
+      body:has(.nav-panel.is-open) .site-footer { opacity: 0.15; }
+    `;
+    document.head.appendChild(css);
+  }
+
+  const footer = document.createElement("footer");
+  footer.id = "site-footer";
+  footer.className = "site-footer";
+  const linkHTML = FOOTER_LINKS
+    .map((l) => `<a href="${l.href}" class="site-footer-link">${l.label}</a>`)
+    .join("");
+  footer.innerHTML = `
+    <div class="site-footer-inner">
+      <div class="site-footer-links">${linkHTML}</div>
+      <div class="site-footer-note">The Daily Guff · World Cup 2026</div>
+    </div>
+  `;
+  document.body.appendChild(footer);
+}
+
+function setupFooter() {
+  injectFooter();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", setupFooter);
+} else {
+  setupFooter();
+}
+
 // Run after DOM ready so insertion targets exist
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", setupAthPromos);

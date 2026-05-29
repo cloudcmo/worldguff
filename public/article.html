@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Archive · The Daily Guff</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    /* Shared article styling */
+    .article-wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+    }
+    .article-back {
+      display: inline-block;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.6;
+      text-decoration: none;
+      color: inherit;
+      margin-bottom: 24px;
+    }
+    .article-back:hover { opacity: 1; }
+
+    .article-tag {
+      display: inline-block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 3px;
+      color: #fff;
+      background: #6f7c8a;
+      margin-bottom: 12px;
+    }
+    .article-tag.daily-guff { background: #e8a73c; color: #1a1a1a; }
+    .article-tag.retrospective { background: #b16b3c; }
+    .article-tag.gallery { background: #5a8aa0; }
+
+    .article-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(28px, 5vw, 40px);
+      line-height: 1.15;
+      margin: 0 0 8px;
+    }
+    .article-date {
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 13px;
+      opacity: 0.6;
+      letter-spacing: 0.04em;
+      margin-bottom: 28px;
+    }
+    .article-hero {
+      margin: 0 -20px 28px;
+      max-width: calc(100% + 40px);
+    }
+    .article-hero img { width: 100%; display: block; }
+
+    /* Markdown body styles */
+    .article-body {
+      font-size: 17px;
+      line-height: 1.6;
+    }
+    .article-body h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 22px;
+      margin: 36px 0 12px;
+    }
+    .article-body h3 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 18px;
+      margin: 28px 0 8px;
+    }
+    .article-body p { margin: 0 0 16px; }
+    .article-body a { color: #b16b3c; }
+    .article-body img { max-width: 100%; height: auto; border-radius: 4px; margin: 16px 0; }
+    .article-body blockquote {
+      border-left: 3px solid #e8a73c;
+      margin: 20px 0;
+      padding: 4px 0 4px 18px;
+      font-style: italic;
+      opacity: 0.85;
+    }
+    .article-body code {
+      background: #f0ebe0;
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-size: 14px;
+    }
+
+    /* Snapshot replay — newspaper styling for the historic Daily Guff */
+    .snapshot-banner {
+      background: #1a1a1a;
+      color: #f3f3f3;
+      padding: 12px 18px;
+      border-radius: 6px;
+      margin-bottom: 28px;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .snapshot-banner .label {
+      color: #e8a73c;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .snapshot-banner .captured {
+      opacity: 0.6;
+      font-size: 11px;
+    }
+
+    .snapshot-section {
+      margin-bottom: 36px;
+    }
+    .snapshot-section h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #b16b3c;
+      margin: 0 0 16px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #1a1a1a;
+    }
+    .snapshot-match {
+      background: #fff;
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .snapshot-match .meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 12px;
+      opacity: 0.6;
+      margin-bottom: 8px;
+      letter-spacing: 0.04em;
+    }
+    .snapshot-match .teams {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .snapshot-match .teams .vs {
+      font-size: 12px;
+      opacity: 0.5;
+      letter-spacing: 0.1em;
+    }
+    .snapshot-match .score {
+      color: #b16b3c;
+      font-size: 22px;
+    }
+    .snapshot-match .consensus {
+      font-size: 14px;
+      opacity: 0.75;
+      margin-top: 10px;
+    }
+    .snapshot-match .guffbot {
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 13px;
+      margin-top: 6px;
+      color: #2b8c3f;
+    }
+    .snapshot-editorial {
+      background: #f3eecf;
+      border-left: 4px solid #e8a73c;
+      padding: 18px 20px;
+      border-radius: 4px;
+      margin-bottom: 28px;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .article-error {
+      text-align: center;
+      padding: 64px 20px;
+      opacity: 0.6;
+    }
+    .article-loading {
+      text-align: center;
+      padding: 64px 20px;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+  <div id="nav-placeholder"></div>
+
+  <main>
+    <div class="article-wrap" id="wrap">
+      <a class="article-back" href="/archive.html">← Back to the Archive</a>
+      <div class="article-loading" id="loading">Loading…</div>
+      <div id="content"></div>
+    </div>
+  </main>
+
+  <script src="/js/app.js"></script>
+  <script>
+    const TYPE_LABELS = {
+      "daily-guff": "Daily Guff",
+      "retrospective": "Retrospective",
+      "gallery": "Photo Gallery",
+      "article": "Article",
+    };
+
+    function fmtArticleDate(yyyyMmDd) {
+      if (!yyyyMmDd) return "";
+      const d = new Date(`${yyyyMmDd}T12:00:00Z`);
+      return d.toLocaleDateString("en-GB", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric",
+      });
+    }
+
+    // Minimal markdown → HTML. Handles headings, paragraphs, bold/italic,
+    // links, images, blockquotes, inline code. No nested lists / tables.
+    // Deliberately simple — escape HTML first, then transform.
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function renderMarkdown(md) {
+      // Split into blocks by blank lines
+      const blocks = md.replace(/\r\n/g, "\n").split(/\n{2,}/);
+      const out = [];
+      for (let block of blocks) {
+        block = block.trim();
+        if (!block) continue;
+        // Heading
+        let m = block.match(/^(#{1,3})\s+(.*)$/);
+        if (m) {
+          const level = m[1].length + 1; // # → h2 (we reserve h1 for the article title)
+          out.push(`<h${level}>${inline(m[2])}</h${level}>`);
+          continue;
+        }
+        // Blockquote
+        if (block.startsWith("> ")) {
+          const inner = block.split("\n").map((l) => l.replace(/^>\s?/, "")).join(" ");
+          out.push(`<blockquote>${inline(inner)}</blockquote>`);
+          continue;
+        }
+        // Paragraph
+        out.push(`<p>${inline(block.replace(/\n/g, " "))}</p>`);
+      }
+      return out.join("\n");
+    }
+    function inline(s) {
+      // Escape first, then apply inline rules to the escaped string.
+      s = escapeHtml(s);
+      // Images: ![alt](url)
+      s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img alt="$1" src="$2">');
+      // Links: [text](url)
+      s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
+      // Inline code
+      s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+      // Bold then italic (bold first so it doesn't get eaten by italics)
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      return s;
+    }
+
+    function renderMarkdownArticle(article) {
+      const root = document.getElementById("content");
+      const html = [];
+      html.push(`<span class="article-tag ${article.type}">${TYPE_LABELS[article.type] || article.type}</span>`);
+      html.push(`<h1 class="article-title">${escapeHtml(article.title)}</h1>`);
+      html.push(`<div class="article-date">${fmtArticleDate(article.date)}</div>`);
+      if (article.hero) {
+        html.push(`<div class="article-hero"><img src="${article.hero}" alt=""></div>`);
+      }
+      html.push(`<div class="article-body">${renderMarkdown(article.markdown || "")}</div>`);
+      root.innerHTML = html.join("\n");
+      document.title = `${article.title} · Archive · The Daily Guff`;
+    }
+
+    // Render a Daily Guff snapshot. Keeps it simple — full rich rendering
+    // can be factored out from stats.html later and reused here.
+    function renderSnapshotArticle(article) {
+      const root = document.getElementById("content");
+      const p = article.payload || {};
+      const html = [];
+
+      html.push(`<span class="article-tag daily-guff">Daily Guff</span>`);
+      html.push(`<h1 class="article-title">${escapeHtml(article.title)}</h1>`);
+      html.push(`<div class="article-date">${fmtArticleDate(article.date)}</div>`);
+
+      const capturedStr = article.captured_at
+        ? new Date(article.captured_at).toLocaleString("en-GB", { timeZone: "Europe/London" })
+        : "";
+      html.push(`
+        <div class="snapshot-banner">
+          <span class="label">Archived edition</span>
+          <span class="captured">${capturedStr ? "Captured " + capturedStr + " UK" : ""}</span>
+        </div>
+      `);
+
+      // YESTERDAY's verdict (if present)
+      if (p.yesterday && p.yesterday.matches && p.yesterday.matches.length) {
+        const y = p.yesterday;
+        html.push(`<div class="snapshot-section">`);
+        html.push(`<h2>${escapeHtml(y.heading || "Yesterday's Verdict")}${y.label ? " · " + escapeHtml(y.label) : ""}</h2>`);
+        for (const m of y.matches) {
+          html.push(renderRecapCard(m));
+        }
+        html.push(`</div>`);
+      }
+
+      // UPCOMING / lookahead (if present)
+      if (p.upcoming && p.upcoming.matches && p.upcoming.matches.length) {
+        const u = p.upcoming;
+        html.push(`<div class="snapshot-section">`);
+        html.push(`<h2>${escapeHtml(u.heading || "Today")}${u.label ? " · " + escapeHtml(u.label) : ""}</h2>`);
+        for (const m of u.matches) {
+          html.push(renderPreviewCard(m));
+        }
+        html.push(`</div>`);
+      }
+
+      if ((!p.yesterday || !p.yesterday.matches?.length) && (!p.upcoming || !p.upcoming.matches?.length)) {
+        html.push(`<div class="article-error">This snapshot has no content.</div>`);
+      }
+
+      root.innerHTML = html.join("\n");
+      document.title = `${article.title} · Archive`;
+    }
+
+    function renderRecapCard(m) {
+      return `
+        <div class="snapshot-match">
+          <div class="meta"><span>${escapeHtml(m.stage || "")}</span></div>
+          <div class="teams">
+            <span>${escapeHtml(m.flag_a || "")} ${escapeHtml(m.team_a || "")}</span>
+            <span class="score">${m.score_a ?? "—"} – ${m.score_b ?? "—"}</span>
+            <span>${escapeHtml(m.team_b || "")} ${escapeHtml(m.flag_b || "")}</span>
+          </div>
+          ${m.bullseyes && m.bullseyes.length
+            ? `<div class="consensus">🎯 Bullseye: ${m.bullseyes.map(escapeHtml).join(", ")}</div>`
+            : ""}
+          ${m.consensus_pct && m.consensus_result
+            ? `<div class="consensus">Crowd backed ${m.consensus_pct}% one way${m.is_shock ? " — and got it wrong." : ""}</div>`
+            : ""}
+        </div>
+      `;
+    }
+
+    function renderPreviewCard(m) {
+      const popular = m.top_score
+        ? `Popular score: <strong>${m.top_score}</strong> · ${m.top_score_count} of you`
+        : "";
+      return `
+        <div class="snapshot-match">
+          <div class="meta">
+            <span>${escapeHtml(m.stage || "")}</span>
+            <span>${escapeHtml(m.kickoff_time || "")}</span>
+          </div>
+          <div class="teams">
+            <span>${escapeHtml(m.flag_a || "")} ${escapeHtml(m.team_a || "")}</span>
+            <span class="vs">vs</span>
+            <span>${escapeHtml(m.team_b || "")} ${escapeHtml(m.flag_b || "")}</span>
+          </div>
+          ${m.consensus_label && m.consensus_pct
+            ? `<div class="consensus">Consensus: <strong>${escapeHtml(m.consensus_label)}</strong> at ${m.consensus_pct}%</div>`
+            : ""}
+          ${m.guffbot ? `<div class="guffbot">${escapeHtml(m.guffbot)}</div>` : ""}
+          ${popular ? `<div class="consensus">${popular}</div>` : ""}
+        </div>
+      `;
+    }
+
+    async function init() {
+      const params = new URLSearchParams(window.location.search);
+      const slug = params.get("slug");
+      if (!slug) {
+        document.getElementById("loading").remove();
+        document.getElementById("content").innerHTML =
+          '<div class="article-error">No article specified.</div>';
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/archive?slug=${encodeURIComponent(slug)}`);
+        document.getElementById("loading").remove();
+        if (!res.ok) {
+          document.getElementById("content").innerHTML =
+            '<div class="article-error">Article not found.</div>';
+          return;
+        }
+        const article = await res.json();
+        if (article.type === "daily-guff") {
+          renderSnapshotArticle(article);
+        } else {
+          renderMarkdownArticle(article);
+        }
+      } catch (err) {
+        document.getElementById("loading").remove();
+        document.getElementById("content").innerHTML =
+          '<div class="article-error">Couldn\'t load this article. Try again in a moment.</div>';
+        console.error(err);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

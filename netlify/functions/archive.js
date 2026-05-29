@@ -1,0 +1,168 @@
+// /archive function — serves the merged article list (snapshots + hand-
+// written) and individual articles by slug.
+//
+// Routes (via query params, since Netlify functions don't do path routing
+// natively without redirects):
+//   GET /.netlify/functions/archive
+//     → returns { articles: [...] } — metadata only, newest first
+//   GET /.netlify/functions/archive?slug=daily-guff-2026-06-11
+//     → returns the full article (type + body for rendering)
+//   GET /.netlify/functions/archive?slug=2018-final-revisited
+//     → returns the full hand-written article (markdown body)
+//
+// Snapshots live in the `daily_guff_snapshots` sheet tab.
+// Hand-written articles live in /articles/*.md, listed in /articles/_index.json.
+
+const fs = require("fs");
+const path = require("path");
+const { getRange, toObjects, respond } = require("./_sheets");
+
+const SNAPSHOTS_SHEET = "daily_guff_snapshots";
+
+// Build the article-index path. In a deployed Netlify function the repo
+// root is the bundle root, so /articles/ sits one level up from the
+// functions dir. Adjust if your bundling differs.
+function articlesDir() {
+  return path.join(__dirname, "..", "..", "articles");
+}
+
+function readArticlesIndex() {
+  const p = path.join(articlesDir(), "_index.json");
+  if (!fs.existsSync(p)) return [];
+  try {
+    return JSON.parse(fs.readFileSync(p, "utf8"));
+  } catch (e) {
+    console.error("Failed to parse _index.json:", e);
+    return [];
+  }
+}
+
+function readArticleMarkdown(slug) {
+  const p = path.join(articlesDir(), `${slug}.md`);
+  if (!fs.existsSync(p)) return null;
+  return fs.readFileSync(p, "utf8");
+}
+
+// Friendly card subtitle for a snapshot — short summary of what's in it.
+function snapshotStandfirst(payload) {
+  if (!payload) return "";
+  const parts = [];
+  if (payload.yesterday && payload.yesterday.matches && payload.yesterday.matches.length) {
+    const n = payload.yesterday.matches.length;
+    parts.push(`${n} recap${n === 1 ? "" : "s"}`);
+  }
+  if (payload.upcoming && payload.upcoming.matches && payload.upcoming.matches.length) {
+    const n = payload.upcoming.matches.length;
+    parts.push(`${n} preview${n === 1 ? "" : "s"}`);
+  }
+  return parts.length ? parts.join(" · ") : "Daily edition";
+}
+
+async function listArticles() {
+  // 1. Snapshots from the sheet
+  let snapshotRows = [];
+  try {
+    const raw = await getRange(`${SNAPSHOTS_SHEET}!A:D`);
+    snapshotRows = toObjects(raw);
+  } catch (e) {
+    // Sheet may not exist yet on first deploy — that's fine.
+    console.warn("Could not read snapshots sheet:", e && e.message);
+  }
+
+  const snapshotArticles = snapshotRows
+    .filter((r) => r.guff_day_key)
+    .map((r) => {
+      let payload = null;
+      try {
+        payload = r.payload_json ? JSON.parse(r.payload_json) : null;
+      } catch (e) {
+        // Bad row — skip the body but still surface the card
+      }
+      return {
+        slug: `daily-guff-${r.guff_day_key}`,
+        type: "daily-guff",
+        title: r.title || `Daily Guff: ${r.guff_day_key}`,
+        date: r.guff_day_key, // YYYY-MM-DD, used for sort + display
+        captured_at: r.captured_at_utc || "",
+        standfirst: snapshotStandfirst(payload),
+        hero: null, // snapshots use a generated placeholder card
+      };
+    });
+
+  // 2. Hand-written articles from the manifest
+  const handwritten = readArticlesIndex().map((a) => ({
+    slug: a.slug,
+    type: a.type || "article",
+    title: a.title,
+    date: a.date, // YYYY-MM-DD
+    standfirst: a.standfirst || "",
+    hero: a.hero || null,
+  }));
+
+  // Merge and sort newest first
+  const all = [...snapshotArticles, ...handwritten];
+  all.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+  return all;
+}
+
+async function getArticle(slug) {
+  // Snapshots have slugs like daily-guff-YYYY-MM-DD
+  const snapMatch = slug.match(/^daily-guff-(\d{4}-\d{2}-\d{2})$/);
+  if (snapMatch) {
+    const guffDayKey = snapMatch[1];
+    const raw = await getRange(`${SNAPSHOTS_SHEET}!A:D`);
+    const rows = toObjects(raw);
+    const row = rows.find((r) => r.guff_day_key === guffDayKey);
+    if (!row) return null;
+    let payload = null;
+    try {
+      payload = row.payload_json ? JSON.parse(row.payload_json) : null;
+    } catch (e) {
+      return null;
+    }
+    return {
+      slug,
+      type: "daily-guff",
+      title: row.title,
+      date: row.guff_day_key,
+      captured_at: row.captured_at_utc,
+      payload, // the full /daily-guff response, re-rendered client-side
+    };
+  }
+
+  // Hand-written article
+  const index = readArticlesIndex();
+  const meta = index.find((a) => a.slug === slug);
+  if (!meta) return null;
+  const markdown = readArticleMarkdown(slug);
+  if (markdown == null) return null;
+  return {
+    slug,
+    type: meta.type || "article",
+    title: meta.title,
+    date: meta.date,
+    standfirst: meta.standfirst || "",
+    hero: meta.hero || null,
+    markdown,
+  };
+}
+
+exports.handler = async (event) => {
+  if (event.httpMethod === "OPTIONS") return respond(200, {});
+  const slug = event.queryStringParameters && event.queryStringParameters.slug;
+
+  try {
+    if (slug) {
+      const article = await getArticle(slug);
+      if (!article) return respond(404, { error: "Article not found", slug });
+      return respond(200, article);
+    } else {
+      const articles = await listArticles();
+      return respond(200, { articles });
+    }
+  } catch (err) {
+    console.error("Archive function failed:", err);
+    return respond(500, { error: String(err && err.message || err) });
+  }
+};
