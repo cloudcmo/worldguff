@@ -22,6 +22,47 @@ function londonDateKey(utcStr) {
   return `${y}-${m}-${d}`;
 }
 
+// ── Guff-day boundary (07:00 UK time) ───────────────────────────────
+// A "guff day" runs from 07:00 UK on calendar day N to 06:59 UK on
+// calendar day N+1, so a match kicking off at 02:00 or 05:00 UK Friday
+// belongs to Thursday's guff day. We achieve this by shifting the time
+// back 7 hours before extracting the London-local date.
+const GUFF_DAY_OFFSET_HOURS = 7;
+
+function guffDayKey(utcStr) {
+  const shifted = new Date(new Date(utcStr).getTime() - GUFF_DAY_OFFSET_HOURS * 3600 * 1000);
+  return londonDateKey(shifted.toISOString());
+}
+
+// The label shown to users — e.g. "Thursday, 11 June" — should reflect the
+// guff day, not the calendar day. We pick a representative timestamp inside
+// the guff day (12:00 UK on the shifted date) and format that.
+function guffDayLabel(guffDayKeyStr) {
+  // guffDayKeyStr is "YYYY-MM-DD" already in London-local terms.
+  // Build a noon-UTC timestamp for that date; noon is safely inside the
+  // London day regardless of BST/GMT.
+  const noonUtc = `${guffDayKeyStr}T12:00:00Z`;
+  return new Date(noonUtc).toLocaleDateString("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "long", day: "numeric", month: "long",
+  });
+}
+
+// Short weekday name for "Up Next: Saturday" style labels.
+function guffDayWeekday(guffDayKeyStr) {
+  const noonUtc = `${guffDayKeyStr}T12:00:00Z`;
+  return new Date(noonUtc).toLocaleDateString("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "long",
+  });
+}
+
+// What's the current guff day right now? Same shift as guffDayKey.
+function currentGuffDayKey() {
+  const nowShifted = new Date(Date.now() - GUFF_DAY_OFFSET_HOURS * 3600 * 1000);
+  return londonDateKey(nowShifted.toISOString());
+}
+
 function londonDateLabel(utcStr) {
   return new Date(utcStr).toLocaleDateString("en-GB", {
     timeZone: "Europe/London",
@@ -172,33 +213,64 @@ exports.handler = async (event) => {
   for (const p of players) playerById[p.player_id] = p;
 
   // ── Identify the most recent completed day & next upcoming day ────
-  const now = new Date();
+  // We bucket fixtures by GUFF day (07:00–06:59 UK), not calendar day,
+  // and skip over gap days (guff days with zero fixtures) in either
+  // direction so the page never goes blank just because there's a rest day.
+  const todayGuffKey = currentGuffDayKey();
 
   const completedFixtures = fixtures.filter(
     (f) => f.score_a !== "" && f.score_b !== ""
   );
-  const upcomingFixtures = fixtures.filter(
-    (f) =>
-      (f.score_a === "" || f.score_b === "") && new Date(f.kickoff_utc) > now
-  );
+  // "Upcoming" = no final score yet, and the fixture's guff day is today
+  // or later. (Strict kickoff > now would mis-bucket a 2am Friday match
+  // when the page is loaded at 4am Friday — still Thursday's guff day —
+  // before scores have been entered.)
+  const upcomingFixtures = fixtures.filter((f) => {
+    if (f.score_a !== "" && f.score_b !== "") return false;
+    return guffDayKey(f.kickoff_utc) >= todayGuffKey;
+  });
 
   const completedByDate = {};
   for (const f of completedFixtures) {
-    const k = londonDateKey(f.kickoff_utc);
+    const k = guffDayKey(f.kickoff_utc);
     if (!completedByDate[k]) completedByDate[k] = [];
     completedByDate[k].push(f);
   }
   const upcomingByDate = {};
   for (const f of upcomingFixtures) {
-    const k = londonDateKey(f.kickoff_utc);
+    const k = guffDayKey(f.kickoff_utc);
     if (!upcomingByDate[k]) upcomingByDate[k] = [];
     upcomingByDate[k].push(f);
   }
 
   const completedDates = Object.keys(completedByDate).sort();
   const upcomingDates = Object.keys(upcomingByDate).sort();
+  // Most recent completed guff day (skipping back over any gap days
+  // happens implicitly because completedDates only contains days that
+  // had at least one fixture).
   const yesterdayKey = completedDates[completedDates.length - 1] || null;
+  // Next guff day with fixtures (skip-forward also implicit — gap days
+  // never appear in upcomingDates).
   const nextDayKey = upcomingDates[0] || null;
+
+  // Label policy for gap days. If yesterdayKey is the guff day immediately
+  // before today, use "Yesterday's Verdict"; otherwise "Last Time Out".
+  // If nextDayKey is today's guff day, use "Today"; otherwise "Up Next:
+  // [weekday]".
+  function dayKeyBefore(k) {
+    // k is "YYYY-MM-DD"; produce the previous calendar day.
+    const d = new Date(`${k}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 1);
+    return londonDateKey(d.toISOString());
+  }
+  const yesterdayIsContiguous = yesterdayKey && yesterdayKey === dayKeyBefore(todayGuffKey);
+  const nextDayIsToday = nextDayKey && nextDayKey === todayGuffKey;
+  const yesterdayLabelHeading = yesterdayIsContiguous ? "Yesterday's Verdict" : "Last Time Out";
+  const upcomingLabelHeading = nextDayIsToday
+    ? "Today"
+    : nextDayKey
+      ? `Up Next: ${guffDayWeekday(nextDayKey)}`
+      : null;
 
   // ── YESTERDAY: build match recaps & movement table ────────────────
   let yesterday = null;
@@ -400,7 +472,8 @@ exports.handler = async (event) => {
 
     yesterday = {
       date_key: yesterdayKey,
-      label: londonDateLabel(dayMatches[0].kickoff_utc),
+      label: guffDayLabel(yesterdayKey),
+      heading: yesterdayLabelHeading,
       matches: matchRecaps,
       total_goals: matchRecaps.reduce((s, m) => s + m.total_goals, 0),
       star,
@@ -572,7 +645,8 @@ exports.handler = async (event) => {
 
     upcoming = {
       date_key: nextDayKey,
-      label: londonDateLabel(dayMatches[0].kickoff_utc),
+      label: guffDayLabel(nextDayKey),
+      heading: upcomingLabelHeading,
       matches: matchPreviews,
       banker:
         banker && banker.consensus_pct >= 60 && banker !== swing ? banker : null,
