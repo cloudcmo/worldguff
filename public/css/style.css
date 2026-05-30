@@ -2923,3 +2923,109 @@ html.scores-banner-dismissed .scores-banner { display: none !important; }
   .hof-comp { font-size: 0.55rem; padding: 0.28rem 0.45rem; }
   .hof-preamble { font-size: 0.68rem; padding: 0.75rem 1rem 0.6rem; }
 }
+
+/* ════════════════════════════════════════════════════════════════════
+   AUTO-SAVE STATUS PILL — replaces the per-row Save/Edit button.
+   Each fixture row now commits itself ~800ms after both score selects
+   hold a value. The pill below the score boxes is the user's feedback
+   surface: it cycles through idle / saving / saved / error states.
+
+   The classes line up 1:1 with the state strings used in setRowStatus().
+   Heights are matched to roughly what the old .btn-submit occupied so
+   the row's vertical rhythm doesn't shift when toggling between states.
+   ════════════════════════════════════════════════════════════════════ */
+.pred-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.6rem;
+  padding: 0.2rem 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+  background: transparent;
+  color: var(--ink-faint);
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+/* "&nbsp;" placeholder when there's nothing to say yet (no prediction made).
+   Keeps the row height stable so adding a pick doesn't reflow the layout. */
+.pred-status-idle {
+  visibility: hidden;
+}
+/* In flight: lavender ring, gentle pulse, terminal-style ellipsis. */
+.pred-status-pending {
+  color: var(--lavender);
+  border-color: rgba(200, 155, 255, 0.4);
+  background: rgba(200, 155, 255, 0.06);
+  animation: pred-saving-pulse 1.1s ease-in-out infinite;
+}
+@keyframes pred-saving-pulse {
+  0%, 100% { opacity: 0.7; }
+  50%      { opacity: 1; }
+}
+/* Just saved: brief phosphor flash, then settles to a quieter version. */
+.pred-status-saved {
+  color: var(--phosphor);
+  border-color: var(--phosphor);
+  background: rgba(108, 240, 138, 0.12);
+  text-shadow: 0 0 6px rgba(108, 240, 138, 0.45);
+  animation: pred-saved-flash 0.5s ease-out;
+}
+.pred-status-saved.pred-status-saved-rest,
+.pred-status-saved-rest {
+  /* The resting "saved" state — same colour but no glow, no animation. */
+  animation: none;
+  text-shadow: none;
+  background: transparent;
+  border-color: rgba(108, 240, 138, 0.3);
+}
+@keyframes pred-saved-flash {
+  0%   { transform: scale(0.92); opacity: 0; }
+  60%  { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1);    opacity: 1; }
+}
+/* Error: the retry button. Lives in the same slot so the row doesn't jump. */
+button.pred-status-error {
+  cursor: pointer;
+  color: var(--signal-red);
+  border-color: var(--signal-red);
+  background: rgba(255, 59, 72, 0.08);
+  font-family: var(--font-mono);
+  text-shadow: 0 0 6px rgba(255, 59, 72, 0.35);
+}
+button.pred-status-error:hover {
+  background: rgba(255, 59, 72, 0.18);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   STICKY PROGRESS PANEL
+   The existing .progress-panel already carries "N left to predict",
+   the gradient progress bar and the auto-guess-all button. Pinning it
+   under the site header keeps that counter live while the player works
+   their way down a 70-fixture list, so they always have a sense of how
+   many picks are still outstanding. The auto-save status pills handle
+   per-row feedback; this panel is the bird's-eye view.
+   ════════════════════════════════════════════════════════════════════ */
+.progress-panel {
+  position: sticky;
+  top: 64px;                 /* matches .site-header height on desktop */
+  z-index: 50;
+  /* Slight backdrop blur so the panel reads as elevated above the
+     dark page rather than swimming into the rows behind it. */
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  /* Override the panel's transparent background with one that has just
+     enough opacity to mask scrolling content underneath. */
+  background: rgba(20, 26, 42, 0.92);  /* var(--bg-panel) at ~92% */
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+}
+@media (max-width: 480px) {
+  .progress-panel {
+    top: 56px;               /* mobile .header-inner height */
+  }
+}

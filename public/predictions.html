@@ -90,7 +90,7 @@
       🪄 Auto-guess all remaining matches
     </button>
     <div id="btn-autoguess-hint" class="btn-autoguess-hint" style="display:none">
-      ✏️ You can still edit any match up until its kick-off
+      ✨ Picks save automatically · edit any match up until kick-off
     </div>
   </div>
 
@@ -565,9 +565,14 @@ function renderFixture(f) {
     const existingA = hasPred ? f.prediction.pred_a : "";
     const existingB = hasPred ? f.prediction.pred_b : "";
 
-    const saveBtn = hasPred
-      ? `<button class="btn-edit" onclick="submitPred('${f.fixture_id}', true)">✏️ Edit</button>`
-      : `<button class="btn-submit" onclick="submitPred('${f.fixture_id}', false)">💾 Save</button>`;
+    // Auto-save: the row commits itself once both scores are filled in.
+    // The status pill below replaces the old Save/Edit button — it shows
+    // "saving…" mid-flight, "saved ✓" briefly after success, and "retry"
+    // (clickable) on failure. When a row already has a prediction, we show
+    // "saved ✓" as the resting state so the player knows it's committed.
+    const initialStatus = hasPred
+      ? `<span class="pred-status pred-status-saved pred-status-saved-rest">saved ✓</span>`
+      : `<span class="pred-status pred-status-idle">&nbsp;</span>`;
 
     scoreSection = `
       <div>
@@ -576,8 +581,8 @@ function renderFixture(f) {
           <span class="score-sep">–</span>
           ${scoreSelect("b-" + f.fixture_id, existingB)}
         </div>
-        <div class="pred-actions">
-          ${saveBtn}
+        <div class="pred-actions" data-status-for="${esc(f.fixture_id)}">
+          ${initialStatus}
         </div>
       </div>`;
   }
@@ -611,24 +616,148 @@ function renderFixture(f) {
     </div>`;
 }
 
-async function submitPred(fixture_id, isAmend) {
-  const a = document.getElementById("a-" + fixture_id).value;
-  const b = document.getElementById("b-" + fixture_id).value;
-  // Guard: dropdowns default to "—" (empty value) when no prediction has
-  // been made. Block submission until both teams have a score.
-  if (a === "" || b === "") {
-    toast("Pick a score for both teams", "error");
+// ── Auto-save machinery ──────────────────────────────────────────────
+//
+// The old per-row Save button was easy to forget — players would change a
+// dropdown, scroll on to the next match, and only discover later that nothing
+// had been written. Auto-save removes the button entirely: as soon as both
+// score boxes hold a value, we commit the prediction in the background after
+// an 800ms quiet period (so rapid edits batch into a single write). The
+// status pill where the button used to live is the only feedback surface —
+// it cycles through idle / saving / saved / error states.
+//
+// Partial rows (one box still on "—") never save: the back-end requires both
+// values and partial saves would create messy data. Locked rows render no
+// inputs at all, so they can't trigger this.
+//
+// Auto-guess (single-match wand and the mass "auto-guess all" button) still
+// goes through its own dedicated path — it writes directly via the /submit
+// endpoint and re-renders. The debounce timers here are only ever set by
+// user-driven <select> changes.
+
+const SAVE_DEBOUNCE_MS = 800;
+const pendingSaveTimers = new Map();   // fixture_id -> timeout id
+const inFlightSaves = new Set();       // fixture_ids currently mid-request
+const savedFlashTimers = new Map();    // fixture_id -> timeout id
+
+function setRowStatus(fixture_id, state, label) {
+  const holder = document.querySelector(`.pred-actions[data-status-for="${CSS.escape(fixture_id)}"]`);
+  if (!holder) return;
+  const stateClass = `pred-status-${state}`;
+  let inner;
+  if (state === "error") {
+    inner = `<button type="button" class="pred-status pred-status-error" onclick="retryPred('${fixture_id}')">${label || "tap to retry"}</button>`;
+  } else if (state === "idle") {
+    inner = `<span class="pred-status pred-status-idle">&nbsp;</span>`;
+  } else {
+    inner = `<span class="pred-status ${stateClass}">${label}</span>`;
+  }
+  holder.innerHTML = inner;
+}
+
+function schedulePredSave(fixture_id) {
+  // Clear any pending timer for this row — the user is still typing.
+  const existing = pendingSaveTimers.get(fixture_id);
+  if (existing) clearTimeout(existing);
+
+  const a = document.getElementById("a-" + fixture_id);
+  const b = document.getElementById("b-" + fixture_id);
+  if (!a || !b) return;
+
+  // Partial row → wait. Show idle status so we don't leave a stale "saved ✓"
+  // pill from a previous state. (If the user clears a score, the row is no
+  // longer in a valid state and we shouldn't pretend it's still saved.)
+  if (a.value === "" || b.value === "") {
+    setRowStatus(fixture_id, "idle");
     return;
   }
+
+  // Both values present → show the user we've heard them and queue the save.
+  setRowStatus(fixture_id, "pending", "saving…");
+
+  const t = setTimeout(() => {
+    pendingSaveTimers.delete(fixture_id);
+    submitPred(fixture_id);
+  }, SAVE_DEBOUNCE_MS);
+  pendingSaveTimers.set(fixture_id, t);
+}
+
+function retryPred(fixture_id) {
+  // Retry button on a failed row — straight to submit, skip the debounce
+  // since the user has explicitly asked for it.
+  submitPred(fixture_id);
+}
+
+// Single listener at the document level catches every score-select change.
+// Survives re-renders for free because it's bound to the document, not the
+// individual <select> elements (which get recreated on every renderAll()).
+document.addEventListener("change", (e) => {
+  const sel = e.target.closest(".score-select");
+  if (!sel) return;
+  const id = sel.id; // "a-FIXID" or "b-FIXID"
+  const fixture_id = id.startsWith("a-") ? id.slice(2)
+                    : id.startsWith("b-") ? id.slice(2) : null;
+  if (!fixture_id) return;
+  schedulePredSave(fixture_id);
+});
+
+async function submitPred(fixture_id) {
+  const aEl = document.getElementById("a-" + fixture_id);
+  const bEl = document.getElementById("b-" + fixture_id);
+  if (!aEl || !bEl) return;
+  const a = aEl.value;
+  const b = bEl.value;
+  if (a === "" || b === "") {
+    setRowStatus(fixture_id, "idle");
+    return;
+  }
+
+  inFlightSaves.add(fixture_id);
+  setRowStatus(fixture_id, "pending", "saving…");
+
   try {
-    const data = await api("/submit", {
+    await api("/submit", {
       method: "POST",
       body: JSON.stringify({ fixture_id, pred_a: parseInt(a), pred_b: parseInt(b) }),
     });
-    toast(data.amended ? "Prediction updated! ✏️" : "Prediction saved! ✅");
-    load();
-  } catch (e) { toast(e.message, "error"); }
+
+    // Optimistic local update so the progress panel ticks up without
+    // waiting for the next /my-predictions round-trip.
+    const local = allFixtures.find(x => x.fixture_id === fixture_id);
+    if (local) local.prediction = { pred_a: parseInt(a), pred_b: parseInt(b) };
+    renderProgress(allFixtures);
+
+    setRowStatus(fixture_id, "saved", "saved ✓");
+
+    // After a brief moment, settle the row into a quieter "saved" state so
+    // we're not screaming success forever. The pill stays but loses its
+    // brief flash animation.
+    const prevFlash = savedFlashTimers.get(fixture_id);
+    if (prevFlash) clearTimeout(prevFlash);
+    const flashT = setTimeout(() => {
+      const holder = document.querySelector(`.pred-actions[data-status-for="${CSS.escape(fixture_id)}"] .pred-status`);
+      if (holder) holder.classList.add("pred-status-saved-rest");
+      savedFlashTimers.delete(fixture_id);
+    }, 1400);
+    savedFlashTimers.set(fixture_id, flashT);
+  } catch (e) {
+    setRowStatus(fixture_id, "error", "tap to retry");
+    toast(e.message, "error");
+  } finally {
+    inFlightSaves.delete(fixture_id);
+  }
 }
+
+// Belt-and-braces: if the user tries to leave while a save is in flight or
+// queued, warn them. This is a safety net — the auto-save itself should mean
+// this is almost never triggered, but if their connection blips at the wrong
+// moment we don't want them to lose work without knowing.
+window.addEventListener("beforeunload", (e) => {
+  if (pendingSaveTimers.size === 0 && inFlightSaves.size === 0) return;
+  e.preventDefault();
+  e.returnValue = "";  // legacy browsers
+  return "";
+});
 
 async function autoguessAll() {
   const remaining = allFixtures.filter(f => !f.locked && !f.prediction);
