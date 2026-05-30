@@ -149,11 +149,13 @@ function buildNav() {
           ? [{ href: "/admin.html", name: "admin", label: "⚙️ Admin" }]
           : []),
         { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", mobileLabel: "🍺 Pub Quiz Daily", external: true },
+        { href: "https://worldguff.teemill.com/", label: "👕 T-shirt", mobileLabel: "👕 Buy the T-shirt", external: true },
       ]
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/login.html",       name: "login",       label: "Login" },
         { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", mobileLabel: "🍺 Pub Quiz Daily", external: true },
+        { href: "https://worldguff.teemill.com/", label: "👕 T-shirt", mobileLabel: "👕 Buy the T-shirt", external: true },
       ];
 
   // Render one link's <a>. Two per-surface tweaks for external links (the
