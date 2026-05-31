@@ -148,22 +148,16 @@ function buildNav() {
         ...(user.is_admin
           ? [{ href: "/admin.html", name: "admin", label: "⚙️ Admin" }]
           : []),
-        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", mobileLabel: "🍺 Pub Quiz Daily", external: true },
-        { href: "https://worldguff.teemill.com/", label: "👕 T-shirt", mobileLabel: "👕 Buy the T-shirt", external: true },
       ]
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/login.html",       name: "login",       label: "Login" },
-        { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", mobileLabel: "🍺 Pub Quiz Daily", external: true },
-        { href: "https://worldguff.teemill.com/", label: "👕 T-shirt", mobileLabel: "👕 Buy the T-shirt", external: true },
       ];
 
-  // Render one link's <a>. Two per-surface tweaks for external links (the
-  // Pub Quiz link is the only one today):
-  //   - label: "Pub Quiz" on the cramped desktop bar, "Pub Quiz Daily" in the
-  //     roomy burger panel (mobileLabel).
-  //   - the ↗ "leaves-the-site" arrow is shown ONLY in the burger panel; on the
-  //     desktop bar it pushed the label onto a third wrapped line, so it's dropped.
+  // Render one link's <a>. The external/mobileLabel branches are retained
+  // for any future external nav item but currently unused — all top-nav
+  // links are internal. (Pub Quiz used to live here but moved to the
+  // site-wide footer to keep the top bar uncluttered.)
   const renderLink = (l, isMobile) => {
     const label = (isMobile && l.mobileLabel) ? l.mobileLabel : l.label;
     if (l.external) {
@@ -380,6 +374,7 @@ const FOOTER_LINKS = [
   { href: "/archive.html", label: "📚 Archive" },
   { href: "/about.html",   label: "ℹ️ About" },
   { href: "mailto:worldguff@kidaxo.resend.app?subject=World%20Guff%20feedback", label: "✉️ Feedback" },
+  { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", external: true },
 ];
 
 function injectFooter() {
@@ -422,6 +417,11 @@ function injectFooter() {
         transition: opacity 0.15s;
       }
       .site-footer-link:hover { opacity: 1; }
+      .site-footer-external::after {
+        content: " ↗";
+        font-size: 10px;
+        opacity: 0.7;
+      }
       .site-footer-note {
         opacity: 0.4;
         font-size: 11px;
@@ -439,7 +439,15 @@ function injectFooter() {
   footer.id = "site-footer";
   footer.className = "site-footer";
   const linkHTML = FOOTER_LINKS
-    .map((l) => `<a href="${l.href}" class="site-footer-link">${l.label}</a>`)
+    .map((l) => {
+      const cls = l.external
+        ? "site-footer-link site-footer-external"
+        : "site-footer-link";
+      const attrs = l.external
+        ? ` target="_blank" rel="noopener noreferrer"`
+        : "";
+      return `<a href="${l.href}" class="${cls}"${attrs}>${l.label}</a>`;
+    })
     .join("");
   footer.innerHTML = `
     <div class="site-footer-inner">
