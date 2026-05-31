@@ -148,16 +148,21 @@ function buildNav() {
         ...(user.is_admin
           ? [{ href: "/admin.html", name: "admin", label: "⚙️ Admin" }]
           : []),
+        { href: "https://worldguff.teemill.com/", label: "👕 T-shirts", mobileLabel: "👕 World Guff T-shirts", external: true },
       ]
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/login.html",       name: "login",       label: "Login" },
+        { href: "https://worldguff.teemill.com/", label: "👕 T-shirts", mobileLabel: "👕 World Guff T-shirts", external: true },
       ];
 
-  // Render one link's <a>. The external/mobileLabel branches are retained
-  // for any future external nav item but currently unused — all top-nav
-  // links are internal. (Pub Quiz used to live here but moved to the
-  // site-wide footer to keep the top bar uncluttered.)
+  // Render one link's <a>. Two per-surface tweaks for external links:
+  //   - label: short version on the cramped desktop bar (label), longer
+  //     version in the roomy burger panel (mobileLabel).
+  //   - the ↗ "leaves-the-site" arrow is shown ONLY in the burger panel; on
+  //     the desktop bar it pushed the label onto a third wrapped line.
+  // Current external nav item: the T-shirt shop. (Pub Quiz used to live
+  // here too but moved to the site-wide footer to keep the bar uncluttered.)
   const renderLink = (l, isMobile) => {
     const label = (isMobile && l.mobileLabel) ? l.mobileLabel : l.label;
     if (l.external) {
