@@ -148,6 +148,47 @@
       letter-spacing: 0.04em;
       vertical-align: baseline;
     }
+
+    /* ── Prize lozenge ───────────────────────────────────────── */
+    /* Reuses the .live-banner shell, tinted VFD-orange and made into a
+       clickable link to the prize page. Shown whenever no match is live —
+       it replaces both the "Up next" and "Latest result" states so the
+       sponsorship stays on screen throughout the tournament. */
+    a.live-banner.prize-lozenge {
+      text-decoration: none;
+      cursor: pointer;
+      border-color: var(--vfd-orange, #f5a524);
+      background: rgba(245, 165, 36, 0.05);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    a.live-banner.prize-lozenge:hover {
+      background: rgba(245, 165, 36, 0.10);
+      border-color: var(--vfd-orange, #f5a524);
+    }
+    .prize-lozenge .live-dot {
+      background: var(--vfd-orange, #f5a524);
+      box-shadow: 0 0 8px rgba(245, 165, 36, 0.6);
+    }
+    .prize-lozenge .live-label {
+      color: var(--vfd-orange, #f5a524);
+    }
+    .prize-lozenge-strong {
+      font-family: var(--font-display);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-shadow: 0 0 6px rgba(245, 165, 36, 0.25);
+    }
+    .prize-lozenge-cta {
+      margin-left: auto;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--vfd-orange, #f5a524);
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -321,6 +362,20 @@ async function loadLeaderboard() {
   }
 }
 
+// ── Prize lozenge ───────────────────────────────────────────
+// Sponsorship promo shown in the banner slot whenever no match is live.
+// Links to the prize page. Wording set by Carl: "INVALUABLE FIRST PRIZE".
+const PRIZE_LOZENGE_HTML = `
+  <a href="/prize" class="live-banner prize-lozenge">
+    <div class="live-dot"></div>
+    <span class="live-label">Prize</span>
+    <div class="live-detail">
+      <span class="prize-lozenge-strong">INVALUABLE FIRST PRIZE</span>
+      <div class="live-meta">A signed Colin Hendry shirt awaits the champion</div>
+    </div>
+    <span class="prize-lozenge-cta">View →</span>
+  </a>`;
+
 // ── Live banner ─────────────────────────────────────────────
 let lastLiveSig = "";
 let isCurrentlyLive = false;
@@ -343,9 +398,9 @@ function formatDayShort(utcStr) {
 
 function renderBanner(state) {
   const mount = document.getElementById("live-banner-mount");
-  if (!state) { mount.innerHTML = ""; return; }
 
-  if (state.live && state.live.length > 0) {
+  // Live matches always win the banner slot — scores take priority.
+  if (state && state.live && state.live.length > 0) {
     isCurrentlyLive = true;
     const matchLines = state.live.map(m => `
       <div class="live-match-line">
@@ -366,45 +421,10 @@ function renderBanner(state) {
     return;
   }
 
+  // Nothing live → show the prize lozenge (replaces the old "Latest result"
+  // and "Up next" states so the sponsorship stays visible all tournament).
   isCurrentlyLive = false;
-
-  if (state.last_finished) {
-    const f = state.last_finished;
-    mount.innerHTML = `
-      <div class="live-banner">
-        <div class="live-dot"></div>
-        <span class="live-label">Latest</span>
-        <div class="live-detail">
-          <span class="live-flag">${f.flag_a || "🏴"}</span>
-          <span class="live-team">${esc(f.team_a)}</span>
-          <span class="live-score">${f.score_a}<span style="opacity:0.5">–</span>${f.score_b}</span>
-          <span class="live-team">${esc(f.team_b)}</span>
-          <span class="live-flag">${f.flag_b || "🏴"}</span>
-        </div>
-        <div class="live-meta">Up to date · next ${state.next_upcoming ? esc(state.next_upcoming.team_a) + " v " + esc(state.next_upcoming.team_b) + " · " + formatDayShort(state.next_upcoming.kickoff_utc) + " " + formatTimeShort(state.next_upcoming.kickoff_utc) : "to be scheduled"}</div>
-      </div>`;
-    return;
-  }
-
-  if (state.next_upcoming) {
-    const u = state.next_upcoming;
-    mount.innerHTML = `
-      <div class="live-banner">
-        <div class="live-dot"></div>
-        <span class="live-label">Up next</span>
-        <div class="live-detail">
-          <span class="live-flag">${u.flag_a || "🏴"}</span>
-          <span class="live-team">${esc(u.team_a)}</span>
-          <span style="color:var(--ink-mute)">v</span>
-          <span class="live-team">${esc(u.team_b)}</span>
-          <span class="live-flag">${u.flag_b || "🏴"}</span>
-        </div>
-        <div class="live-meta">${formatDayShort(u.kickoff_utc)} · ${formatTimeShort(u.kickoff_utc)}</div>
-      </div>`;
-    return;
-  }
-
-  mount.innerHTML = "";
+  mount.innerHTML = PRIZE_LOZENGE_HTML;
 }
 
 async function pollLive() {
@@ -457,6 +477,10 @@ document.addEventListener("visibilitychange", () => {
     stopPolling();
   }
 });
+
+// Paint the prize lozenge immediately so there's no empty flash before the
+// first poll resolves (the poll will swap to live scores if a match is on).
+renderBanner(null);
 
 loadLeaderboard();
 renderHallOfFame();
