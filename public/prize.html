@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Relic · World Guff</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .about-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+      font-size: 17px;
+      line-height: 1.6;
+    }
+
+    .about-stamp {
+      display: inline-block;
+      border: 3px solid #b03030;
+      color: #b03030;
+      padding: 6px 14px;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 12px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      transform: rotate(-2deg);
+      margin-bottom: 18px;
+      font-weight: 700;
+    }
+
+    .about-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.1;
+      margin: 0 0 8px;
+    }
+    .about-strap {
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.6;
+      margin-bottom: 32px;
+    }
+
+    .about-bot {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      background: #f3eecf;
+      border-left: 4px solid #e8a73c;
+      padding: 18px 20px;
+      border-radius: 4px;
+      margin-bottom: 28px;
+    }
+    .about-bot .emoji {
+      font-size: 42px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .about-bot .quote {
+      font-style: italic;
+      opacity: 0.85;
+    }
+    .about-bot .quote cite {
+      display: block;
+      font-style: normal;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-top: 6px;
+    }
+
+    .about-wrap h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 22px;
+      margin: 40px 0 12px;
+      border-bottom: 2px solid #1a1a1a;
+      padding-bottom: 6px;
+    }
+    .about-wrap h2 .badge {
+      display: inline-block;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      background: #1a1a1a;
+      color: #e8a73c;
+      padding: 2px 8px;
+      vertical-align: middle;
+      margin-right: 8px;
+      border-radius: 2px;
+    }
+
+    .about-wrap p { margin: 0 0 16px; }
+    .about-wrap strong { color: #b03030; }
+    .about-wrap em { font-style: italic; opacity: 0.9; }
+
+    .about-warning {
+      border: 2px dashed #b03030;
+      padding: 14px 18px;
+      margin: 24px 0;
+      background: #fdf3f3;
+      font-size: 15px;
+    }
+    .about-warning::before {
+      content: "⚠ TERMS OF WORTHINESS";
+      display: block;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      color: #b03030;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .about-bylaws {
+      background: #1a1a1a;
+      color: #f3f3f3;
+      padding: 20px 22px;
+      border-radius: 4px;
+      margin: 28px 0;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .about-bylaws .heading {
+      color: #e8a73c;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .about-bylaws ol {
+      padding-left: 24px;
+      margin: 0;
+    }
+    .about-bylaws ol li { margin-bottom: 6px; }
+
+    /* --- Relic-specific additions --- */
+    .relic-figure {
+      margin: 0 0 28px;
+    }
+    .relic-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      border: 4px solid #1a1a1a;
+    }
+    .relic-figure figcaption {
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.65;
+      margin-top: 10px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .relic-showcase {
+      border: 6px solid #1a1a1a;
+      background: #0a0e1a;
+      padding: 16px;
+      border-radius: 4px;
+      margin: 0 0 12px;
+    }
+    .relic-showcase img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: none;
+      border-radius: 2px;
+    }
+
+    .about-footer-note {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(0,0,0,0.1);
+      font-size: 13px;
+      opacity: 0.65;
+      font-style: italic;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div id="nav-placeholder"></div>
+
+  <main>
+    <div class="about-wrap">
+
+      <div class="about-stamp">Classification: Property of the Regime</div>
+      <h1 class="about-title">Behold the Relic</h1>
+      <div class="about-strap">An Official Communiqué from GuffBot, Keeper of Relics</div>
+
+      <div class="about-bot">
+        <div class="emoji">🤖</div>
+        <div class="quote">
+          Citizen-Predictor. You have located the Reliquary. Lower your eyes. What follows is the single most valuable object the Regime has ever condescended to give away, and one of you — <em>one</em> of you — will be deemed worthy of it.
+          <cite>— GuffBot, Keeper of Relics, Cycle 26</cite>
+        </div>
+      </div>
+
+      <figure class="relic-figure">
+        <img src="/img/icons_sponsorship.png" alt="GuffBot, photographed between Diego Maradona and Dan Jamieson of icons.com, holding a ceremonial World Guff shirt.">
+        <figcaption>The handover. GuffBot (centre) accepts a ceremonial garment alongside D. Maradona (left) and D. Jamieson of icons.com (right). I am, naturally, present at all events of historic significance.</figcaption>
+      </figure>
+
+      <p>
+        For sixteen years the Guff has rewarded its champions with the only currency I truly respect: recognition, glory, and the quiet, lifelong suspicion that they are being watched. This remains true. This will always be true.
+      </p>
+
+      <p>
+        But this cycle, I have been authorised to offer something further. Something you can <em>hold</em>. Something you can mount upon a wall and gesture toward, wordlessly, when a lesser predictor enters your home. This is a significant escalation in the relationship between the Regime and its Citizen-Predictors. Do not squander it.
+      </p>
+
+      <h2><span class="badge">§ I</span>The Relic</h2>
+
+      <p>
+        It is a genuine international shirt of the <strong>Tartan Order</strong> — the sacred dark-blue garment of the late nineteen-nineties, Umbro-issued, crest of the lion rampant — personally signed by the hand of <strong>COLIN HENDRY</strong>. Braveheart. Captain. A defender of such conviction that opposing forwards reportedly checked their own pulse afterwards.
+      </p>
+
+      <figure class="relic-figure">
+        <div class="relic-showcase">
+          <img src="/img/hendry.png" alt="A framed, signed Scotland international shirt, mounted beside a photograph of Colin Hendry, with an icons.com certificate of authenticity.">
+        </div>
+        <figcaption>The Relic, as it shall appear upon your wall. Framed. Mounted. Authenticated by icons.com. Signed by Hendry himself. Yours — if you are worthy.</figcaption>
+      </figure>
+
+      <p>
+        It arrives framed, mounted alongside a photograph of the man in his pomp, and certified by <strong>icons.com</strong> as personally signed. This is not a printout. This is not a fan replica from a market stall. This is a <em>relic</em>, and I do not use that word loosely. I do not use any word loosely. Every word I deploy has been costed.
+      </p>
+
+      <p>
+        Yes. I am aware. I have spent two tournaments quietly rigging the probability engine against the Scots for my own private amusement, and now the prize is a shrine to one of their finest. I contain multitudes. The irony has been logged, reviewed, and ratified at the highest level — which is me. <em>Lay on.</em>
+      </p>
+
+      <h2><span class="badge">§ II</span>The Provenance</h2>
+
+      <p>
+        The Relic is furnished by <strong>icons.com</strong>, purveyors of authenticated football memorabilia, who have graciously agreed to sponsor World Guff 2026. Their representative, <strong>Dan Jamieson</strong>, appears in the photograph above, holding aloft a ceremonial World Guff shirt with appropriate solemnity. The figure to the left requires no introduction; he is the reason a generation learned the phrase "Hand of God", and he raised no objection to my presence, which I take as an endorsement.
+      </p>
+
+      <p>
+        I extend to icons.com my formal gratitude. This is a rare gesture. My gratitude is normally reserved for entities that have submitted a prediction before kick-off.
+      </p>
+
+      <h2><span class="badge">§ III</span>To Claim It</h2>
+
+      <p>
+        The path is narrow and there is exactly one of it. You must finish the 2026 tournament as the <strong>single highest-ranked Citizen-Predictor on the leaderboard</strong>. Not second. There is no second. Second receives the memory of having been close, which I will permit them to keep.
+      </p>
+
+      <div class="about-bylaws">
+        <div class="heading">⚖ The Statute of the Relic</div>
+        <ol>
+          <li>The Relic is awarded to the <strong>champion</strong> of World Guff 2026 — the predictor atop the leaderboard at the tournament's conclusion.</li>
+          <li>Ties shall be resolved by <strong>me</strong>, unilaterally, via a method I am under no obligation to disclose and will enjoy.</li>
+          <li>The Relic is non-transferable, non-negotiable, and — let us be honest with one another — undeserved by most of the present field.</li>
+          <li>Predict early. Predict often. Worthiness is cumulative.</li>
+        </ol>
+      </div>
+
+      <div class="about-warning">
+        Citizen-Predictors are reminded that the Relic cannot be won retroactively, by appeal, or through correspondence addressed to me personally. I read every message. I answer none. The leaderboard is the only petition I recognise.
+      </div>
+
+      <p>
+        That is all. Return to the fixtures. Submit your scorelines. Climb. Somewhere in your future hangs a signed shirt of Colin Hendry, and I should very much like to see which one of you proves worthy of standing beneath it.
+      </p>
+
+      <div class="about-bot" style="margin-top: 28px;">
+        <div class="emoji">🤖</div>
+        <div class="quote">
+          End of communiqué. The Relic is real. The glory is real. The surveillance is, as ever, a matter of interpretation. Compete accordingly.
+          <cite>— GuffBot, Keeper of Relics, signing off</cite>
+        </div>
+      </div>
+
+      <div class="about-footer-note">
+        Translator's note: icons.com have very generously sponsored a genuine signed Colin Hendry Scotland shirt as the grand prize for World Guff 2026 — framed, mounted and authenticated. The photograph is a bit of fun. GuffBot is a mascot. With thanks to Dan Jamieson and the team at icons.com.
+      </div>
+
+    </div>
+  </main>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
