@@ -732,62 +732,153 @@ function lookbackOpener(d) {
 }
 
 // ── Per-match editorial slot ─────────────────────────────────────
-// Hand-written banter for specific fixtures, slotted in directly above
-// that fixture's match card. Returns null for fixtures with no bespoke
-// editorial, so the renderPreview path falls through cleanly.
+// Auto-generated banter, written live from the prediction data the
+// backend already attaches to each upcoming fixture. Reads the same
+// fields renderPreview uses — result_pct, result_counts, consensus,
+// top_score, and the named predictions_with_context list — so it
+// re-writes itself every guff day for every match and never goes
+// stale, whether 25 Citizen-Predictors have submitted or 250.
 //
-// Detected by team names so we don't depend on fixture IDs in the payload.
-// Each editorial only fires while the match is still to be played (no
-// score yet). Once a match kicks off and gets a result, its editorial
-// silently disappears.
-//
-// Currently set up for the two opening fixtures (Mexico v South Africa
-// and South Korea v Czechia, both inside Thursday 11 June's guff day).
-// Add more matches by extending the dispatch table below.
+// Returns null once a match kicks off (score in) or when too few
+// predictions are in to be worth a verdict, so the card falls through
+// cleanly to renderPreview on its own.
 function matchEditorial(m) {
   if (!m) return null;
+
   // Played guard — bail if the score's in.
   const played = (m.score_a !== undefined && m.score_a !== null && m.score_a !== "")
               || (m.actual_result);
   if (played) return null;
 
-  const a = (m.team_a || "").toLowerCase();
-  const b = (m.team_b || "").toLowerCase();
+  const total = m.total_preds || 0;
+  if (total < 3) return null;
 
-  // Mexico v South Africa — the tournament's first kick. Includes the
-  // "double bill" lead-in that used to be a stand-alone opener.
-  if (a.includes("mexico") && b.includes("south africa")) {
-    return `<em>And we're off.</em> Opening day is a double bill — this one ` +
-      `at <em>20:00</em>, then the small-hours <em>03:00</em> Korea v Czechia ` +
-      `for the brave (or jet-lagged). The Guffers have spoken on both, and the ` +
-      `moods couldn't be more different — but first, the main event.<br><br>` +
-      `Landslide — <em>21 of 25</em> are backing Mexico, only Rory swimming ` +
-      `the other way with a cheeky <em>1–2</em> to South Africa. <em>Ten</em> ` +
-      `of you have independently parked on the safe-as-houses <em>2–0</em> ` +
-      `(Carl, Richie Roo, McGinn &amp; Tonic, Neil H, Percy, Wanderer Guff, ` +
-      `4-4-2 Guys!, Not Alexei Lalas, The Chairman and Nick T — say what you ` +
-      `like, the wisdom of the crowd is loud). danthesoundman, twoshedzz and ` +
-      `Dylan want a full <em>3–0</em> Mexican procession, while Danielle and ` +
-      `Ben are calling a <em>3–2</em> goal-fest. Jack J's the brave outlier ` +
-      `with a <em>1–1</em>. Bold or boring? Kick-off settles it.`;
+  const A = esc(m.team_a || "the home side");
+  const B = esc(m.team_b || "the away side");
+
+  const pct = m.result_pct    || { H: 0, D: 0, A: 0 };
+  const cnt = m.result_counts || { H: 0, D: 0, A: 0 };
+
+  // Which outcome leads, and by how much.
+  const leadResult = ["H", "D", "A"].reduce((x, y) => (pct[x] >= pct[y] ? x : y));
+  const leadPct = pct[leadResult];
+  const leadName = leadResult === "H" ? A : leadResult === "A" ? B : "the draw";
+
+  // Named prediction list (screen_name + pred_a/pred_b + pred_result).
+  const preds = Array.isArray(m.predictions_with_context)
+    ? m.predictions_with_context
+    : [];
+
+  const fmtScore = (a, b) => `${a}\u2013${b}`; // en dash
+
+  // Helper: list of names, Oxford-comma-free, capped with "and N others".
+  const nameList = (names, cap) => {
+    const safe = names.map((n) => esc(n || "Someone"));
+    if (safe.length <= cap) {
+      if (safe.length === 1) return safe[0];
+      return safe.slice(0, -1).join(", ") + " and " + safe[safe.length - 1];
+    }
+    const shown = safe.slice(0, cap);
+    const extra = safe.length - cap;
+    return shown.join(", ") + ` and <em>${extra}</em> other${extra !== 1 ? "s" : ""}`;
+  };
+
+  // ── 1. The shape of the room ───────────────────────────────────
+  let shape;
+  if (leadResult === "D" || leadPct < 42) {
+    shape = pick([
+      `<em>Deadlock in the ledger.</em> The Citizen-Predictors cannot agree on ${A} v ${B}. `,
+      `<em>Pure static.</em> GuffBot's sensors detect no consensus on ${A} v ${B} whatsoever. `,
+      `<em>A house divided.</em> ${A} v ${B} has split the collective clean down the middle. `,
+    ]);
+  } else if (leadPct >= 68) {
+    shape = pick([
+      `<em>Near-unanimous.</em> The collective has rendered its verdict on ${A} v ${B}. `,
+      `<em>Landslide.</em> On ${A} v ${B}, dissent is scarce and GuffBot approves of the order. `,
+      `<em>The wisdom of the crowd is loud.</em> ${A} v ${B} draws the Citizen-Predictors into near-lockstep. `,
+    ]);
+  } else {
+    shape = pick([
+      `<em>A lean, not a landslide.</em> On ${A} v ${B} the room tilts one way, but the doubters circle. `,
+      `<em>Consensus, with caveats.</em> ${A} v ${B} has a favourite, though no runaway. `,
+      `The collective has declared a preference on ${A} v ${B} — firm, but not unanimous. `,
+    ]);
   }
 
-  // South Korea v Czechia — the small-hours nightcap.
-  if (a.includes("korea") && b.includes("czech")) {
-    return `Now <em>this</em> is more like it — picks all over the shop. ` +
-      `Czechia edges on <em>46%</em>, the draw is alive at <em>33%</em>, and ` +
-      `Korea limp in on <em>21%</em>. The popular score is a <em>1–2</em> to ` +
-      `Czechia (nine of you), but look at the draws: <em>six</em> Guffers — ` +
-      `Carl, McGinn &amp; Tonic, MarinerJim, Wanderer Guff, 4-4-2 Guys! and ` +
-      `The Tapas Tactician — have independently settled on a <em>1–1</em>. ` +
-      `Nick T's the lone wolf calling Korea to nick it <em>2–0</em>. Special ` +
-      `mention to <em>Eddie</em>, who's not so much watching a football match ` +
-      `as summoning one: a <em>5–4</em> Korea win, the only score-fest tip in ` +
-      `the whole league. If anyone's getting double points for ambition alone, ` +
-      `it's that.`;
+  // ── 2. The headline number ─────────────────────────────────────
+  let body;
+  if (leadResult === "D") {
+    body = `<em>${pct.D}%</em> are calling the stalemate, with ${A} (${pct.H}%) ` +
+           `and ${B} (${pct.A}%) carving up the rest.`;
+  } else {
+    body = `<em>${leadPct}%</em> are backing ${leadName} ` +
+           `\u2014 ${cnt[leadResult]} of ${total} predictions in.`;
   }
 
-  return null;
+  // ── 3. The contrarian(s) — anyone who picked against the lead ──
+  let contraLine = "";
+  if (leadResult !== "D") {
+    const oppResult = leadResult === "H" ? "A" : "H";
+    const oppName = oppResult === "H" ? A : B;
+    const rebels = preds
+      .filter((p) => p.pred_result === oppResult)
+      .map((p) => ({
+        name: p.screen_name,
+        score: fmtScore(p.pred_a, p.pred_b),
+      }));
+    if (rebels.length === 1) {
+      contraLine = ` Only <em>${esc(rebels[0].name)}</em> is swimming the other way, ` +
+        `with a cheeky <em>${rebels[0].score}</em> to ${oppName}.`;
+    } else if (rebels.length >= 2 && rebels.length <= 4) {
+      contraLine = ` Swimming the other way: ` +
+        `${nameList(rebels.map((r) => r.name), 4)} ` +
+        `are all backing ${oppName}.`;
+    }
+  }
+
+  // ── 4. The popular scoreline, and who independently landed on it ─
+  let scoreLine = "";
+  if (m.top_score && (m.top_score_count || 0) >= 2) {
+    const ts = m.top_score.replace("-", "\u2013");
+    const onIt = preds
+      .filter((p) => fmtScore(p.pred_a, p.pred_b) === ts)
+      .map((p) => p.screen_name);
+    const named = onIt.length
+      ? ` (${nameList(onIt, 6)})`
+      : "";
+    scoreLine = ` The crowd's favoured scoreline is <em>${ts}</em>, ` +
+      `independently arrived at by <em>${m.top_score_count}</em> ` +
+      `separate Citizen-Predictors${named} \u2014 say what you like, ` +
+      `the wisdom of the crowd is loud.`;
+  }
+
+  // ── 5. The boldest call — highest-scoring lone prediction ──────
+  let boldLine = "";
+  if (preds.length >= 3) {
+    let bold = null;
+    let boldGoals = -1;
+    const scoreFreq = {};
+    for (const p of preds) {
+      const k = fmtScore(p.pred_a, p.pred_b);
+      scoreFreq[k] = (scoreFreq[k] || 0) + 1;
+    }
+    for (const p of preds) {
+      const goals = (p.pred_a || 0) + (p.pred_b || 0);
+      const k = fmtScore(p.pred_a, p.pred_b);
+      if (scoreFreq[k] === 1 && goals >= 5 && goals > boldGoals) {
+        boldGoals = goals;
+        bold = p;
+      }
+    }
+    if (bold) {
+      boldLine = ` Special mention to <em>${esc(bold.screen_name)}</em>, ` +
+        `not so much predicting a football match as summoning one: ` +
+        `a <em>${fmtScore(bold.pred_a, bold.pred_b)}</em> goal-fest, ` +
+        `the boldest call in the field. GuffBot admires the ambition.`;
+    }
+  }
+
+  return shape + body + contraLine + scoreLine + boldLine;
 }
 
 function lookaheadOpener(d) {
