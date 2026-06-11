@@ -46,3 +46,6 @@
   from = "/fixtures.ics"
   to = "/.netlify/functions/calendar"
   status = 200
+
+[functions."_snapshot"]
+  schedule = "0 6 * * *"
