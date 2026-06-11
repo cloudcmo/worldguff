@@ -201,7 +201,13 @@
   </style>
 </head>
 <body>
-  <div id="nav-placeholder"></div>
+  <header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
+    <nav id="nav-links" class="nav-links"></nav>
+    <div id="nav-user"></div>
+  </div>
+</header>
 
   <main>
     <div class="archive-header">
@@ -220,6 +226,9 @@
 
   <script src="/js/app.js"></script>
   <script>
+    // Build the site nav (public — no auth gate on the archive).
+    buildNav();
+
     // Active filter state. Default: All.
     let activeFilter = "all";
     let allArticles = [];
