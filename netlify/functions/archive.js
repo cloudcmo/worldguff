@@ -1,77 +1,51 @@
 // /archive function — serves the merged article list (snapshots + hand-
 // written) and individual articles by slug.
 //
-// Routes (via query params):
-//   GET /api/archive
-//     → { articles: [...] } — metadata only, newest first
-//   GET /api/archive?slug=daily-guff-2026-06-11
-//     → the full daily-guff edition (payload, re-rendered client-side)
-//   GET /api/archive?slug=2018-final-revisited
-//     → the full hand-written article (markdown body)
+// Routes (via query params, since Netlify functions don't do path routing
+// natively without redirects):
+//   GET /.netlify/functions/archive
+//     → returns { articles: [...] } — metadata only, newest first
+//   GET /.netlify/functions/archive?slug=daily-guff-2026-06-11
+//     → returns the full article (type + body for rendering)
+//   GET /.netlify/functions/archive?slug=2018-final-revisited
+//     → returns the full hand-written article (markdown body)
 //
-// Snapshots live in the `daily_guff_snapshots` sheet tab, with the payload
-// split across columns to dodge the 50,000-char-per-cell limit:
-//   A guff_day_key | B captured_at_utc | C title | D chunk_count
-//   E payload_1 | F payload_2 | ...
+// Snapshots live in the `daily_guff_snapshots` sheet tab.
 // Hand-written articles live in /articles/*.md, listed in /articles/_index.json.
 
 const fs = require("fs");
 const path = require("path");
-const { getRange, respond } = require("./_sheets");
+const { getRange, toObjects, respond } = require("./_sheets");
 
 const SNAPSHOTS_SHEET = "daily_guff_snapshots";
-const META_COLS = 4; // payload chunks start at column index 4 (column E)
 
-// Read the snapshot tab and return one normalised record per data row:
-//   { guff_day_key, captured_at_utc, title, payloadJson }
-// Reassembles the payload from chunk_count chunks starting at column E.
-// Tolerant of the legacy single-cell layout (payload sat in column D) in
-// case any old rows linger: if column D doesn't look like a small integer,
-// it's treated as a whole-payload cell.
-async function readSnapshotRows() {
-  let rows;
-  try {
-    rows = await getRange(`${SNAPSHOTS_SHEET}!A:Z`);
-  } catch (e) {
-    console.warn("Could not read snapshots sheet:", e && e.message);
-    return [];
-  }
-  if (!rows || rows.length < 2) return [];
-
-  const out = [];
-  for (let i = 1; i < rows.length; i++) {
-    const row = rows[i];
-    const key = (row[0] || "").trim();
-    if (!key) continue;
-
-    const dCell = (row[3] == null ? "" : String(row[3])).trim();
-    let payloadJson = "";
-
-    if (/^\d{1,3}$/.test(dCell)) {
-      // New chunked layout: D is chunk_count, chunks from column E.
-      const chunkCount = parseInt(dCell, 10);
-      const parts = [];
-      for (let c = 0; c < chunkCount; c++) {
-        parts.push(row[META_COLS + c] || "");
-      }
-      payloadJson = parts.join("");
-    } else {
-      // Legacy single-cell layout: whole payload in column D.
-      payloadJson = dCell;
-    }
-
-    out.push({
-      guff_day_key: key,
-      captured_at_utc: (row[1] || "").trim(),
-      title: (row[2] || "").trim(),
-      payloadJson,
-    });
-  }
-  return out;
-}
-
+// Resolve the articles directory robustly. Netlify's function bundler
+// places included_files at a path that varies by build, so rather than
+// assume a single relative location we probe a list of candidates and use
+// the first that actually exists. The netlify.toml [functions."archive"]
+// included_files setting is what gets the folder into the bundle in the
+// first place; this just finds it wherever it landed.
+let _articlesDirCache = null;
 function articlesDir() {
-  return path.join(__dirname, "..", "..", "articles");
+  if (_articlesDirCache) return _articlesDirCache;
+  const candidates = [
+    path.join(__dirname, "..", "..", "articles"),       // repo-root-as-bundle-root
+    path.join(__dirname, "..", "articles"),             // one level up
+    path.join(__dirname, "articles"),                   // alongside the function
+    path.join(process.cwd(), "articles"),               // build working dir
+    "/var/task/articles",                               // AWS Lambda task root
+  ];
+  for (const c of candidates) {
+    try {
+      if (fs.existsSync(path.join(c, "_index.json"))) {
+        _articlesDirCache = c;
+        return c;
+      }
+    } catch (e) { /* keep probing */ }
+  }
+  // Fall back to the original guess so behaviour is unchanged if none match.
+  _articlesDirCache = candidates[0];
+  return _articlesDirCache;
 }
 
 function readArticlesIndex() {
@@ -91,6 +65,7 @@ function readArticleMarkdown(slug) {
   return fs.readFileSync(p, "utf8");
 }
 
+// Friendly card subtitle for a snapshot — short summary of what's in it.
 function snapshotStandfirst(payload) {
   if (!payload) return "";
   const parts = [];
@@ -106,50 +81,65 @@ function snapshotStandfirst(payload) {
 }
 
 async function listArticles() {
-  const snapshotRows = await readSnapshotRows();
+  // 1. Snapshots from the sheet
+  let snapshotRows = [];
+  try {
+    const raw = await getRange(`${SNAPSHOTS_SHEET}!A:D`);
+    snapshotRows = toObjects(raw);
+  } catch (e) {
+    // Sheet may not exist yet on first deploy — that's fine.
+    console.warn("Could not read snapshots sheet:", e && e.message);
+  }
 
-  const snapshotArticles = snapshotRows.map((r) => {
-    let payload = null;
-    try {
-      payload = r.payloadJson ? JSON.parse(r.payloadJson) : null;
-    } catch (e) {
-      // Bad/partial row — still surface the card, just without a standfirst.
-    }
-    return {
-      slug: `daily-guff-${r.guff_day_key}`,
-      type: "daily-guff",
-      title: r.title || `Daily Guff: ${r.guff_day_key}`,
-      date: r.guff_day_key,
-      captured_at: r.captured_at_utc || "",
-      standfirst: snapshotStandfirst(payload),
-      hero: null,
-    };
-  });
+  const snapshotArticles = snapshotRows
+    .filter((r) => r.guff_day_key)
+    .map((r) => {
+      let payload = null;
+      try {
+        payload = r.payload_json ? JSON.parse(r.payload_json) : null;
+      } catch (e) {
+        // Bad row — skip the body but still surface the card
+      }
+      return {
+        slug: `daily-guff-${r.guff_day_key}`,
+        type: "daily-guff",
+        title: r.title || `Daily Guff: ${r.guff_day_key}`,
+        date: r.guff_day_key, // YYYY-MM-DD, used for sort + display
+        captured_at: r.captured_at_utc || "",
+        standfirst: snapshotStandfirst(payload),
+        hero: null, // snapshots use a generated placeholder card
+      };
+    });
 
+  // 2. Hand-written articles from the manifest
   const handwritten = readArticlesIndex().map((a) => ({
     slug: a.slug,
     type: a.type || "article",
     title: a.title,
-    date: a.date,
+    date: a.date, // YYYY-MM-DD
     standfirst: a.standfirst || "",
     hero: a.hero || null,
   }));
 
+  // Merge and sort newest first
   const all = [...snapshotArticles, ...handwritten];
   all.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
   return all;
 }
 
 async function getArticle(slug) {
+  // Snapshots have slugs like daily-guff-YYYY-MM-DD
   const snapMatch = slug.match(/^daily-guff-(\d{4}-\d{2}-\d{2})$/);
   if (snapMatch) {
     const guffDayKey = snapMatch[1];
-    const rows = await readSnapshotRows();
+    const raw = await getRange(`${SNAPSHOTS_SHEET}!A:D`);
+    const rows = toObjects(raw);
     const row = rows.find((r) => r.guff_day_key === guffDayKey);
     if (!row) return null;
     let payload = null;
     try {
-      payload = row.payloadJson ? JSON.parse(row.payloadJson) : null;
+      payload = row.payload_json ? JSON.parse(row.payload_json) : null;
     } catch (e) {
       return null;
     }
@@ -159,10 +149,11 @@ async function getArticle(slug) {
       title: row.title,
       date: row.guff_day_key,
       captured_at: row.captured_at_utc,
-      payload,
+      payload, // the full /daily-guff response, re-rendered client-side
     };
   }
 
+  // Hand-written article
   const index = readArticlesIndex();
   const meta = index.find((a) => a.slug === slug);
   if (!meta) return null;
