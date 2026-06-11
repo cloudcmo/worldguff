@@ -1,22 +1,34 @@
 // Scheduled function that snapshots the Daily Guff at the guff-day rollover.
 // Runs daily at 07:00 UK time (06:00 UTC during BST, which is the entire
-// World Cup window 11 June – 19 July 2026). The schedule is set in
-// netlify.toml — see the [functions."_snapshot"] block.
+// World Cup window 11 June – 19 July 2026). The schedule is set inline via
+// exports.config at the foot of this file (Netlify reads it directly).
 //
 // What it captures: the FULL /daily-guff payload at the moment of rollover.
-// That payload contains both the recap of yesterday's guff day (the matches
-// that just concluded) and the lookahead to today's guff day (the matches
-// about to be played). Together that's the full "edition" that appeared
-// during yesterday's guff day, frozen in amber.
+// That payload contains both the recap of yesterday's guff day and the
+// lookahead to today's, i.e. the full "edition" frozen in amber.
 //
 // Storage: one row per guff day in the `daily_guff_snapshots` sheet tab.
-// Idempotent: re-running for a day that's already been captured overwrites
-// the existing row rather than duplicating, so it's safe to invoke manually
-// (via a manual HTTP trigger) if the schedule misfires.
+// The payload is too large for a single Google Sheets cell (hard limit:
+// 50,000 characters), so it is split into ~45,000-character chunks across
+// successive columns. The row layout is:
 //
-// The sheet tab schema (you'll need to create this tab once with these
-// headers in row 1):
-//   guff_day_key | captured_at_utc | title | payload_json
+//   A: guff_day_key   B: captured_at_utc   C: title   D: chunk_count
+//   E: payload_1   F: payload_2   G: payload_3 ...
+//
+// archive.js reassembles the payload by concatenating chunk_count chunks
+// starting at column E. Because reads are bounded by chunk_count, stale
+// trailing cells left by a previous larger write are harmless.
+//
+// Idempotent: re-running for a day already captured overwrites that row
+// rather than duplicating, so it's safe to invoke manually (via the HTTP
+// trigger) if the schedule misfires.
+//
+// ── ONE-TIME SETUP ───────────────────────────────────────────────
+// Set row 1 of the `daily_guff_snapshots` tab to exactly these headers:
+//   guff_day_key | captured_at_utc | title | chunk_count | payload_1 | payload_2 | payload_3
+// (payload_1..3 are enough for now; the code writes/reads by position, so
+//  extra chunks beyond the listed headers still work — the headers are
+//  just for human legibility.)
 
 const { getRange, appendRow, updateRow, respond } = require("./_sheets");
 
@@ -26,14 +38,26 @@ const dailyGuff = require("./daily-guff");
 
 const SNAPSHOTS_SHEET = "daily_guff_snapshots";
 
-// Guff-day key for "yesterday" — i.e. the guff day that just ended.
-// When this function runs at 07:00 UK, "now" has just crossed into the new
-// guff day. The day we want to snapshot is the one that just closed,
-// which is (now - 8 hours) shifted by the 7h boundary — i.e. just take
-// (now - 24h) and apply the guff-day shift.
+// Google Sheets caps a single cell at 50,000 characters. Chunk well under
+// that to leave margin. Today's payload is ~77k chars (2 chunks); with the
+// field growing through the tournament this comfortably scales to ~990k
+// (22 chunks) before the 26-column ceiling of updateRow is reached.
+const MAX_CHUNK_CHARS = 45000;
+const META_COLS = 4; // guff_day_key, captured_at_utc, title, chunk_count
+const MAX_CHUNKS = 26 - META_COLS; // updateRow addresses columns A..Z only
+
+// Split a string into <= MAX_CHUNK_CHARS pieces, in order.
+function chunkString(str, size) {
+  const chunks = [];
+  for (let i = 0; i < str.length; i += size) {
+    chunks.push(str.slice(i, i + size));
+  }
+  return chunks;
+}
+
+// Guff-day key for "yesterday" — the guff day that just ended.
 function yesterdayGuffDayKey() {
   const GUFF_OFFSET_HOURS = 7;
-  // Step back a day, then apply the guff-day shift.
   const yesterday = new Date(Date.now() - 24 * 3600 * 1000);
   const shifted = new Date(yesterday.getTime() - GUFF_OFFSET_HOURS * 3600 * 1000);
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -47,7 +71,6 @@ function yesterdayGuffDayKey() {
 }
 
 // Friendly title for the snapshot card.
-// "Daily Guff: Thursday, 11 June 2026"
 function titleForGuffDay(guffDayKey) {
   const noonUtc = `${guffDayKey}T12:00:00Z`;
   const formatted = new Date(noonUtc).toLocaleDateString("en-GB", {
@@ -57,12 +80,9 @@ function titleForGuffDay(guffDayKey) {
   return `Daily Guff: ${formatted}`;
 }
 
-// Find existing row (1-indexed including header) for a given guff_day_key,
-// so we can overwrite rather than append a duplicate. Returns null if
-// the snapshot doesn't yet exist.
+// Find existing row (1-indexed including header) for a given guff_day_key.
 async function findExistingRow(guffDayKey) {
   const rows = await getRange(`${SNAPSHOTS_SHEET}!A:A`).catch(() => []);
-  // rows[0] is the header. Data starts at index 1, sheet row 2.
   for (let i = 1; i < rows.length; i++) {
     if ((rows[i][0] || "").trim() === guffDayKey) {
       return i + 1; // sheet row number (1-indexed)
@@ -71,21 +91,12 @@ async function findExistingRow(guffDayKey) {
   return null;
 }
 
-// The actual snapshot logic, separated so we can call it from both the
-// scheduled handler and (optionally) a manual HTTP trigger.
 async function takeSnapshot(targetKey) {
   const guffDayKey = targetKey || yesterdayGuffDayKey();
   const capturedAt = new Date().toISOString();
 
-  // Call the daily-guff handler with a minimal event. It doesn't need
-  // auth (we want the public payload — rivals data is per-user and
-  // wouldn't make sense to snapshot anyway), and it expects a GET.
-  const result = await dailyGuff.handler({
-    httpMethod: "GET",
-    headers: {},
-  });
+  const result = await dailyGuff.handler({ httpMethod: "GET", headers: {} });
 
-  // dailyGuff.handler returns a response object with a stringified body.
   let payload;
   try {
     payload = JSON.parse(result.body);
@@ -96,28 +107,35 @@ async function takeSnapshot(targetKey) {
   const title = titleForGuffDay(guffDayKey);
   const payloadJson = JSON.stringify(payload);
 
-  // Idempotent write
+  const chunks = chunkString(payloadJson, MAX_CHUNK_CHARS);
+  if (chunks.length > MAX_CHUNKS) {
+    return {
+      ok: false,
+      error: `Payload too large: ${payloadJson.length} chars needs ${chunks.length} chunks, ` +
+             `but the sheet layout supports at most ${MAX_CHUNKS}. Time to move snapshots to file storage.`,
+    };
+  }
+
+  // Row: [key, captured_at, title, chunk_count, ...chunks]
+  const row = [guffDayKey, capturedAt, title, String(chunks.length), ...chunks];
+
   const existingRow = await findExistingRow(guffDayKey);
   if (existingRow) {
-    await updateRow(SNAPSHOTS_SHEET, existingRow, [
-      guffDayKey, capturedAt, title, payloadJson,
-    ]);
-    return { ok: true, action: "updated", guff_day_key: guffDayKey, row: existingRow };
+    await updateRow(SNAPSHOTS_SHEET, existingRow, row);
+    return {
+      ok: true, action: "updated", guff_day_key: guffDayKey,
+      row: existingRow, chunks: chunks.length, chars: payloadJson.length,
+    };
   } else {
-    await appendRow(SNAPSHOTS_SHEET, [
-      guffDayKey, capturedAt, title, payloadJson,
-    ]);
-    return { ok: true, action: "appended", guff_day_key: guffDayKey };
+    await appendRow(SNAPSHOTS_SHEET, row);
+    return {
+      ok: true, action: "appended", guff_day_key: guffDayKey,
+      chunks: chunks.length, chars: payloadJson.length,
+    };
   }
 }
 
-// Netlify scheduled function entry point.
-// The `schedule` export is the cron expression — set in netlify.toml,
-// but Netlify also accepts an inline export here.
 exports.handler = async (event) => {
-  // Allow manual invocation via HTTP for testing/recovery.
-  // GET /.netlify/functions/_snapshot?day=2026-06-11 forces a specific day;
-  // GET with no params snapshots yesterday's guff day (the scheduled path).
   if (event && event.httpMethod === "OPTIONS") return respond(200, {});
 
   let targetKey = null;
@@ -127,16 +145,13 @@ exports.handler = async (event) => {
 
   try {
     const result = await takeSnapshot(targetKey);
-    return respond(200, result);
+    return respond(result.ok ? 200 : 500, result);
   } catch (err) {
     console.error("Snapshot failed:", err);
     return respond(500, { ok: false, error: String(err && err.message || err) });
   }
 };
 
-// Netlify reads this to schedule the function. Cron expression in UTC.
-// 06:00 UTC = 07:00 BST (in force throughout the tournament window).
-// If you ever want to run this outside BST, switch to 07:00 UTC.
 exports.config = {
   schedule: "0 6 * * *",
 };
