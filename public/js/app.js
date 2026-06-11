@@ -145,6 +145,7 @@ function buildNav() {
         { href: "/stats.html",       name: "stats",       label: "📰 Daily Guff" },
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/players.html",     name: "players",     label: "👥 Players" },
+        { href: "/archive.html",     name: "archive",     label: "📚 Archive" },
         ...(user.is_admin
           ? [{ href: "/admin.html", name: "admin", label: "⚙️ Admin" }]
           : []),
@@ -152,6 +153,7 @@ function buildNav() {
       ]
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
+        { href: "/archive.html",     name: "archive",     label: "📚 Archive" },
         { href: "/login.html",       name: "login",       label: "Login" },
         { href: "https://worldguff.teemill.com/", label: "👕 T-shirts", mobileLabel: "👕 World Guff T-shirts", external: true },
       ];
