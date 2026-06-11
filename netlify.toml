@@ -47,5 +47,8 @@
   to = "/.netlify/functions/calendar"
   status = 200
 
+[functions]
+  included_files = ["articles/**"]
+
 [functions."_snapshot"]
   schedule = "0 6 * * *"
