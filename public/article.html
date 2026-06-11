@@ -210,6 +210,7 @@
   </main>
 
   <script src="/js/app.js"></script>
+  <script src="/js/guff-editorial.js"></script>
   <script>
     const TYPE_LABELS = {
       "daily-guff": "Daily Guff",
@@ -217,6 +218,20 @@
       "gallery": "Photo Gallery",
       "article": "Article",
     };
+
+    // Safe bridge to the shared editorial engine. If guff-editorial.js
+    // failed to load for any reason, we silently fall back to no banter
+    // rather than throwing — the flat cards still render.
+    function GuffEd(fn, arg) {
+      try {
+        if (window.GuffEditorial && typeof window.GuffEditorial[fn] === "function") {
+          return window.GuffEditorial[fn](arg);
+        }
+      } catch (e) {
+        console.warn("GuffEditorial." + fn + " failed:", e);
+      }
+      return null;
+    }
 
     function fmtArticleDate(yyyyMmDd) {
       if (!yyyyMmDd) return "";
@@ -312,6 +327,8 @@
         const y = p.yesterday;
         html.push(`<div class="snapshot-section">`);
         html.push(`<h2>${escapeHtml(y.heading || "Yesterday's Verdict")}${y.label ? " · " + escapeHtml(y.label) : ""}</h2>`);
+        const lbOpener = GuffEd("lookbackOpener", y);
+        if (lbOpener) html.push(`<div class="snapshot-editorial">${lbOpener}</div>`);
         for (const m of y.matches) {
           html.push(renderRecapCard(m));
         }
@@ -323,7 +340,13 @@
         const u = p.upcoming;
         html.push(`<div class="snapshot-section">`);
         html.push(`<h2>${escapeHtml(u.heading || "Today")}${u.label ? " · " + escapeHtml(u.label) : ""}</h2>`);
+        // Section opener banter — same voice as the live Daily Guff.
+        const upOpener = GuffEd("lookaheadOpener", u);
+        if (upOpener) html.push(`<div class="snapshot-editorial">${upOpener}</div>`);
         for (const m of u.matches) {
+          // Per-match editorial above each preview card (GuffBot voice).
+          const ed = GuffEd("matchEditorial", m);
+          if (ed) html.push(`<div class="snapshot-editorial">${ed}</div>`);
           html.push(renderPreviewCard(m));
         }
         html.push(`</div>`);
