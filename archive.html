@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Archive · The Daily Guff</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* ── Archive-specific styles ──────────────────────────────────── */
+    :root {
+      --mustard: #f3b73c;
+      --paper-shadow: rgba(0,0,0,0.08);
+      --tag-daily: #e8a73c;
+      --tag-article: #6f7c8a;
+      --tag-retrospective: #b16b3c;
+      --tag-gallery: #5a8aa0;
+    }
+
+    .archive-header {
+      text-align: center;
+      padding: 32px 16px 8px;
+    }
+    .archive-header h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(28px, 5vw, 44px);
+      letter-spacing: 0.04em;
+      margin: 0 0 6px;
+    }
+    .archive-header .strap {
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    .archive-filters {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 16px;
+      margin: 0 auto 8px;
+      max-width: 900px;
+    }
+    .archive-filter {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(0,0,0,0.15);
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .archive-filter:hover { background: rgba(0,0,0,0.04); }
+    .archive-filter.active {
+      background: var(--mustard);
+      border-color: var(--mustard);
+      color: #1a1a1a;
+      font-weight: 600;
+    }
+    .archive-filter .count {
+      opacity: 0.55;
+      margin-left: 6px;
+      font-size: 12px;
+    }
+    .archive-filter.active .count { opacity: 0.75; }
+
+    .archive-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 8px 16px 64px;
+    }
+
+    .archive-card {
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border-radius: 6px;
+      box-shadow: 0 1px 3px var(--paper-shadow);
+      overflow: hidden;
+      transition: transform 0.12s, box-shadow 0.12s;
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    .archive-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    }
+
+    .archive-card .hero {
+      aspect-ratio: 16 / 9;
+      background: #eee;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+      overflow: hidden;
+    }
+    /* Placeholder hero for snapshots — newspaper-y date block */
+    .archive-card .hero.snapshot {
+      background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+      color: #f3f3f3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Special Elite', 'Courier New', monospace;
+      letter-spacing: 0.05em;
+    }
+    .archive-card .hero.snapshot .day-num {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 56px;
+      line-height: 1;
+      color: var(--mustard);
+      font-weight: 700;
+    }
+    .archive-card .hero.snapshot .day-mon {
+      font-size: 13px;
+      text-transform: uppercase;
+      margin-top: 6px;
+      opacity: 0.85;
+    }
+    .archive-card .hero.snapshot .day-weekday {
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      font-size: 11px;
+      text-transform: uppercase;
+      opacity: 0.55;
+      letter-spacing: 0.15em;
+    }
+    .archive-card .hero.snapshot .masthead {
+      position: absolute;
+      bottom: 10px;
+      right: 14px;
+      font-size: 10px;
+      text-transform: uppercase;
+      opacity: 0.5;
+      letter-spacing: 0.2em;
+    }
+
+    .archive-card .body {
+      padding: 14px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .archive-card .tag {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 3px;
+      color: #fff;
+      background: var(--tag-article);
+    }
+    .archive-card .tag.daily-guff { background: var(--tag-daily); color: #1a1a1a; }
+    .archive-card .tag.retrospective { background: var(--tag-retrospective); }
+    .archive-card .tag.gallery { background: var(--tag-gallery); }
+
+    .archive-card .title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 600;
+      font-size: 17px;
+      line-height: 1.25;
+      margin: 4px 0 2px;
+    }
+    .archive-card .date {
+      font-family: 'Special Elite', 'Courier New', monospace;
+      font-size: 12px;
+      opacity: 0.6;
+      letter-spacing: 0.04em;
+    }
+    .archive-card .standfirst {
+      font-size: 14px;
+      line-height: 1.45;
+      opacity: 0.8;
+      margin-top: 4px;
+    }
+
+    .archive-empty {
+      text-align: center;
+      padding: 48px 16px;
+      opacity: 0.55;
+      font-family: 'Special Elite', 'Courier New', monospace;
+    }
+    .archive-loading {
+      text-align: center;
+      padding: 48px 16px;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
+    <nav id="nav-links" class="nav-links"></nav>
+    <div id="nav-user"></div>
+  </div>
+</header>
+
+  <main>
+    <div class="archive-header">
+      <h1>📚 Archive</h1>
+      <div class="strap">Old Guff · Daily editions · Retrospectives</div>
+    </div>
+
+    <div class="archive-filters" id="filters">
+      <!-- filter buttons injected by JS -->
+    </div>
+
+    <div class="archive-grid" id="grid">
+      <div class="archive-loading">Loading the Archive…</div>
+    </div>
+  </main>
+
+  <script src="/js/app.js"></script>
+  <script>
+    // Build the site nav (public — no auth gate on the archive).
+    buildNav();
+
+    // Active filter state. Default: All.
+    let activeFilter = "all";
+    let allArticles = [];
+
+    const TYPE_LABELS = {
+      "daily-guff": "Daily Guff",
+      "retrospective": "Retrospective",
+      "gallery": "Photo Gallery",
+      "article": "Article",
+    };
+
+    function fmtCardDate(yyyyMmDd) {
+      if (!yyyyMmDd) return "";
+      const d = new Date(`${yyyyMmDd}T12:00:00Z`);
+      return d.toLocaleDateString("en-GB", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric",
+      });
+    }
+
+    function snapshotHeroParts(yyyyMmDd) {
+      if (!yyyyMmDd) return { day: "?", mon: "", weekday: "" };
+      const d = new Date(`${yyyyMmDd}T12:00:00Z`);
+      return {
+        day: d.toLocaleDateString("en-GB", { day: "numeric" }),
+        mon: d.toLocaleDateString("en-GB", { month: "short" }),
+        weekday: d.toLocaleDateString("en-GB", { weekday: "long" }),
+      };
+    }
+
+    function renderCard(a) {
+      const card = document.createElement("a");
+      card.className = "archive-card";
+      card.href = `/article.html?slug=${encodeURIComponent(a.slug)}`;
+
+      // Hero
+      const hero = document.createElement("div");
+      if (a.type === "daily-guff") {
+        hero.className = "hero snapshot";
+        const p = snapshotHeroParts(a.date);
+        hero.innerHTML = `
+          <div class="day-weekday">${p.weekday}</div>
+          <div class="day-num">${p.day}</div>
+          <div class="day-mon">${p.mon}</div>
+          <div class="masthead">The Daily Guff</div>
+        `;
+      } else if (a.hero) {
+        hero.className = "hero";
+        hero.style.backgroundImage = `url(${a.hero})`;
+      } else {
+        hero.className = "hero";
+        hero.style.background = "linear-gradient(135deg, #d4b896 0%, #b59870 100%)";
+      }
+      card.appendChild(hero);
+
+      // Body
+      const body = document.createElement("div");
+      body.className = "body";
+
+      const tag = document.createElement("span");
+      tag.className = `tag ${a.type}`;
+      tag.textContent = TYPE_LABELS[a.type] || a.type;
+      body.appendChild(tag);
+
+      const title = document.createElement("div");
+      title.className = "title";
+      title.textContent = a.title;
+      body.appendChild(title);
+
+      const date = document.createElement("div");
+      date.className = "date";
+      date.textContent = fmtCardDate(a.date);
+      body.appendChild(date);
+
+      if (a.standfirst) {
+        const standfirst = document.createElement("div");
+        standfirst.className = "standfirst";
+        standfirst.textContent = a.standfirst;
+        body.appendChild(standfirst);
+      }
+
+      card.appendChild(body);
+      return card;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("grid");
+      const filtered = activeFilter === "all"
+        ? allArticles
+        : allArticles.filter((a) => a.type === activeFilter);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="archive-empty">Nothing here yet.</div>';
+        return;
+      }
+
+      grid.innerHTML = "";
+      for (const a of filtered) {
+        grid.appendChild(renderCard(a));
+      }
+    }
+
+    function renderFilters() {
+      const container = document.getElementById("filters");
+      // Count by type
+      const counts = { all: allArticles.length };
+      for (const a of allArticles) {
+        counts[a.type] = (counts[a.type] || 0) + 1;
+      }
+
+      // Build a button list: All, then types ordered by count desc
+      const types = Object.keys(counts).filter((k) => k !== "all");
+      types.sort((a, b) => counts[b] - counts[a]);
+      const order = ["all", ...types];
+
+      container.innerHTML = "";
+      for (const key of order) {
+        const btn = document.createElement("button");
+        btn.className = "archive-filter" + (key === activeFilter ? " active" : "");
+        const label = key === "all" ? "All" : (TYPE_LABELS[key] || key);
+        btn.innerHTML = `${label}<span class="count">${counts[key]}</span>`;
+        btn.addEventListener("click", () => {
+          activeFilter = key;
+          renderFilters();
+          renderGrid();
+        });
+        container.appendChild(btn);
+      }
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("/api/archive");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        allArticles = data.articles || [];
+        renderFilters();
+        renderGrid();
+      } catch (err) {
+        document.getElementById("grid").innerHTML =
+          '<div class="archive-empty">Couldn\'t load the Archive. Try again in a moment.</div>';
+        console.error(err);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
