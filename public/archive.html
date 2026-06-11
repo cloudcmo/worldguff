@@ -198,6 +198,16 @@
       padding: 48px 16px;
       opacity: 0.5;
     }
+  
+    /* ── Readability fix for the dark site theme (style.css) ───────────
+       Cards use a white background with color:inherit, which under the
+       dark theme inherits light text and becomes unreadable. Pin dark
+       text on the white card body only. */
+    .archive-card { color: #1a1a1a; }
+    .archive-card .title,
+    .archive-card .date,
+    .archive-card .standfirst { color: #1a1a1a; }
+
   </style>
 </head>
 <body>

@@ -196,6 +196,28 @@
       padding: 64px 20px;
       opacity: 0.5;
     }
+  
+    /* ── Readability fixes for the dark site theme (style.css) ─────────
+       The snapshot boxes use light backgrounds (white / cream) but were
+       originally written for a light page. Under the dark theme the
+       inherited text colour is light, making them unreadable. Pin dark
+       text explicitly on these light-background boxes only — no global
+       theme change. */
+    .snapshot-match {
+      color: #1a1a1a;
+    }
+    .snapshot-match .meta,
+    .snapshot-match .teams,
+    .snapshot-match .teams .vs,
+    .snapshot-match .consensus {
+      color: #1a1a1a;
+    }
+    .snapshot-match .teams strong { color: #1a1a1a; }
+    .snapshot-editorial {
+      color: #1a1a1a;
+    }
+    .snapshot-editorial em { color: #6a4a12; font-style: italic; }
+
   </style>
 </head>
 <body>
