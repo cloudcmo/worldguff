@@ -28,6 +28,11 @@
   status = 200
 
 [[redirects]]
+  from = "/archive"
+  to = "/archive.html"
+  status = 200
+
+[[redirects]]
   from = "/add-to-home"
   to = "/add-to-home.html"
   status = 200
