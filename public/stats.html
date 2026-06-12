@@ -721,12 +721,19 @@ function lookbackOpener(d) {
     `Yesterday delivered <em>${goals} goal${goals !== 1 ? "s" : ""}</em> across ${matches} fixture${matches !== 1 ? "s" : ""}. The Guffers have been processed.`,
     `${matches} match${matches !== 1 ? "es" : ""}, ${goals} goal${goals !== 1 ? "s" : ""}, plenty of opinions. Here's the verdict.`,
     `Another day at the Guff coalface. ${matches} game${matches !== 1 ? "s" : ""}, <em>${goals} goal${goals !== 1 ? "s" : ""}</em>, and the leaderboard has thoughts.`,
+    `GuffBot has processed the data. ${matches} fixture${matches !== 1 ? "s" : ""}, ${goals} goal${goals !== 1 ? "s" : ""}, and several reputations updated accordingly.`,
+    `${goals} goal${goals !== 1 ? "s" : ""} across ${matches} game${matches !== 1 ? "s" : ""}. The Citizen-Predictors have been scored, ranked, and filed.`,
+    `Full-time whistles blown on ${matches} match${matches !== 1 ? "es" : ""}. <em>${goals} goal${goals !== 1 ? "s" : ""}</em> in the books. The leaderboard has responded.`,
+    `The results are in. ${matches} game${matches !== 1 ? "s" : ""}, ${goals} goal${goals !== 1 ? "s" : ""}. Who called it? Who didn't? GuffBot has done the maths.`,
+    `${matches} fixture${matches !== 1 ? "s" : ""} settled, ${goals} goal${goals !== 1 ? "s" : ""} logged. The ledger doesn't lie — it just delivers bad news efficiently.`,
   ];
   if (d.shock) {
     variants.push(`A shock, a goalfest, ${matches - 1} other thing${matches - 1 !== 1 ? "s" : ""}. The edit suite has been busy.`);
+    variants.push(`GuffBot did not predict that. Most of you didn't either. ${matches} game${matches !== 1 ? "s" : ""}, ${goals} goal${goals !== 1 ? "s" : ""}, and at least one surprise.`);
   }
   if (d.zero_count > 0 && d.matches.length >= 2) {
     variants.push(`${d.zero_count} Guffer${d.zero_count !== 1 ? "s" : ""} drew a blank. <em>${goals} goal${goals !== 1 ? "s" : ""}</em> were not enough for everyone.`);
+    variants.push(`A difficult night for ${d.zero_count} Citizen-Predictor${d.zero_count !== 1 ? "s" : ""}, who leave empty-handed. The rest fared better. GuffBot remains impartial.`);
   }
   return pick(variants);
 }
@@ -790,29 +797,56 @@ function matchEditorial(m) {
       `<em>Deadlock in the ledger.</em> The Citizen-Predictors cannot agree on ${A} v ${B}. `,
       `<em>Pure static.</em> GuffBot's sensors detect no consensus on ${A} v ${B} whatsoever. `,
       `<em>A house divided.</em> ${A} v ${B} has split the collective clean down the middle. `,
+      `<em>Nobody knows.</em> ${A} v ${B} has the room shrugging in three different directions. `,
+      `<em>Chaos theory.</em> GuffBot has scanned every prediction for ${A} v ${B} and found nothing resembling agreement. `,
+      `<em>Three-way impasse.</em> ${A} v ${B} has refused to resolve itself into a majority opinion. GuffBot is fascinated. `,
+      `<em>The fog of football.</em> ${A} v ${B} is genuinely anybody's game, and the Citizen-Predictors know it. `,
+      `<em>Anarchy in the ledger.</em> GuffBot detects no dominant narrative on ${A} v ${B}. Every outcome has its believers. `,
+      `<em>Genuinely unclear.</em> The room has looked at ${A} v ${B} from every angle and arrived at no firm conclusion. `,
     ]);
   } else if (leadPct >= 68) {
     shape = pick([
       `<em>Near-unanimous.</em> The collective has rendered its verdict on ${A} v ${B}. `,
       `<em>Landslide.</em> On ${A} v ${B}, dissent is scarce and GuffBot approves of the order. `,
-      `<em>The wisdom of the crowd is loud.</em> ${A} v ${B} draws the Citizen-Predictors into near-lockstep. `,
+      `<em>One-way traffic.</em> The Citizen-Predictors have converged on ${A} v ${B} like a well-drilled press. `,
+      `<em>They've decided.</em> The room has looked at ${A} v ${B} and made up its mind with unusual conviction. `,
+      `<em>The herd has spoken.</em> On ${A} v ${B}, the crowd has gathered its chips and pushed them firmly in one direction. `,
+      `<em>Rare agreement.</em> ${A} v ${B} has produced something GuffBot rarely witnesses: a collective that knows exactly what it thinks. `,
+      `<em>Settled before kick-off.</em> The Citizen-Predictors see only one plausible outcome here. Dissent is a minority sport. `,
+      `<em>Strong signal.</em> GuffBot's instruments are reading a clear majority on ${A} v ${B}. The room has spoken, loudly. `,
+      `<em>The crowd has made up its mind.</em> ${A} v ${B} draws the Citizen-Predictors into near-lockstep, and GuffBot is not surprised. `,
     ]);
   } else {
     shape = pick([
       `<em>A lean, not a landslide.</em> On ${A} v ${B} the room tilts one way, but the doubters circle. `,
       `<em>Consensus, with caveats.</em> ${A} v ${B} has a favourite, though no runaway. `,
       `The collective has declared a preference on ${A} v ${B} — firm, but not unanimous. `,
+      `<em>A soft majority.</em> The room has a view on ${A} v ${B}, but it's holding it loosely. `,
+      `<em>Leaning, not lurching.</em> ${A} v ${B} has produced a preference, not a stampede. `,
+      `<em>The favourite has a following.</em> Most Citizen-Predictors are reading from the same sheet on ${A} v ${B} — but not all of them. `,
+      `<em>Cautious agreement.</em> The ledger tips one way on ${A} v ${B}, though GuffBot notes the doubters lurking in the margins. `,
+      `<em>The room has an opinion.</em> Not a roar, not a murmur — ${A} v ${B} lands somewhere in the confident middle. `,
+      `<em>Clear-ish.</em> The Citizen-Predictors have formed a view on ${A} v ${B}. It's not iron-clad, but it's not guesswork either. `,
     ]);
   }
 
   // ── 2. The headline number ─────────────────────────────────────
   let body;
   if (leadResult === "D") {
-    body = `<em>${pct.D}%</em> are calling the stalemate, with ${A} (${pct.H}%) ` +
-           `and ${B} (${pct.A}%) carving up the rest.`;
+    body = pick([
+      `<em>${pct.D}%</em> are calling the stalemate, with ${A} (${pct.H}%) and ${B} (${pct.A}%) carving up the rest.`,
+      `The most popular call is a point apiece — <em>${pct.D}%</em> see it finishing level. ${A} (${pct.H}%) and ${B} (${pct.A}%) split the remainder.`,
+      `A draw is the crowd's instinct here: <em>${cnt.D}</em> of ${total} predictions call it level. The win merchants are in the minority.`,
+      `${cnt.D} of ${total} Citizen-Predictors are backing stalemate (<em>${pct.D}%</em>). ${A} (${pct.H}%) and ${B} (${pct.A}%) pick up the rest.`,
+    ]);
   } else {
-    body = `<em>${leadPct}%</em> are backing ${leadName} ` +
-           `\u2014 ${cnt[leadResult]} of ${total} predictions in.`;
+    body = pick([
+      `<em>${leadPct}%</em> are backing ${leadName} \u2014 ${cnt[leadResult]} of ${total} predictions in.`,
+      `${cnt[leadResult]} of ${total} Citizen-Predictors have ${leadName} winning this. That's <em>${leadPct}%</em> of the room.`,
+      `The numbers favour ${leadName}: <em>${leadPct}%</em> of the field, ${cnt[leadResult]} predictions out of ${total}.`,
+      `${leadName} is the crowd's pick — <em>${leadPct}%</em> say so, ${cnt[leadResult]} votes out of ${total} cast.`,
+      `Of the ${total} predictions in, <em>${cnt[leadResult]}</em> back ${leadName}. That's <em>${leadPct}%</em> of the ledger in agreement.`,
+    ]);
   }
 
   // ── 3. The contrarian(s) — anyone who picked against the lead ──
@@ -827,12 +861,22 @@ function matchEditorial(m) {
         score: fmtScore(p.pred_a, p.pred_b),
       }));
     if (rebels.length === 1) {
-      contraLine = ` Only <em>${esc(rebels[0].name)}</em> is swimming the other way, ` +
-        `with a cheeky <em>${rebels[0].score}</em> to ${oppName}.`;
+      contraLine = pick([
+        ` Only <em>${esc(rebels[0].name)}</em> is swimming the other way, with a cheeky <em>${rebels[0].score}</em> to ${oppName}.`,
+        ` <em>${esc(rebels[0].name)}</em> alone has backed ${oppName} — a <em>${rebels[0].score}</em> that GuffBot notes without comment.`,
+        ` Lone dissenter: <em>${esc(rebels[0].name)}</em>, calling a <em>${rebels[0].score}</em> for ${oppName}. Everyone else disagrees.`,
+        ` The one holdout is <em>${esc(rebels[0].name)}</em>, tipping ${oppName} at <em>${rebels[0].score}</em>. Bold or stubborn? Kick-off decides.`,
+        ` <em>${esc(rebels[0].name)}</em> has paddled against the current, backing ${oppName} with a <em>${rebels[0].score}</em>. GuffBot registers the dissent.`,
+      ]);
     } else if (rebels.length >= 2 && rebels.length <= 4) {
-      contraLine = ` Swimming the other way: ` +
-        `${nameList(rebels.map((r) => r.name), 4)} ` +
-        `are all backing ${oppName}.`;
+      const rNames = rebels.map((r) => r.name);
+      contraLine = pick([
+        ` Swimming the other way: ${nameList(rNames, 4)} are all backing ${oppName}.`,
+        ` A small insurgency: ${nameList(rNames, 4)} have put their chips on ${oppName}.`,
+        ` The ${oppName} believers are few but vocal: ${nameList(rNames, 4)}.`,
+        ` ${nameList(rNames, 4)} have gone contrarian, all tipping ${oppName} to edge it.`,
+        ` Dissenting voices: ${nameList(rNames, 4)} are backing ${oppName} against the tide.`,
+      ]);
     }
   }
 
@@ -846,10 +890,14 @@ function matchEditorial(m) {
     const named = onIt.length
       ? ` (${nameList(onIt, 6)})`
       : "";
-    scoreLine = ` The crowd's favoured scoreline is <em>${ts}</em>, ` +
-      `independently arrived at by <em>${m.top_score_count}</em> ` +
-      `separate Citizen-Predictors${named} \u2014 say what you like, ` +
-      `the wisdom of the crowd is loud.`;
+    scoreLine = pick([
+      ` The crowd's favoured scoreline is <em>${ts}</em>, independently arrived at by <em>${m.top_score_count}</em> separate Citizen-Predictors${named}.`,
+      ` Ask the room for a score and <em>${ts}</em> comes back <em>${m.top_score_count}</em> times${named}. Coincidence? GuffBot thinks not.`,
+      ` <em>${m.top_score_count}</em> Citizen-Predictors${named} have independently landed on <em>${ts}</em>. GuffBot notes the convergence with approval.`,
+      ` The most popular scoreline is <em>${ts}</em> — <em>${m.top_score_count}</em> of you arrived at it separately${named}. The crowd knows something.`,
+      ` <em>${ts}</em> is where minds meet: <em>${m.top_score_count}</em> independent predictions${named} pointing at the same number. Make of that what you will.`,
+      ` Without conferring, <em>${m.top_score_count}</em> Citizen-Predictors${named} all wrote down <em>${ts}</em>. GuffBot finds this either reassuring or suspicious.`,
+    ]);
   }
 
   // ── 5. The boldest call — highest-scoring lone prediction ──────
@@ -871,10 +919,15 @@ function matchEditorial(m) {
       }
     }
     if (bold) {
-      boldLine = ` Special mention to <em>${esc(bold.screen_name)}</em>, ` +
-        `not so much predicting a football match as summoning one: ` +
-        `a <em>${fmtScore(bold.pred_a, bold.pred_b)}</em> goal-fest, ` +
-        `the boldest call in the field. GuffBot admires the ambition.`;
+      const boldScore = fmtScore(bold.pred_a, bold.pred_b);
+      boldLine = pick([
+        ` Special mention to <em>${esc(bold.screen_name)}</em>, not so much predicting a football match as summoning one: a <em>${boldScore}</em> goal-fest, the boldest call in the field. GuffBot admires the ambition.`,
+        ` <em>${esc(bold.screen_name)}</em> has looked at this fixture and seen a <em>${boldScore}</em>. GuffBot cannot confirm this will happen. GuffBot cannot deny the appeal.`,
+        ` The boldest call belongs to <em>${esc(bold.screen_name)}</em>: <em>${boldScore}</em>, the kind of scoreline that turns heads at the printer. Respect.`,
+        ` Somewhere in the database, <em>${esc(bold.screen_name)}</em> typed <em>${boldScore}</em> and pressed submit. GuffBot salutes the audacity.`,
+        ` <em>${esc(bold.screen_name)}</em> is not here to predict football. <em>${esc(bold.screen_name)}</em> is here to dream it: a <em>${boldScore}</em> thriller. GuffBot is quietly rooting for them.`,
+        ` A special commendation for <em>${esc(bold.screen_name)}</em>, whose <em>${boldScore}</em> suggests either extraordinary foresight or extraordinary optimism. GuffBot is not ruling either out.`,
+      ]);
     }
   }
 
@@ -892,6 +945,10 @@ function lookaheadOpener(d) {
       `Picks are in. <em>${matches} match${matches !== 1 ? "es" : ""}</em> today. Some Guffers are confident, others are hedging.`,
       `Today's lot: ${matches} fixture${matches !== 1 ? "s" : ""}. Time to look at what everyone's expecting.`,
       `${matches} match${matches !== 1 ? "es" : ""} loading. Read the room before the whistle.`,
+      `GuffBot has processed the predictions. <em>${matches} fixture${matches !== 1 ? "s" : ""}</em> on today's card. Here's what the collective is thinking.`,
+      `The ledger is open on ${matches} match${matches !== 1 ? "es" : ""}. Consensus is emerging. Dissent is noted.`,
+      `${matches} fixture${matches !== 1 ? "s" : ""} ahead. The Citizen-Predictors have done their work. Time to read the room.`,
+      `Predictions logged. <em>${matches} match${matches !== 1 ? "es" : ""}</em> on the card. The patterns are below.`,
     ];
   } else {
     variants = [
@@ -899,12 +956,17 @@ function lookaheadOpener(d) {
       `Picks are in. <em>${matches} match${matches !== 1 ? "es" : ""}</em> to call. Some Guffers are confident, others are hedging.`,
       `${matches} fixture${matches !== 1 ? "s" : ""} coming up. Time to look at what everyone's expecting.`,
       `${matches} match${matches !== 1 ? "es" : ""} loading. Read the room before the whistle.`,
+      `GuffBot has processed the predictions. <em>${matches} fixture${matches !== 1 ? "s" : ""}</em> up next. Here's what the collective is thinking.`,
+      `The ledger is open on ${matches} upcoming match${matches !== 1 ? "es" : ""}. Consensus is forming. Dissent is noted.`,
+      `${matches} fixture${matches !== 1 ? "s" : ""} coming. The Citizen-Predictors have done their work. Time to read the room.`,
+      `Predictions logged. <em>${matches} match${matches !== 1 ? "es" : ""}</em> ahead. The patterns are below.`,
     ];
   }
 
   const dp = d.matches.filter(m => m.double_points).length;
   if (dp > 0) {
     variants.push(`${matches} fixture${matches !== 1 ? "s" : ""} ahead — <em>${dp} of them carrying double points</em>. Pay attention.`);
+    variants.push(`<em>${dp} double-pointer${dp !== 1 ? "s" : ""}</em> among ${matches} fixture${matches !== 1 ? "s" : ""} today. GuffBot suggests you don't guess.`);
   }
   return pick(variants);
 }
