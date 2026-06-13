@@ -40,12 +40,6 @@
 </header>
 
 <main class="container">
-  <!-- Invite friends sticky bar -->
-  <div class="invite-bar">
-    <div class="invite-text">🖐️ Invite friends to World Guff</div>
-    <button class="invite-btn" onclick="inviteFriends()">Share</button>
-  </div>
-
   <!-- WhatsApp banter group -->
   <a href="https://chat.whatsapp.com/KeUnd2cMLln7tJpwkDsI9f?mode=gi_t" class="banter-bar" target="_blank" rel="noopener">
     <div class="banter-text">💬 Join the <strong>WhatsApp group</strong></div>
@@ -103,19 +97,6 @@
   <!-- General predictions: answered but still open (editable until deadline) -->
   <div id="gp-answered-section"></div>
 </main>
-
-<!-- Invite modal (fallback only, for desktop browsers without Web Share API) -->
-<div class="modal-backdrop" id="invite-modal" onclick="if(event.target===this)hideInvite()">
-  <div class="modal">
-    <button class="modal-close" onclick="hideInvite()">×</button>
-    <h3>Invite your friends</h3>
-    <p>Copy this link and send it to your mates.</p>
-    <div style="display:flex;gap:0.5rem">
-      <input type="text" id="invite-link" readonly value="" style="flex:1;font-family:var(--font-mono);font-size:0.85rem">
-      <button class="btn blue" onclick="copyInvite()" style="padding:0.55rem 1rem;font-size:0.78rem">Copy</button>
-    </div>
-  </div>
-</div>
 
 <script src="/js/app.js"></script>
 <script src="/js/fifaCodes.js"></script>
@@ -186,33 +167,6 @@ function getSortMode() {
 function setSortMode(mode) {
   localStorage.setItem(SORT_KEY, mode);
   renderAll();
-}
-
-// ── Invite ────────────────────────────────────────────────────────────
-const INVITE_URL = window.location.origin + "/";
-const INVITE_TITLE = "World Guff";
-const INVITE_TEXT = "Join me in World Guff — the Soccerball Cup 2026 prediction league. Pick scores, earn points, top the table.";
-
-async function inviteFriends() {
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: INVITE_TITLE, text: INVITE_TEXT, url: INVITE_URL });
-      return;
-    } catch (err) {
-      if (err.name === "AbortError") return;
-    }
-  }
-  document.getElementById("invite-link").value = INVITE_URL;
-  document.getElementById("invite-modal").classList.add("show");
-}
-
-function hideInvite() { document.getElementById("invite-modal").classList.remove("show"); }
-
-function copyInvite() {
-  const link = document.getElementById("invite-link");
-  link.select();
-  document.execCommand("copy");
-  toast("Link copied! 📋");
 }
 
 // ── Score <select> helper ─────────────────────────────────────────────
