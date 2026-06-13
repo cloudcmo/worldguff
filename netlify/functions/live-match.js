@@ -9,15 +9,22 @@
 //
 // The page polls this endpoint every 5 minutes (predictions don't change
 // during a match, so frequent re-fetching wastes resources). Live scores
-// are refreshed separately by polling /live-status every 30s — same data
-// source the leaderboard already uses.
+// are refreshed separately by polling /live-status every 30s.
 //
-// "In window" rule (option C): a fixture is shown live if
-//   - kicked off (now >= kickoff_utc)
-//   - within 150-minute absolute cap (handles knockouts with ET + pens)
-//   - AND the final score hasn't been written to the fixtures sheet yet
-// sync-scores.js writes the final score when the match wraps, which is
-// our reliable "match finished" signal — it flips this page to countdown.
+// "In window" rule: a fixture is shown live if EITHER
+//   - its fixture_id appears in the live_state.live array (the cache that
+//     sync-scores keeps populated for genuinely in-play matches), OR
+//   - it kicked off in the last 5 minutes (grace window for the brief gap
+//     between kickoff and the first sync-scores run after kickoff).
+//
+// We DON'T use "score_a/score_b populated in the fixtures sheet" as the
+// finished signal — sync-scores writes the running score to that sheet
+// throughout the match, not just at the end, so a populated score there
+// does NOT mean the match has ended. The cache is the only reliable
+// "is this match in play right now" indicator.
+//
+// 150-minute absolute cap is kept purely as a safety net in case the
+// sync-scores cache stalls and never removes a finished match.
 //
 // Response shape:
 //   { state: "live", last_sync_at, matches: [...] }
@@ -28,12 +35,11 @@ const { getRange, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 
 const LIVE_WINDOW_MS = 150 * 60 * 1000;
+const JUST_KICKED_OFF_MS = 5 * 60 * 1000;
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
-  // Auth: predictions reveal real names (visible to other players, never
-  // public). Require a valid session token.
   const user = verifyToken(event.headers.authorization);
   if (!user) return respond(401, { error: "Not logged in" });
 
@@ -54,8 +60,12 @@ exports.handler = async (event) => {
       try { liveSnapshot = JSON.parse(row[1] || "[]"); } catch { liveSnapshot = []; }
     }
     const liveById = {};
+    const liveFixtureIds = new Set();
     for (const m of liveSnapshot) {
-      if (m && m.fixture_id) liveById[m.fixture_id] = m;
+      if (m && m.fixture_id) {
+        liveById[m.fixture_id] = m;
+        liveFixtureIds.add(m.fixture_id);
+      }
     }
 
     const fixtures = toObjects(fixtureRows).filter(f => isTrue(f.live) && f.fixture_id);
@@ -68,14 +78,25 @@ exports.handler = async (event) => {
 
     const now = new Date();
 
+    // ── In-window check ───────────────────────────────────────
+    // Source of truth: the live_state.live cache. A fixture is shown
+    // live if sync-scores currently has it in the live array, with a
+    // 5-min grace window after kickoff to cover the gap before the
+    // first post-kickoff sync runs. 150-min cap is a safety net.
     const inWindow = fixtures.filter(f => {
       const kickoff = new Date(f.kickoff_utc);
       if (isNaN(kickoff)) return false;
       const sinceKickoff = now - kickoff;
       if (sinceKickoff < 0) return false;
       if (sinceKickoff >= LIVE_WINDOW_MS) return false;
-      const hasFinal = f.score_a !== "" && f.score_b !== "";
-      return !hasFinal;
+
+      // Definitively live according to sync-scores
+      if (liveFixtureIds.has(f.fixture_id)) return true;
+
+      // Grace window: just kicked off, sync hasn't run yet
+      if (sinceKickoff < JUST_KICKED_OFF_MS) return true;
+
+      return false;
     });
 
     // ── State: LIVE ───────────────────────────────────────────
@@ -96,9 +117,6 @@ exports.handler = async (event) => {
           })
           .filter(p => !isNaN(p.pred_a) && !isNaN(p.pred_b));
 
-        // Score from live_state if available — gives the initial render
-        // something to show before the page's first /live-status call
-        // arrives with the freshest figures.
         const score_a = livePart.score_a != null ? parseInt(livePart.score_a) : 0;
         const score_b = livePart.score_b != null ? parseInt(livePart.score_b) : 0;
 
@@ -123,9 +141,6 @@ exports.handler = async (event) => {
         last_sync_at,
         matches,
       }, {
-        // Cached at the CDN edge for 60s. The page polls this every 5 mins
-        // so most polls hit fresh, but if many players are on the page at
-        // once they'll share invocations.
         "Cache-Control": "public, max-age=60, s-maxage=60",
         "Netlify-CDN-Cache-Control": "public, s-maxage=60",
       });
