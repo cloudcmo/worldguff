@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World Guff — Live Match</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0a0e1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="World Guff">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* ── Live Match page — all styles scoped with .lm- to keep this
+           page from leaking into anything else. */
+
+    .lm-state-header {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.92rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      text-align: center;
+      margin: 0 0 1.25rem;
+      padding: 0.6rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+      background: var(--bg-panel);
+      color: var(--ink-mute);
+    }
+    .lm-state-header.is-live {
+      color: var(--signal-red);
+      border-color: var(--signal-red);
+      background: rgba(255, 59, 72, 0.06);
+    }
+    .lm-state-header.is-countdown {
+      color: var(--mustard);
+      border-color: var(--mustard);
+      background: rgba(245, 165, 36, 0.05);
+    }
+
+    /* ── Live score card (per in-window match) ─────────────── */
+    .lm-score-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--signal-red);
+      border-radius: var(--r-card);
+      padding: 1.25rem 1rem;
+      margin-bottom: 1.5rem;
+      text-align: center;
+      box-shadow: 0 0 24px rgba(255, 59, 72, 0.12);
+    }
+    .lm-score-stage {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin-bottom: 0.6rem;
+    }
+    .lm-score-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+    .lm-team {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex: 1;
+      min-width: 0;
+    }
+    .lm-team.left  { justify-content: flex-end; }
+    .lm-team.right { justify-content: flex-start; }
+    .lm-flag { font-size: 1.6rem; }
+    .lm-team-name {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+    .lm-score {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.3rem;
+      padding: 0.4rem 1rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 2.2rem;
+      letter-spacing: 0.04em;
+      color: var(--vfd-orange, #ff9542);
+      text-shadow: 0 0 12px rgba(255, 149, 66, 0.5);
+      min-width: 6rem;
+      justify-content: center;
+    }
+    .lm-score-sep { opacity: 0.4; font-weight: 700; }
+    .lm-score-foot {
+      margin-top: 0.7rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: var(--ink-mute);
+    }
+    .lm-minute {
+      color: var(--signal-red);
+      font-weight: 700;
+      margin-right: 0.5rem;
+    }
+    .lm-live-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--signal-red);
+      animation: lm-pulse 1.4s ease-in-out infinite;
+      margin-right: 0.4rem;
+      vertical-align: middle;
+    }
+    @keyframes lm-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 72, 0.6); }
+      50%      { box-shadow: 0 0 0 6px rgba(255, 59, 72, 0); }
+    }
+
+    /* ── Bucket cards ──────────────────────────────────────── */
+    .lm-bucket {
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+    .lm-bucket-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .lm-bucket-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .lm-bucket-count {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-mute);
+    }
+    .lm-bucket.very-happy {
+      border-color: var(--phosphor);
+      box-shadow: 0 0 12px rgba(108, 240, 138, 0.12);
+    }
+    .lm-bucket.very-happy .lm-bucket-title { color: var(--phosphor); }
+    .lm-bucket.very-happy .lm-bucket-header {
+      background: rgba(108, 240, 138, 0.05);
+      border-bottom-color: var(--phosphor);
+    }
+    .lm-bucket.happy-ish { border-color: var(--mustard); }
+    .lm-bucket.happy-ish .lm-bucket-title { color: var(--mustard); }
+    .lm-bucket.happy-ish .lm-bucket-header {
+      background: rgba(245, 165, 36, 0.05);
+      border-bottom-color: var(--mustard);
+    }
+    .lm-bucket.not-happy { border-color: var(--signal-red); }
+    .lm-bucket.not-happy .lm-bucket-title { color: var(--signal-red); }
+    .lm-bucket.not-happy .lm-bucket-header {
+      background: rgba(255, 59, 72, 0.05);
+      border-bottom-color: var(--signal-red);
+    }
+
+    .lm-player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.55rem 1rem;
+      border-bottom: 1px dashed var(--line);
+      font-family: var(--font-mono);
+    }
+    .lm-player-row:last-child { border-bottom: none; }
+    .lm-player-row.me { background: rgba(245, 165, 36, 0.07); }
+    .lm-player-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.86rem;
+      line-height: 1.3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lm-player-pred {
+      flex-shrink: 0;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+      padding: 0.2rem 0.6rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+      color: var(--ink);
+    }
+    .lm-bucket.very-happy .lm-player-pred {
+      color: var(--phosphor);
+      border-color: var(--phosphor);
+    }
+    .lm-bucket.happy-ish .lm-player-pred {
+      color: var(--mustard);
+      border-color: var(--mustard);
+    }
+    .lm-bucket.not-happy .lm-player-pred {
+      color: var(--signal-red);
+      border-color: var(--signal-red);
+    }
+    .lm-bucket-empty {
+      padding: 0.85rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-faint);
+      text-align: center;
+      font-style: italic;
+    }
+    .lm-me-tag {
+      opacity: 0.7;
+      font-size: 0.78em;
+      margin-left: 0.2em;
+    }
+
+    /* ── Countdown view ────────────────────────────────────── */
+    .lm-countdown-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--mustard);
+      border-radius: var(--r-card);
+      padding: 1.5rem 1rem 1.75rem;
+      text-align: center;
+      box-shadow: 0 0 24px rgba(245, 165, 36, 0.08);
+    }
+    .lm-countdown-stage {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin-bottom: 0.8rem;
+    }
+    .lm-countdown-matchup {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.3rem;
+    }
+    .lm-countdown-vs {
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: var(--mustard);
+      font-size: 0.95rem;
+      letter-spacing: 0.08em;
+    }
+    .lm-countdown-clock {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .lm-clock-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 4.2rem;
+      padding: 0.65rem 0.5rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+    }
+    .lm-clock-value {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.85rem;
+      letter-spacing: 0.04em;
+      color: var(--vfd-orange, #ff9542);
+      text-shadow: 0 0 10px rgba(255, 149, 66, 0.4);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .lm-clock-label {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin-top: 0.4rem;
+    }
+    .lm-countdown-kickoff {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-mute);
+      margin-top: 1.1rem;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Standby view ──────────────────────────────────────── */
+    .lm-standby-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 2.25rem 1.25rem;
+      text-align: center;
+    }
+    .lm-standby-bot {
+      font-size: 3.5rem;
+      filter: grayscale(0.6);
+      opacity: 0.5;
+      margin-bottom: 0.6rem;
+    }
+    .lm-standby-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin-bottom: 0.7rem;
+    }
+    .lm-standby-body {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--ink-mute);
+      max-width: 380px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 520px) {
+      .lm-score { font-size: 1.7rem; min-width: 4.8rem; padding: 0.35rem 0.7rem; }
+      .lm-team-name { font-size: 0.9rem; }
+      .lm-flag { font-size: 1.3rem; }
+      .lm-clock-unit { min-width: 3.4rem; padding: 0.55rem 0.4rem; }
+      .lm-clock-value { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
+    <nav id="nav-links" class="nav-links"></nav>
+    <div id="nav-user"></div>
+  </div>
+</header>
+
+<main class="container">
+  <div id="lm-content"><div class="spinner"></div></div>
+</main>
+
+<script src="/js/app.js"></script>
+<script>
+buildNav();
+const me = requireAuth();
+if (me) (function() {
+
+// ── Polling cadences ────────────────────────────────────────
+//
+// Two endpoints, two cadences:
+//
+//   /live-match  — heavy (predictions + match metadata). Polled every 5
+//                  mins because predictions are locked at kickoff and
+//                  don't change during a match.
+//
+//   /live-status — lightweight (live scores only). Polled every 30s while
+//                  in live state. This is the SAME endpoint the leaderboard
+//                  already polls, so multiple pages share its CDN cache.
+//                  Neither endpoint calls the Football Data API — both
+//                  read the `live_state` sheet cache that sync-scores
+//                  populates.
+//
+// Score changes trigger client-side re-bucketing: we just re-sort the
+// same prediction list against the new score, no extra API call.
+
+const STATE_POLL_MS = 5 * 60 * 1000;
+const SCORE_POLL_MS = 30 * 1000;
+
+let stateTimer = null;
+let scoreTimer = null;
+let tickTimer = null;
+let currentData = null;        // last /live-match response
+let countdownTargetMs = null;
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+// ── Bucketing logic ─────────────────────────────────────────
+// Direction: "A" / "B" / "D" (draw). Three buckets:
+//   - Very happy: prediction exactly matches the live score
+//   - Happy-ish: prediction got the result direction right, wrong scoreline
+//   - Not happy: prediction has the wrong result direction
+function direction(a, b) {
+  if (a > b) return "A";
+  if (b > a) return "B";
+  return "D";
+}
+
+function bucketise(predictions, score_a, score_b) {
+  const actualDir = direction(score_a, score_b);
+  const veryHappy = [], happyIsh = [], notHappy = [];
+  for (const p of predictions) {
+    if (p.pred_a === score_a && p.pred_b === score_b) {
+      veryHappy.push(p);
+    } else if (direction(p.pred_a, p.pred_b) === actualDir) {
+      happyIsh.push(p);
+    } else {
+      notHappy.push(p);
+    }
+  }
+  const sortFn = (a, b) =>
+    (a.screen_name || "").toLowerCase().localeCompare((b.screen_name || "").toLowerCase());
+  veryHappy.sort(sortFn);
+  happyIsh.sort(sortFn);
+  notHappy.sort(sortFn);
+  return { veryHappy, happyIsh, notHappy };
+}
+
+function renderBucket(cls, title, emoji, players) {
+  const rows = players.length > 0
+    ? players.map(p => {
+        const isMe = p.player_id === me.player_id;
+        const nameHTML = formatPlayerNameHTML(p, { isMe });
+        const meTag = isMe ? ' <span class="lm-me-tag">(you)</span>' : '';
+        return `<div class="lm-player-row ${isMe ? "me" : ""}">
+          <span class="lm-player-name">${nameHTML}${meTag}</span>
+          <span class="lm-player-pred">${p.pred_a}–${p.pred_b}</span>
+        </div>`;
+      }).join("")
+    : `<div class="lm-bucket-empty">— no-one in this group —</div>`;
+  return `<div class="lm-bucket ${cls}">
+    <div class="lm-bucket-header">
+      <span class="lm-bucket-title">${emoji} ${title}</span>
+      <span class="lm-bucket-count">${players.length} player${players.length === 1 ? "" : "s"}</span>
+    </div>
+    ${rows}
+  </div>`;
+}
+
+function renderLiveMatch(m) {
+  const { veryHappy, happyIsh, notHappy } = bucketise(m.predictions, m.score_a, m.score_b);
+  const stage = m.stage ? `<div class="lm-score-stage">${esc(m.stage)}</div>` : "";
+  const predCount = m.predictions.length;
+  return `
+    <div class="lm-score-card">
+      ${stage}
+      <div class="lm-score-row">
+        <div class="lm-team left">
+          <span class="lm-team-name">${esc(m.team_a)}</span>
+          <span class="lm-flag">${m.flag_a || "🏴"}</span>
+        </div>
+        <div class="lm-score">
+          <span>${m.score_a}</span>
+          <span class="lm-score-sep">–</span>
+          <span>${m.score_b}</span>
+        </div>
+        <div class="lm-team right">
+          <span class="lm-flag">${m.flag_b || "🏴"}</span>
+          <span class="lm-team-name">${esc(m.team_b)}</span>
+        </div>
+      </div>
+      <div class="lm-score-foot">
+        <span class="lm-live-dot"></span>
+        <span class="lm-minute">${esc(m.minute || "0")}'</span>
+        ${predCount} prediction${predCount === 1 ? "" : "s"} in
+      </div>
+    </div>
+    ${renderBucket("very-happy", "Very happy", "😄", veryHappy)}
+    ${renderBucket("happy-ish",  "Happy-ish", "🤞", happyIsh)}
+    ${renderBucket("not-happy",  "Not happy", "😬", notHappy)}
+  `;
+}
+
+function renderLive(data) {
+  return `
+    <div class="lm-state-header is-live">⚡ Match in progress</div>
+    ${data.matches.map(renderLiveMatch).join("")}
+  `;
+}
+
+// ── Countdown ───────────────────────────────────────────────
+function pad(n) { return String(n).padStart(2, "0"); }
+
+function computeUnits(targetMs) {
+  const diff = targetMs - Date.now();
+  if (diff <= 0) return { d: 0, h: 0, m: 0, s: 0, expired: true };
+  let s = Math.floor(diff / 1000);
+  const d = Math.floor(s / 86400); s -= d * 86400;
+  const h = Math.floor(s / 3600);  s -= h * 3600;
+  const m = Math.floor(s / 60);    s -= m * 60;
+  return { d, h, m, s, expired: false };
+}
+
+function renderCountdown(data) {
+  const f = data.next_match;
+  const ko = new Date(f.kickoff_utc);
+  const koLabel = ko.toLocaleString("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "long", day: "numeric", month: "long",
+    hour: "2-digit", minute: "2-digit"
+  });
+  const stage = f.stage ? `<div class="lm-countdown-stage">${esc(f.stage)}</div>` : "";
+  return `
+    <div class="lm-state-header is-countdown">Awaiting next encounter</div>
+    <div class="lm-countdown-card">
+      ${stage}
+      <div class="lm-countdown-matchup">
+        <span class="lm-flag">${f.flag_a || "🏴"}</span>
+        <span class="lm-team-name">${esc(f.team_a)}</span>
+        <span class="lm-countdown-vs">VS</span>
+        <span class="lm-team-name">${esc(f.team_b)}</span>
+        <span class="lm-flag">${f.flag_b || "🏴"}</span>
+      </div>
+      <div class="lm-countdown-clock">
+        <div class="lm-clock-unit"><span class="lm-clock-value" id="lm-days">--</span><span class="lm-clock-label">Days</span></div>
+        <div class="lm-clock-unit"><span class="lm-clock-value" id="lm-hours">--</span><span class="lm-clock-label">Hours</span></div>
+        <div class="lm-clock-unit"><span class="lm-clock-value" id="lm-mins">--</span><span class="lm-clock-label">Minutes</span></div>
+        <div class="lm-clock-unit"><span class="lm-clock-value" id="lm-secs">--</span><span class="lm-clock-label">Seconds</span></div>
+      </div>
+      <div class="lm-countdown-kickoff">Kick-off ${esc(koLabel)} UK</div>
+    </div>
+  `;
+}
+
+function renderStandby() {
+  return `
+    <div class="lm-state-header">Stand down</div>
+    <div class="lm-standby-card">
+      <div class="lm-standby-bot">🤖</div>
+      <div class="lm-standby-title">No fixtures in the queue</div>
+      <div class="lm-standby-body">
+        GuffBot is conserving power. No matches are scheduled or in play.
+        Check back when the next round is announced.
+      </div>
+    </div>
+  `;
+}
+
+// ── Timer management ────────────────────────────────────────
+function stopAllTimers() {
+  if (stateTimer) { clearInterval(stateTimer); stateTimer = null; }
+  if (scoreTimer) { clearInterval(scoreTimer); scoreTimer = null; }
+  if (tickTimer)  { clearInterval(tickTimer);  tickTimer = null;  }
+}
+
+// ── Score polling (live state only) ─────────────────────────
+// Hits /live-status — same endpoint the leaderboard already uses, already
+// CDN-cached. Updates score/minute on the current matches and re-renders
+// the live view in place.
+async function pollScores() {
+  if (!currentData || currentData.state !== "live") return;
+  try {
+    const res = await fetch("/.netlify/functions/live-status");
+    if (!res.ok) return;
+    const liveStatus = await res.json();
+    const liveById = {};
+    for (const m of (liveStatus.live || [])) {
+      if (m && m.fixture_id) liveById[m.fixture_id] = m;
+    }
+
+    let changed = false;
+    let anyMissing = false;
+    for (const match of currentData.matches) {
+      const live = liveById[match.fixture_id];
+      if (live) {
+        const newScoreA = live.score_a != null ? parseInt(live.score_a) : match.score_a;
+        const newScoreB = live.score_b != null ? parseInt(live.score_b) : match.score_b;
+        const newMinute = live.minute != null ? String(live.minute) : match.minute;
+        if (newScoreA !== match.score_a || newScoreB !== match.score_b || newMinute !== match.minute) {
+          match.score_a = newScoreA;
+          match.score_b = newScoreB;
+          match.minute = newMinute;
+          changed = true;
+        }
+      } else {
+        anyMissing = true;
+      }
+    }
+
+    if (changed) {
+      document.getElementById("lm-content").innerHTML = renderLive(currentData);
+    }
+    if (anyMissing) {
+      // A match we're showing has dropped out of the live array — probably
+      // finished. Refresh state immediately to flip to countdown.
+      loadState();
+    }
+  } catch (e) {
+    console.warn("score poll failed:", e);
+  }
+}
+
+// ── Countdown tick (client-side, no network) ────────────────
+function updateClock() {
+  if (countdownTargetMs == null) return;
+  const daysEl = document.getElementById("lm-days");
+  if (!daysEl) return;  // DOM swapped out; next state poll will re-mount
+  const u = computeUnits(countdownTargetMs);
+  daysEl.textContent = u.d;
+  document.getElementById("lm-hours").textContent = pad(u.h);
+  document.getElementById("lm-mins").textContent  = pad(u.m);
+  document.getElementById("lm-secs").textContent  = pad(u.s);
+  if (u.expired) {
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+    countdownTargetMs = null;
+    loadState();
+  }
+}
+
+// ── State load (the slow poll) ──────────────────────────────
+async function loadState() {
+  const content = document.getElementById("lm-content");
+  try {
+    const data = await api("/live-match");
+    currentData = data;
+    stopAllTimers();
+    countdownTargetMs = null;
+
+    if (data.state === "live") {
+      content.innerHTML = renderLive(data);
+      // Immediately refresh scores so the user sees the latest figures
+      // rather than whatever the 60s-cached /live-match returned.
+      pollScores();
+      scoreTimer = setInterval(pollScores, SCORE_POLL_MS);
+      stateTimer = setInterval(loadState, STATE_POLL_MS);
+    } else if (data.state === "countdown") {
+      content.innerHTML = renderCountdown(data);
+      countdownTargetMs = new Date(data.next_match.kickoff_utc).getTime();
+      tickTimer = setInterval(updateClock, 1000);
+      updateClock();
+      stateTimer = setInterval(loadState, STATE_POLL_MS);
+    } else {
+      content.innerHTML = renderStandby();
+      stateTimer = setInterval(loadState, STATE_POLL_MS);
+    }
+  } catch (e) {
+    content.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
+    stopAllTimers();
+    stateTimer = setInterval(loadState, STATE_POLL_MS);
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    loadState();
+  } else {
+    stopAllTimers();
+  }
+});
+
+loadState();
+
+})();
+</script>
+</body>
+</html>
