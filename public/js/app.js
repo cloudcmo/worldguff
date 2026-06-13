@@ -141,6 +141,7 @@ function buildNav() {
   const links = user
     ? [
         { href: "/predictions.html", name: "predictions", label: "⚽ Make Picks" },
+        { href: "/live-match.html", name: "live-match", label: "🔴 Live Match" },
         { href: "/scores.html",      name: "scores",      label: "📋 My Scores" },
         { href: "/stats.html",       name: "stats",       label: "📰 Daily Guff" },
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
