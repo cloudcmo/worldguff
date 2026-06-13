@@ -47,6 +47,13 @@ function escapeHtml(s) {
 }
 
 exports.handler = async (event) => {
+  // ── Registration deadline ──────────────────────────────────────
+  // Entry closes at 19:00 BST (18:00 UTC) on Sunday 14 June 2026.
+  const REGISTRATION_CLOSE_UTC = new Date("2026-06-14T18:00:00Z");
+  if (new Date() >= REGISTRATION_CLOSE_UTC) {
+    return respond(403, { error: "Registration is now closed. The tournament is underway and GuffBot is no longer accepting new Citizen-Predictors. Better luck next time." });
+  }
+
   if (event.httpMethod === "OPTIONS") return respond(200, {});
   if (event.httpMethod !== "POST") return respond(405, { error: "Method not allowed" });
 
