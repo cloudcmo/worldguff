@@ -149,6 +149,24 @@
       vertical-align: baseline;
     }
 
+    /* ── Delta indicator (next to total points) ──────────────── */
+    /* Shows points the player earned from the latest anchor match.
+       Positive in phosphor green; zero/no-prediction muted with an
+       en-dash so the column still occupies a consistent shape.
+       Sized smaller than the main points number so it reads as a
+       sub-figure rather than competing for attention. */
+    .lb-delta {
+      margin-left: 0.35em;
+      font-family: var(--font-mono);
+      font-size: 0.56em;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      vertical-align: 0.15em;
+      white-space: nowrap;
+    }
+    .lb-delta.positive { color: var(--phosphor); }
+    .lb-delta.zero     { color: var(--ink-mute); opacity: 0.65; }
+
     /* ── Prize lozenge ───────────────────────────────────────── */
     /* Reuses the .live-banner shell, tinted VFD-orange and made into a
        clickable link to the prize page. Shown whenever no match is live —
@@ -304,6 +322,34 @@ function toggleHallOfFame() {
   if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
 }
 
+// ── Delta formatter ─────────────────────────────────────────
+// `null` means there's no anchor match at all (very early in the
+// tournament, or between rounds) — render nothing so the column simply
+// isn't there. `0` and "no prediction" both render as an en-dash:
+// Carl decided to surface the gap rather than hide it, so players know
+// the delta column is in play but their score didn't move.
+function formatDelta(d) {
+  if (d == null) return "";
+  if (d > 0) return ` <span class="lb-delta positive">(+${d})</span>`;
+  return ` <span class="lb-delta zero">(–)</span>`;
+}
+
+// ── Header tagline for the leaderboard card ─────────────────
+// Three states:
+//   - Anchor is a finished match → "Last result: 🏴 A 2–1 B 🏴"
+//     (gives context for the delta column)
+//   - Anchor is live → keep "X fixtures live"
+//     (the live banner above already tells you the score; no need
+//     to duplicate it in the table header)
+//   - No anchor at all → keep "X fixtures live"
+function headerTagline(data) {
+  const a = data.anchor;
+  if (a && !a.is_live) {
+    return `Last result: ${a.flag_a || "🏴"} ${esc(a.team_a)} ${a.score_a}–${a.score_b} ${esc(a.team_b)} ${a.flag_b || "🏴"}`;
+  }
+  return `${data.total_fixtures} fixtures live`;
+}
+
 // ── Leaderboard render ──────────────────────────────────────
 async function loadLeaderboard() {
   const content = document.getElementById("main-content");
@@ -319,12 +365,7 @@ async function loadLeaderboard() {
     const medals = ["🥇", "🥈", "🥉"];
     const rankClass = (r) => r === 1 ? "gold" : r === 2 ? "silver" : r === 3 ? "bronze" : "";
 
-    // ── Honours: past champions get a 🏆 per previous title won (like World
-    // Cup shirt stars, but 🏆 since ⭐ already means favourite/follow). The
-    // count comes from the `titles` column on the players sheet (sent by the
-    // leaderboard function as p.titles) — set it there when a past winner
-    // joins and the trophy appears on next load, no code change needed.
-    // Identity stays a human call, made when you fill that cell.
+    // Past-champion honours: a 🏆 per previous title held.
     const trophies = (n) => {
       const t = Math.max(0, parseInt(n || 0, 10) || 0);
       return t ? ` <span class="lb-honours" title="${t} previous title${t>1?"s":""}">${"🏆".repeat(t)}</span>` : "";
@@ -335,13 +376,11 @@ async function loadLeaderboard() {
       const medal = p.rank <= 3 ? medals[p.rank - 1] : "";
       const rankLabel = medal || `${p.rank}`;
       const adminBadge = p.is_admin ? ' <span title="Admin" style="font-size:0.85em">🤖</span>' : '';
-      // Note: formatPlayerNameHTML already escapes both name fields.
       const displayHTML = formatPlayerNameHTML(p, { isMe });
       return `<div class="lb-row">
         <span class="lb-rank ${rankClass(p.rank)}">${rankLabel}</span>
         <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${trophies(p.titles)}${adminBadge}${isMe ? " (you)" : ""}</span>
-        <span class="lb-pts">${p.points}</span>
-        <span class="lb-meta">${p.exact} 🎯<br>${p.predictions}/${total_fixtures}</span>
+        <span class="lb-pts">${p.points}${formatDelta(p.delta)}</span>
       </div>`;
     }).join("");
 
@@ -349,12 +388,11 @@ async function loadLeaderboard() {
       <div class="card">
         <div class="card-header">
           <h2>🏆 Leaderboard</h2>
-          <span class="stage-label">${total_fixtures} fixtures live</span>
+          <span class="stage-label">${headerTagline(data)}</span>
         </div>
         <div style="padding:0">${rows}</div>
       </div>
       <p style="text-align:center;font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-mute);margin-top:0.75rem;letter-spacing:0.06em">
-        🎯 = exact scores &nbsp;·&nbsp; x/y = predictions made<br>
         Tiebreak: most exact scores, then alphabetical
       </p>`;
   } catch (e) {
@@ -363,8 +401,6 @@ async function loadLeaderboard() {
 }
 
 // ── Prize lozenge ───────────────────────────────────────────
-// Sponsorship promo shown in the banner slot whenever no match is live.
-// Links to the prize page. Wording set by Carl: "INVALUABLE FIRST PRIZE".
 const PRIZE_LOZENGE_HTML = `
   <a href="/prize" class="live-banner prize-lozenge">
     <div class="live-dot"></div>
@@ -435,8 +471,7 @@ async function pollLive() {
     // the EXPENSIVE leaderboard reload only fires when something affecting
     // points changes — a goal or status change. `minute` is deliberately
     // excluded: the clock ticking every 30s must not trigger a full leaderboard
-    // re-read (that multiplied our Google Sheets reads during live matches for
-    // no benefit — the table doesn't change just because a minute passed).
+    // re-read.
     const sig = JSON.stringify({
       live: (state.live || []).map(m => `${m.fixture_id}:${m.score_a}-${m.score_b}:${m.status}`),
       finished: state.last_finished ? `${state.last_finished.team_a}-${state.last_finished.team_b}-${state.last_finished.score_a}-${state.last_finished.score_b}` : null,
@@ -454,9 +489,6 @@ async function pollLive() {
 }
 
 // ── Polling cadence ─────────────────────────────────────────
-// - Tab visible + live games: every 30s
-// - Tab visible + no live games: every 2 minutes
-// - Tab hidden: stop entirely until user returns
 let pollTimer = null;
 
 function startPolling() {
@@ -478,8 +510,6 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-// Paint the prize lozenge immediately so there's no empty flash before the
-// first poll resolves (the poll will swap to live scores if a match is on).
 renderBanner(null);
 
 loadLeaderboard();
