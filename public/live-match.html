@@ -404,6 +404,16 @@ function esc(s) {
     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 
+// Short HH:MM in UK local time — matches the leaderboard's "last sync"
+// formatting so the two surfaces feel consistent.
+function formatTimeShort(utcStr) {
+  if (!utcStr) return "";
+  return new Date(utcStr).toLocaleTimeString("en-GB", {
+    timeZone: "Europe/London",
+    hour: "2-digit", minute: "2-digit"
+  });
+}
+
 // ── Bucketing logic ─────────────────────────────────────────
 // Direction: "A" / "B" / "D" (draw). Three buckets:
 //   - Very happy: prediction exactly matches the live score
@@ -456,10 +466,11 @@ function renderBucket(cls, title, emoji, players) {
   </div>`;
 }
 
-function renderLiveMatch(m) {
+function renderLiveMatch(m, lastSyncAt) {
   const { veryHappy, happyIsh, notHappy } = bucketise(m.predictions, m.score_a, m.score_b);
   const stage = m.stage ? `<div class="lm-score-stage">${esc(m.stage)}</div>` : "";
-  const predCount = m.predictions.length;
+  const syncTime = formatTimeShort(lastSyncAt);
+  const syncLabel = syncTime ? `Last sync ${esc(syncTime)}` : "";
   return `
     <div class="lm-score-card">
       ${stage}
@@ -481,7 +492,7 @@ function renderLiveMatch(m) {
       <div class="lm-score-foot">
         <span class="lm-live-dot"></span>
         <span class="lm-minute">${esc(m.minute || "0")}'</span>
-        ${predCount} prediction${predCount === 1 ? "" : "s"} in
+        ${syncLabel}
       </div>
     </div>
     ${renderBucket("very-happy", "Very happy", "😄", veryHappy)}
@@ -493,7 +504,7 @@ function renderLiveMatch(m) {
 function renderLive(data) {
   return `
     <div class="lm-state-header is-live">⚡ Match in progress</div>
-    ${data.matches.map(renderLiveMatch).join("")}
+    ${data.matches.map(m => renderLiveMatch(m, data.last_sync_at)).join("")}
   `;
 }
 
@@ -579,6 +590,15 @@ async function pollScores() {
 
     let changed = false;
     let anyMissing = false;
+
+    // Refresh the displayed "last sync" time too — comes from the same
+    // cache that just updated, so the user can see the timestamp tick
+    // forward every poll even if no goals went in.
+    if (liveStatus.last_sync_at && liveStatus.last_sync_at !== currentData.last_sync_at) {
+      currentData.last_sync_at = liveStatus.last_sync_at;
+      changed = true;
+    }
+
     for (const match of currentData.matches) {
       const live = liveById[match.fixture_id];
       if (live) {
