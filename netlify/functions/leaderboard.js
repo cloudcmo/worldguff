@@ -200,16 +200,14 @@ exports.handler = async (event) => {
 
   // Assign ranks (ties share a rank)
   let lastPts = null;
-  let lastExact = null;
   let lastRank = 0;
   board.forEach((p, i) => {
-    if (p.points === lastPts && p.exact === lastExact) {
+    if (p.points === lastPts) {
       p.rank = lastRank;
     } else {
       p.rank = i + 1;
       lastRank = p.rank;
       lastPts = p.points;
-      lastExact = p.exact;
     }
   });
 
