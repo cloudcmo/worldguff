@@ -53,6 +53,7 @@ exports.handler = async (event) => {
 
   const predPointsIdx = predHeaders.indexOf("points_awarded");
   const predPointsCol = [];
+  let matchUpdated = 0;
 
   for (let i = 1; i < predRows.length; i++) {
     const row = predRows[i] || [];
