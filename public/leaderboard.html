@@ -448,12 +448,12 @@ function renderBanner(state) {
         <span class="live-minute">${esc(m.minute)}'</span>
       </div>`).join("");
     mount.innerHTML = `
-      <div class="live-banner is-live">
+      <a href="/live-match" class="live-banner is-live" style="text-decoration:none;display:block;cursor:pointer;">
         <div class="live-dot"></div>
         <span class="live-label">Live</span>
         <div class="live-detail">${matchLines}</div>
-        <div class="live-meta">Table updates as goals go in · last sync ${formatTimeShort(state.last_sync_at)}</div>
-      </div>`;
+        <div class="live-meta">Table updates as goals go in · last sync ${formatTimeShort(state.last_sync_at)} · tap to see all predictions</div>
+      </a>`;
     return;
   }
 
