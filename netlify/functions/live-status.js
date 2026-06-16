@@ -16,10 +16,15 @@ exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
   try {
-    const [stateRows, fixtureRows] = await Promise.all([
+    const [stateRows, fixtureRows, broadcasterRows] = await Promise.all([
       getRange("live_state!A:C").catch(() => []),
       getRange("fixtures!A:L"),
+      getRange("broadcasters!A:B").catch(() => []),
     ]);
+
+    // Build broadcaster overrides from the sheet tab (knockout assignments).
+    const broadcasterOverrides = toObjects(broadcasterRows)
+      .filter(r => r.slug_key && r.broadcaster);
 
     // ── Parse live_state cache ────────────────────────────────
     let last_sync_at = null;
@@ -75,7 +80,7 @@ exports.handler = async (event) => {
           flag_a: upcomingFixtures[0].flag_a || "",
           flag_b: upcomingFixtures[0].flag_b || "",
           kickoff_utc: upcomingFixtures[0].kickoff_utc,
-          broadcaster: getBroadcaster(upcomingFixtures[0].team_a, upcomingFixtures[0].team_b),
+          broadcaster: getBroadcaster(upcomingFixtures[0].team_a, upcomingFixtures[0].team_b, broadcasterOverrides),
         }
       : null;
 

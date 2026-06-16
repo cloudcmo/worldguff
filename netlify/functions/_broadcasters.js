@@ -115,22 +115,53 @@ function norm(s) {
     .trim();
 }
 
+// Convert a team name to a URL slug as used by worldcuptvguide.co.uk.
+// e.g. "Bosnia & Herzegovina" → "bosnia-herzegovina", "Türkiye" → "turkiye"
+function teamToSlug(s) {
+  return norm(s)
+    .replace(/[^a-z0-9 ]/g, "")  // strip non-alphanumeric (& etc.)
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+// Canonical pair key from two team names (order-independent).
+function pairKey(a, b) {
+  return [norm(a), norm(b)].sort().join("|");
+}
+
 // Build a map keyed by sorted normalised pair for O(1) lookup.
 const _map = new Map();
 for (const [a, b, ch] of SCHEDULE) {
-  const key = [norm(a), norm(b)].sort().join("|");
-  _map.set(key, ch);
+  _map.set(pairKey(a, b), ch);
 }
+
+// Set of slug-pair keys already covered by the hardcoded schedule.
+// The sync function uses this to skip re-writing group-stage entries.
+const HARDCODED_SLUG_KEYS = new Set(
+  SCHEDULE.map(([a, b]) => [teamToSlug(a), teamToSlug(b)].sort().join("|"))
+);
 
 /**
  * Look up the UK broadcaster for a fixture.
- * @param {string} teamA - as stored in the fixtures sheet
- * @param {string} teamB - as stored in the fixtures sheet
- * @returns {string|null} e.g. "BBC One", "ITV1", "ITV4", "BBC Two", or null
+ *
+ * @param {string} teamA  - as stored in the fixtures sheet
+ * @param {string} teamB  - as stored in the fixtures sheet
+ * @param {Array}  [overrides] - rows from the `broadcasters` sheet tab,
+ *   each { slug_key: "france|senegal", broadcaster: "BBC One" }.
+ *   These take precedence and cover knockout fixtures not in the hardcoded map.
+ * @returns {string|null}
  */
-function getBroadcaster(teamA, teamB) {
-  const key = [norm(teamA), norm(teamB)].sort().join("|");
-  return _map.get(key) || null;
+function getBroadcaster(teamA, teamB, overrides) {
+  // Check sheet overrides first (knockout assignments written by sync-broadcasters)
+  if (overrides && overrides.length) {
+    const sk = [teamToSlug(teamA), teamToSlug(teamB)].sort().join("|");
+    for (const row of overrides) {
+      if (row.slug_key === sk && row.broadcaster) return row.broadcaster;
+    }
+  }
+  // Fall back to hardcoded group-stage map
+  return _map.get(pairKey(teamA, teamB)) || null;
 }
 
-module.exports = { getBroadcaster };
+module.exports = { getBroadcaster, teamToSlug, HARDCODED_SLUG_KEYS };
