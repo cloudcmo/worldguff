@@ -669,6 +669,92 @@
     }
     .preview-insight::before { content: "→ "; color: var(--mustard); font-weight: 700; }
 
+    /* ── Column / editorial format ──────────────────────────── */
+    .guff-col-section {
+      margin-bottom: 2.5rem;
+    }
+    .guff-col-head {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 0.45rem;
+      margin-bottom: 1rem;
+    }
+    .guff-col-head h2 {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.9rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink);
+      flex: 1;
+      margin: 0;
+    }
+    .guff-col-head .date-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-mute);
+      white-space: nowrap;
+    }
+
+    /* Compact scores / fixtures strip */
+    .scores-strip {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--ink-mute);
+      margin-bottom: 1.4rem;
+      line-height: 1.7;
+      padding: 0.5rem 0.75rem;
+      border-left: 3px solid var(--line);
+      background: var(--bg-panel);
+      border-radius: 0 var(--r-tight) var(--r-tight) 0;
+    }
+    .strip-score {
+      color: var(--vfd-orange);
+      font-weight: 700;
+    }
+    .strip-time {
+      color: var(--mustard);
+      font-weight: 600;
+    }
+
+    /* Numbered items */
+    .guff-items { }
+    .guff-item {
+      display: grid;
+      grid-template-columns: 2.2rem 1fr;
+      gap: 0 0.6rem;
+      margin-bottom: 1.4rem;
+      align-items: start;
+    }
+    .guff-item-num {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.6rem;
+      color: var(--mustard);
+      line-height: 1;
+      padding-top: 0.08rem;
+      opacity: 0.75;
+    }
+    .guff-item-headline {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.8rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--ink);
+      margin-bottom: 0.3rem;
+    }
+    .guff-item-body {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.62;
+      color: var(--ink-mute);
+    }
+    .guff-item-body strong { color: var(--ink); font-weight: 700; }
+    .guff-item-body em { font-style: normal; color: var(--mustard); font-weight: 700; }
+
     /* ── Empty state ────────────────────────────────────────── */
     .guff-empty {
       text-align: center;
@@ -679,12 +765,8 @@
     .guff-empty .icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
 
     @media (max-width: 480px) {
-      .recap-score { padding: 0.45rem; gap: 0.55rem; }
-      .rs-team { font-size: 0.85rem; }
-      .rs-num { font-size: 1.5rem; }
-      .pv-team { font-size: 0.88rem; }
-      .pv-team .flag { font-size: 1.3rem; }
-      .callouts { grid-template-columns: 1fr; }
+      .guff-item { grid-template-columns: 1.8rem 1fr; }
+      .guff-item-num { font-size: 1.3rem; }
       .rivals-grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -727,161 +809,377 @@ function esc(s) {
 // Rotated each load for variety.
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
-function lookbackOpener(d) {
-  // Lead with the day's single biggest story.
-  const goals = d.total_goals;
-  const matches = d.matches.length;
-  const zeroStr = d.zero_count > 0
-    ? ` <em>${d.zero_count} Guffer${d.zero_count !== 1 ? "s" : ""} blanked.</em>`
-    : "";
+// ── Helpers ────────────────────────────────────────────────────────────
+function ordinal(n) {
+  if (!n) return "—";
+  const s = ["th","st","nd","rd"];
+  const v = n % 100;
+  return n + (s[(v-20)%10] || s[v] || s[0]);
+}
 
+function isTopHalf(rank, totalPlayers) {
+  if (!rank || !totalPlayers) return false;
+  return rank <= Math.ceil(totalPlayers / 2);
+}
+
+// ── Compact strips ─────────────────────────────────────────────────────
+function renderScoresStrip(matches) {
+  const parts = matches.map(m =>
+    `${m.flag_a}&thinsp;${esc(m.team_a)} <span class="strip-score">${m.score_a}–${m.score_b}</span> ${esc(m.team_b)}&thinsp;${m.flag_b}`
+  );
+  return `<div class="scores-strip">${parts.join("&ensp;·&ensp;")}</div>`;
+}
+
+function renderFixturesStrip(matches) {
+  const parts = matches.map(m =>
+    `${m.flag_a}&thinsp;${esc(m.team_a)} v ${esc(m.team_b)}&thinsp;${m.flag_b} <span class="strip-time">${esc(m.kickoff_time)}</span>`
+  );
+  return `<div class="scores-strip">${parts.join("&ensp;·&ensp;")}</div>`;
+}
+
+// ── Item list renderer ─────────────────────────────────────────────────
+function renderItems(items) {
+  return items.map((item, i) => `
+    <div class="guff-item">
+      <div class="guff-item-num">${i + 1}</div>
+      <div class="guff-item-content">
+        <div class="guff-item-headline">${esc(item.headline)}</div>
+        <div class="guff-item-body">${item.body}</div>
+      </div>
+    </div>`).join("");
+}
+
+// ── YESTERDAY items ────────────────────────────────────────────────────
+function buildYesterdayItems(d, standings) {
+  const items = [];
+  const total = standings.total_players || 1;
+  const used = new Set();
+
+  function add(headline, body) {
+    if (items.length < 5) items.push({ headline, body });
+  }
+
+  // Top-5 map for cross-referencing bullseyes/recaps with standings
+  const top5Names = new Set((standings.top5 || []).map(p => p.screen_name));
+  const rankByName = {};
+  for (const p of (standings.top5 || [])) rankByName[p.screen_name] = p.rank;
+
+  // 1. SHOCK
   if (d.shock) {
     const m = d.shock;
-    return pick([
-      `<em>${m.consensus_pct}%</em> of the field had ${esc(m.consensus_label)} winning that one. The actual score: ${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)}.`,
-      `${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)}. <em>${m.consensus_pct}%</em> of you called it wrong. The table has adjusted accordingly.`,
-      `The shock: <em>${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)}</em>. ${m.consensus_pct}% were backing ${esc(m.consensus_label)}. They were not right.`,
-    ]);
-  }
-
-  const totalBullseyes = d.matches.reduce((s, m) => s + (m.exact_count || 0), 0);
-  if (totalBullseyes >= d.matches.length) {
-    return pick([
-      `<em>${totalBullseyes} exact scores</em> across ${matches} match${matches !== 1 ? "es" : ""}. A clairvoyant day for the ledger.`,
-      `The ledger is paying out. <em>${totalBullseyes} bullseyes</em> across ${matches} fixture${matches !== 1 ? "s" : ""}.`,
-    ]);
-  }
-
-  return pick([
-    `${matches} match${matches !== 1 ? "es" : ""}, <em>${goals} goal${goals !== 1 ? "s" : ""}</em>.${zeroStr}`,
-    `<em>${goals} goal${goals !== 1 ? "s" : ""}</em> across ${matches} game${matches !== 1 ? "s" : ""}.${zeroStr}`,
-    `${matches} game${matches !== 1 ? "s" : ""}, ${goals} goal${goals !== 1 ? "s" : ""}. The table has responded.${zeroStr}`,
-  ]);
-}
-
-// ── Per-match insight lines ──────────────────────────────────────
-// Extracts 0–2 punchy facts from the prediction data and surfaces them
-// inline inside each preview card (lone contrarian, score convergence,
-// boldest call). Short, specific, named. No prose paragraphs.
-function previewInsights(m) {
-  if (!m) return [];
-  const total = m.total_preds || 0;
-  if (total < 2) return [];
-
-  const preds = Array.isArray(m.predictions_with_context)
-    ? m.predictions_with_context : [];
-  const pct  = m.result_pct    || { H: 0, D: 0, A: 0 };
-  const fmtScore = (a, b) => `${a}–${b}`;
-  const insights = [];
-
-  // ─ 1. Lone contrarian ───────────────────────────────────────────────
-  const leadResult = ["H", "D", "A"].reduce((x, y) => (pct[x] >= pct[y] ? x : y));
-  if (leadResult !== "D" && pct[leadResult] >= 50) {
-    const oppResult = leadResult === "H" ? "A" : "H";
-    const oppName = esc(oppResult === "H" ? m.team_a : m.team_b);
-    const rebels = preds.filter(p => p.pred_result === oppResult);
-    if (rebels.length === 1) {
-      const r = rebels[0];
-      insights.push(pick([
-        `Only <em>${esc(r.screen_name)}</em> backs ${oppName} — with a lonely <em>${fmtScore(r.pred_a, r.pred_b)}</em>.`,
-        `Lone dissenter: <em>${esc(r.screen_name)}</em> calling ${oppName} at <em>${fmtScore(r.pred_a, r.pred_b)}</em>. Bold.`,
-        `<em>${esc(r.screen_name)}</em> alone sees ${oppName} winning this: <em>${fmtScore(r.pred_a, r.pred_b)}</em>.`,
-      ]));
+    const rightCount = m.exact_count + m.result_count;
+    const callers = [...(m.bullseyes || []), ...(m.result_callers || [])];
+    const topCaller = callers.find(n => top5Names.has(n));
+    let callerLine;
+    if (rightCount === 0) {
+      callerLine = "Not one Guffer called it.";
+    } else if (rightCount === 1) {
+      const name = callers[0];
+      const rankStr = rankByName[name] ? `, currently ${ordinal(rankByName[name])}` : "";
+      callerLine = `Only <strong>${esc(name)}</strong>${rankStr} called it.`;
+    } else if (topCaller) {
+      callerLine = `<strong>${rightCount}</strong> of ${total} Guffers called it, including <strong>${esc(topCaller)}</strong>.`;
+    } else {
+      callerLine = `<strong>${rightCount}</strong> of ${total} Guffers called it.`;
     }
+    used.add(callers[0]);
+    add(
+      `Shock: ${m.team_a} ${m.score_a}–${m.score_b} ${m.team_b}`,
+      `${m.consensus_pct}% of the field backed ${esc(m.consensus_label)}. ${callerLine} GuffBot records the result without comment.`
+    );
   }
 
-  // ─ 2. Score convergence (or boldest outlier) ─────────────────────────────
-  if (m.top_score && (m.top_score_count || 0) >= 3) {
-    const ts = m.top_score.replace("-", "–");
-    insights.push(pick([
-      `<em>${m.top_score_count}</em> of you independently went for <em>${ts}</em>. The hive mind has spoken.`,
-      `Most popular score: <em>${ts}</em> — backed by <em>${m.top_score_count}</em> separate Guffers.`,
-    ]));
-  } else if (preds.length >= 3) {
-    // Boldest lone high-scorer
-    const scoreFreq = {};
-    for (const p of preds) {
-      const k = fmtScore(p.pred_a, p.pred_b);
-      scoreFreq[k] = (scoreFreq[k] || 0) + 1;
-    }
-    let bold = null, boldGoals = -1;
-    for (const p of preds) {
-      const goals = (parseInt(p.pred_a) || 0) + (parseInt(p.pred_b) || 0);
-      const k = fmtScore(p.pred_a, p.pred_b);
-      if (scoreFreq[k] === 1 && goals >= 5 && goals > boldGoals) {
-        boldGoals = goals; bold = p;
+  // 2. STAR OF THE DAY
+  if (d.star && !used.has(d.star.name)) {
+    const s = d.star;
+    used.add(s.name);
+    const moveStr = s.delta > 0
+      ? `Up ${s.delta} place${s.delta !== 1 ? "s" : ""}, now ${ordinal(s.rank_now)}.`
+      : s.delta < 0
+      ? `Down ${Math.abs(s.delta)} place${Math.abs(s.delta) !== 1 ? "s" : ""}, now ${ordinal(s.rank_now)}.`
+      : s.rank_now ? `Holds at ${ordinal(s.rank_now)}.` : "";
+    add(
+      `${s.name}'s day`,
+      `<strong>${s.points_today}</strong> points — the best return of the day. ${moveStr} GuffBot notes the performance with grudging approval.`
+    );
+  }
+
+  // 3. TABLE STATE
+  if (standings.is_mature && standings.leader) {
+    const L = standings.leader;
+    const R = standings.runner_up;
+    const gap = standings.leader_gap;
+    const top5 = standings.top5 || [];
+    const spread5 = top5.length >= 5 ? top5[0].points - top5[4].points : gap;
+
+    if (!used.has(L.screen_name)) {
+      used.add(L.screen_name);
+      if (gap === 0 && R) {
+        add(
+          `Deadlock at the top`,
+          `<strong>${esc(L.screen_name)}</strong> and <strong>${esc(R.screen_name)}</strong> are tied on ${L.points} points. GuffBot cannot decide who to be irritated by.`
+        );
+      } else if (gap >= 10) {
+        add(
+          `${esc(L.screen_name)} pulling away`,
+          `The lead is now <strong>${gap} points</strong>. ${R ? `<strong>${esc(R.screen_name)}</strong> is the nearest challenger.` : ""} GuffBot notes the gap is becoming structural.`
+        );
+      } else if (gap <= 3 && R) {
+        add(
+          `${esc(R.screen_name)} closing in`,
+          `Just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> separates <strong>${esc(L.screen_name)}</strong> from <strong>${esc(R.screen_name)}</strong>. The title race is entirely alive. GuffBot is interested.`
+        );
+      } else {
+        add(
+          `The table`,
+          `<strong>${esc(L.screen_name)}</strong> leads by ${gap}. ${top5.length >= 5 ? `Five Guffers are within <strong>${spread5}</strong> points of the top.` : ""} GuffBot recommends paying attention.`
+        );
       }
     }
-    if (bold) {
-      const bs = fmtScore(bold.pred_a, bold.pred_b);
-      insights.push(pick([
-        `<em>${esc(bold.screen_name)}</em> has gone for <em>${bs}</em>. GuffBot admires the audacity.`,
-        `Boldest call: <em>${esc(bold.screen_name)}</em> with a <em>${bs}</em>. Nobody else dared.`,
-      ]));
+  }
+
+  // 4. EXACT SCORE HEROES
+  const allBullseyes = d.matches.flatMap(m => m.bullseyes || []);
+  if (allBullseyes.length > 0 && items.length < 5) {
+    const topBullseye = allBullseyes.find(n => top5Names.has(n) && !used.has(n))
+                     || allBullseyes.find(n => !used.has(n));
+    if (topBullseye) {
+      used.add(topBullseye);
+      const rankStr = rankByName[topBullseye] ? `, ${ordinal(rankByName[topBullseye])} in the table` : "";
+      if (allBullseyes.length === 1) {
+        const match = d.matches.find(m => (m.bullseyes || []).includes(topBullseye));
+        const scoreStr = match ? ` — ${esc(match.team_a)} ${match.score_a}–${match.score_b} ${esc(match.team_b)}` : "";
+        add(
+          `One bullseye`,
+          `<strong>${esc(topBullseye)}</strong>${rankStr} was the only Guffer to nail an exact score${scoreStr}. GuffBot recommends a moment of appreciation.`
+        );
+      } else {
+        const others = allBullseyes.filter(n => n !== topBullseye);
+        const otherStr = others.length === 1
+          ? ` and <strong>${esc(others[0])}</strong>`
+          : others.length === 2
+          ? `, <strong>${esc(others[0])}</strong> and <strong>${esc(others[1])}</strong>`
+          : ` and ${others.length} others`;
+        add(
+          `${allBullseyes.length} exact scores`,
+          `<strong>${esc(topBullseye)}</strong>${rankStr}${otherStr} called the exact score${allBullseyes.length !== 1 ? " yesterday" : ""}. GuffBot approves of precision.`
+        );
+      }
     }
   }
 
-  return insights.slice(0, 2);
-}
-
-function lookaheadOpener(d) {
-  const matches = d.matches.length;
-  const isToday = isLookaheadToday(d);
-  const dp = d.matches.filter(m => m.double_points).length;
-  const dpBit = dp > 0 ? ` <em>${dp} double-pointer${dp !== 1 ? "s" : ""}.</em>` : "";
-  const timeWord = isToday ? "today" : "up next";
-  return pick([
-    `<em>${matches} match${matches !== 1 ? "es" : ""} ${timeWord}.</em>${dpBit} The room has spoken. Here's where the chips have landed.`,
-    `<em>${matches} fixture${matches !== 1 ? "s" : ""} ${timeWord}.</em>${dpBit} Consensus is noted. Dissent is also noted.`,
-    `${matches} game${matches !== 1 ? "s" : ""} ${timeWord}.${dpBit} GuffBot has read the predictions. Some choices have been made.`,
-  ]);
-}
-
-// ── Today-vs-future detection ────────────────────────────────
-// The backend sends d.date_key as the London-time YYYY-MM-DD of the
-// lookahead day (the next day with games). Compare to today in London.
-// Cached for the page-load lifetime via a single computation.
-function isLookaheadToday(d) {
-  if (!d || !d.date_key) return false;
-  const todayKey = londonDateKey(new Date());
-  return d.date_key === todayKey;
-}
-function londonDateKey(date) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit"
-  }).formatToParts(date);
-  const y = parts.find(p => p.type === "year").value;
-  const m = parts.find(p => p.type === "month").value;
-  const dd = parts.find(p => p.type === "day").value;
-  return `${y}-${m}-${dd}`;
-}
-
-function recapHeadline(m) {
-  if (m.is_shock) return `★ Shock of the day · ${m.consensus_label} backed by ${m.consensus_pct}%`;
-  const v = [
-    `${m.exact_count > 0 ? `${m.exact_count} bullseye${m.exact_count !== 1 ? "s" : ""}` : "No bullseyes"} · ${m.result_pct + m.exact_pct}% saw it coming`,
-    `${m.total_preds} called it · ${m.exact_count} exact, ${m.result_count} on result`,
-    `${m.stage} · ${m.exact_pct + m.result_pct}% scored, ${m.missed_pct}% missed`,
-  ];
-  return pick(v);
-}
-
-function statLine(m) {
-  const parts = [];
-  if (m.exact_count > 0) {
-    parts.push(`<strong>${m.exact_count}</strong> nailed the score (<span class="pct-good">${m.exact_pct}%</span>)`);
+  // 5. THE MATCH NOBODY GOT
+  const hardest = [...d.matches].sort((a,b) => b.missed_pct - a.missed_pct)[0];
+  if (hardest && hardest.missed_pct >= 60 && items.length < 5) {
+    add(
+      `The one nobody got`,
+      `${esc(hardest.team_a)} ${hardest.score_a}–${hardest.score_b} ${esc(hardest.team_b)}. ${hardest.missed_pct}% of predictions missed the result entirely. GuffBot declines to elaborate.`
+    );
   }
-  if (m.result_count > 0) {
-    parts.push(`<strong>${m.result_count}</strong> got the result (<span class="${m.result_pct >= 50 ? 'pct-good' : 'pct-meh'}">${m.result_pct}%</span>)`);
+
+  // 6. GOALFEST
+  if (d.goalfest && items.length < 5) {
+    const m = d.goalfest;
+    const exactStr = m.exact_count > 0
+      ? `${m.exact_count} Guffer${m.exact_count !== 1 ? "s" : ""} called the score.`
+      : "Nobody called the score.";
+    add(
+      `${m.total_goals} goals`,
+      `${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)} delivered the day's most eventful ninety minutes. ${exactStr} GuffBot was not disappointed.`
+    );
   }
-  if (m.missed_count > 0) {
-    parts.push(`<strong>${m.missed_count}</strong> got nothing (<span class="${m.missed_pct >= 60 ? 'pct-bad' : 'pct-meh'}">${m.missed_pct}%</span>)`);
+
+  // 7. BLANKED
+  if (d.zero_count > 0 && items.length < 5) {
+    add(
+      `${d.zero_count} Guffer${d.zero_count !== 1 ? "s" : ""} blanked`,
+      `${d.zero_count === 1 ? "One Guffer" : `${d.zero_count} Guffers`} predicted every match and scored nothing. GuffBot records this without satisfaction.`
+    );
   }
-  if (!parts.length) return "Nobody predicted this one.";
-  return parts.join(" · ");
+
+  return items;
 }
 
-// ── Render ───────────────────────────────────────────────────
+// ── TODAY items ────────────────────────────────────────────────────────
+function buildTodayItems(d, standings) {
+  const items = [];
+  const total = standings.total_players || 1;
+  const usedPlayers = new Set();
+  const usedMatches = new Set();
+
+  function add(headline, body) {
+    if (items.length < 5) items.push({ headline, body });
+  }
+
+  // 1. SWING MATCH — the one that will decide rankings
+  if (d.swing) {
+    const m = d.swing;
+    usedMatches.add(m.fixture_id);
+    const counts = m.result_counts;
+    const preds = m.predictions_with_context || [];
+    const topH = preds.filter(p => p.pred_result === "H" && isTopHalf(p.rank, total));
+    const topA = preds.filter(p => p.pred_result === "A" && isTopHalf(p.rank, total));
+    let rivalLine = "";
+    if (topH.length > 0 && topA.length > 0) {
+      rivalLine = ` <strong>${esc(topH[0].screen_name)}</strong> has ${esc(m.team_a)}; <strong>${esc(topA[0].screen_name)}</strong> has ${esc(m.team_b)}. One of them is going to have a difficult afternoon.`;
+      usedPlayers.add(topH[0].screen_name);
+      usedPlayers.add(topA[0].screen_name);
+    }
+    add(
+      `The match that splits the room`,
+      `${esc(m.team_a)} v ${esc(m.team_b)}: ${counts.H} backing ${esc(m.team_a)}, ${counts.D} draw, ${counts.A} backing ${esc(m.team_b)}.${rivalLine} GuffBot finds no consensus to approve of.`
+    );
+  }
+
+  // 2. WHAT THE LEADER IS BACKING
+  if (standings.is_mature && standings.leader) {
+    const leaderName = standings.leader.screen_name;
+    const leaderPicks = [];
+    for (const m of d.matches) {
+      const preds = m.predictions_with_context || [];
+      const lp = preds.find(p => p.screen_name === leaderName);
+      if (!lp) continue;
+      const pickTeam = lp.pred_result === "H" ? m.team_a : lp.pred_result === "A" ? m.team_b : null;
+      const isContra = pickTeam && m.consensus_label && m.consensus_label !== "Draw" && pickTeam !== m.consensus_label;
+      leaderPicks.push({ match: m, pred: lp, pickTeam, isContra });
+    }
+    if (leaderPicks.length > 0) {
+      usedPlayers.add(leaderName);
+      const contra = leaderPicks.find(p => p.isContra);
+      if (contra) {
+        const { match: m, pred: lp, pickTeam } = contra;
+        add(
+          `${esc(leaderName)} backs the underdog`,
+          `The current leader has <strong>${esc(pickTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — against the crowd, who favour <strong>${esc(m.consensus_label)}</strong>. GuffBot notes the courage. GuffBot does not endorse it.`
+        );
+      } else {
+        const scoreLines = leaderPicks.slice(0, 2)
+          .map(p => `${esc(p.pickTeam || "a draw")} (${p.pred.pred_a}–${p.pred.pred_b})`).join(" and ");
+        add(
+          `What ${esc(leaderName)} needs`,
+          `The leader is backing ${scoreLines}. A clean sweep today extends the gap. A bad day hands the chasers an opening. GuffBot is watching.`
+        );
+      }
+    }
+  }
+
+  // 3. BANKER — with appropriate scepticism
+  if (d.banker && !usedMatches.has(d.banker.fixture_id)) {
+    const m = d.banker;
+    usedMatches.add(m.fixture_id);
+    const caveat = m.consensus_pct >= 85
+      ? "GuffBot notes this level of consensus is statistically precarious."
+      : m.consensus_pct >= 70
+      ? "GuffBot notes that confidence is not the same as accuracy."
+      : "GuffBot records the collective wisdom without endorsing it.";
+    add(
+      `The banker`,
+      `<strong>${m.consensus_pct}%</strong> of Guffers are backing ${esc(m.consensus_label)} in ${esc(m.team_a)} v ${esc(m.team_b)}. ${caveat} Kick-off: ${esc(m.kickoff_time)}.`
+    );
+  }
+
+  // 4. DOUBLE POINTER
+  const dps = d.matches.filter(m => m.double_points);
+  if (dps.length > 0 && items.length < 5) {
+    const dp = dps[0];
+    const submittedLine = dp.coverage_pct < 100
+      ? `${100 - dp.coverage_pct}% of Guffers have not submitted. GuffBot notes the window is closing.`
+      : "All predictions are in. GuffBot approves.";
+    add(
+      `Double points: ${esc(dp.team_a)} v ${esc(dp.team_b)}`,
+      `This fixture carries <strong>double points</strong>. ${submittedLine}`
+    );
+  }
+
+  // 5. TABLE STAKES
+  if (standings.is_mature && standings.leader && items.length < 5) {
+    const L = standings.leader;
+    const gap = standings.leader_gap;
+    const matchWord = d.matches.length === 1 ? "match" : `${d.matches.length} matches`;
+    add(
+      `What's at stake`,
+      `${matchWord.charAt(0).toUpperCase() + matchWord.slice(1)} today, ${gap <= 5 ? `with just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> between ${esc(L.screen_name)} and ${esc(standings.runner_up ? standings.runner_up.screen_name : "second place")}. This can move quickly.` : `with <strong>${esc(L.screen_name)}</strong> leading by ${gap}. Results today will either entrench the lead or open it up.`} GuffBot is watching.`
+    );
+  }
+
+  // 6. A GENUINE CONTRARIAN FROM TOP HALF (if we have space)
+  if (items.length < 5) {
+    for (const m of d.matches) {
+      if (usedMatches.has(m.fixture_id)) continue;
+      if (m.total_preds < 3) continue;
+      const preds = m.predictions_with_context || [];
+      const dominant = ["H","D","A"].reduce((a,b) =>
+        (m.result_pct[a] >= m.result_pct[b] ? a : b));
+      if (m.result_pct[dominant] < 55) continue;
+      const opp = dominant === "H" ? "A" : "H";
+      const rebels = preds.filter(p =>
+        p.pred_result === opp &&
+        isTopHalf(p.rank, total) &&
+        !usedPlayers.has(p.screen_name)
+      );
+      if (rebels.length === 1) {
+        const r = rebels[0];
+        const oppTeam = opp === "H" ? m.team_a : m.team_b;
+        usedPlayers.add(r.screen_name);
+        add(
+          `${esc(r.screen_name)}'s gamble`,
+          `<strong>${esc(r.screen_name)}</strong> (${ordinal(r.rank)}) has backed <strong>${esc(oppTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — going against ${m.result_pct[dominant]}% of the field. GuffBot notes the move. Kick-off decides.`
+        );
+        break;
+      }
+    }
+  }
+
+  return items;
+}
+
+// ── Section renderer ───────────────────────────────────────────────────
+function renderGuffSection(heading, label, stripHtml, items, extra) {
+  const itemsHtml = renderItems(items);
+  return `
+    <div class="guff-col-section">
+      <div class="guff-col-head">
+        <h2>${esc(heading)}</h2>
+        <span class="date-tag">${esc(label)}</span>
+      </div>
+      ${stripHtml}
+      <div class="guff-items">${itemsHtml}</div>
+      ${extra || ""}
+    </div>`;
+}
+
+// ── Rivals Day (personal panel) ────────────────────────────────────────
+function renderRivalsDay(rivals) {
+  const cards = rivals.map((r) => {
+    let cls = "tied";
+    if (r.point_delta > 0) cls = "lost";
+    else if (r.point_delta < 0) cls = "won";
+    let arrow = r.rank_change > 0
+      ? `<span class="rival-rank-up">▲ up ${r.rank_change}</span>`
+      : r.rank_change < 0
+      ? `<span class="rival-rank-down">▼ down ${Math.abs(r.rank_change)}</span>`
+      : `<span class="rival-rank-flat">─ no change</span>`;
+    const realBit = r.real_name ? `<span class="rival-real">${esc(r.real_name)}</span>` : "";
+    const rankBit = r.rank_now ? `now ${ordinal(r.rank_now)}` : "";
+    const bullseyeBit = r.bullseyes_yesterday > 0 ? `<span class="sep">·</span>${r.bullseyes_yesterday} 🎯` : "";
+    return `
+      <div class="rival-card ${cls}">
+        <div class="rival-card-row1">
+          <div><span class="rival-name">${esc(r.screen_name)}</span>${realBit}</div>
+          <div class="rival-pts">${r.points_yesterday}</div>
+        </div>
+        <div class="rival-meta">${arrow}<span class="sep">·</span>${rankBit}${bullseyeBit}</div>
+        <div class="rival-takeaway">${esc(r.takeaway)}</div>
+      </div>`;
+  }).join("");
+  return `
+    <div class="rivals-section">
+      <div class="rivals-head"><span class="icon">★ Your Rivals</span><span class="title">How your favourites did</span></div>
+      <div class="rivals-grid">${cards}</div>
+    </div>`;
+}
+
+// ── Main render ────────────────────────────────────────────────────────
 async function load() {
   const content = document.getElementById("content");
   try {
@@ -895,381 +1193,37 @@ async function load() {
       return;
     }
 
+    const standings = data.standings_context || {
+      total_players: 0, leader: null, runner_up: null,
+      leader_gap: 0, top5: [], is_mature: false
+    };
+
     let html = "";
 
-    // ── LOOKBACK ──
     if (data.yesterday) {
-      html += renderLookback(data.yesterday, data.your_rivals_day);
+      const d = data.yesterday;
+      const items = buildYesterdayItems(d, standings);
+      const strip = renderScoresStrip(d.matches);
+      const rivalsHtml = (data.your_rivals_day && data.your_rivals_day.length)
+        ? renderRivalsDay(data.your_rivals_day) : "";
+      html += renderGuffSection(d.heading, d.label, strip, items, rivalsHtml);
     }
 
-    // ── LOOKAHEAD ──
     if (data.upcoming) {
-      html += renderLookahead(data.upcoming);
+      const d = data.upcoming;
+      const items = buildTodayItems(d, standings);
+      const strip = renderFixturesStrip(d.matches);
+      html += renderGuffSection(d.heading, d.label, strip, items, "");
     }
 
     content.innerHTML = html;
-  } catch (e) {
+  } catch(e) {
     content.innerHTML = `<div class="guff-empty"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
   }
 }
 
-function renderLookback(d, yourRivalsDay) {
-  let html = `
-    <div class="section-head">
-      <div class="tab-pill lookback"></div>
-      <h2>Yesterday's Verdict</h2>
-      <span class="date-tag">${esc(d.label)}</span>
-    </div>
-    <div class="editorial">${lookbackOpener(d)}</div>`;
-
-  // Match recaps
-  for (const m of d.matches) html += renderRecap(m);
-
-  // Callouts
-  const callouts = [];
-  if (d.star) {
-    callouts.push(`
-      <div class="callout star">
-        <div class="callout-label">⭐ Star of the day</div>
-        <div class="callout-line">${esc(d.star.name)}</div>
-        <div class="callout-meta">+${d.star.points_today} pts ${d.star.delta > 0 ? `· up ${d.star.delta}` : d.star.delta === 0 ? "" : ""}</div>
-      </div>`);
-  }
-  if (d.top_climber && d.top_climber.player_id !== (d.star && d.star.player_id)) {
-    callouts.push(`
-      <div class="callout climber">
-        <div class="callout-label">↑ Biggest climber</div>
-        <div class="callout-line">${esc(d.top_climber.name)}</div>
-        <div class="callout-meta">
-          <span class="callout-arrow up">▲</span>up ${d.top_climber.delta} place${d.top_climber.delta !== 1 ? "s" : ""} · now ${ordinal(d.top_climber.rank_now)}
-        </div>
-      </div>`);
-  } else if (d.top_climber && d.star && d.top_climber.delta > 0) {
-    // Star is also climber, just mention rank in star meta — but we already did
-  }
-  if (d.top_faller) {
-    callouts.push(`
-      <div class="callout faller">
-        <div class="callout-label">↓ Biggest faller</div>
-        <div class="callout-line">${esc(d.top_faller.name)}</div>
-        <div class="callout-meta">
-          <span class="callout-arrow down">▼</span>down ${Math.abs(d.top_faller.delta)} place${Math.abs(d.top_faller.delta) !== 1 ? "s" : ""} · now ${ordinal(d.top_faller.rank_now)}
-        </div>
-      </div>`);
-  }
-  if (d.goalfest) {
-    callouts.push(`
-      <div class="callout goalfest">
-        <div class="callout-label">⚽ Goalfest</div>
-        <div class="callout-line">${esc(d.goalfest.team_a)} ${d.goalfest.score_a}–${d.goalfest.score_b} ${esc(d.goalfest.team_b)}</div>
-        <div class="callout-meta">${d.goalfest.total_goals} goals · ${d.goalfest.exact_count} called the score</div>
-      </div>`);
-  }
-  if (d.chalkiest) {
-    callouts.push(`
-      <div class="callout chalk">
-        <div class="callout-label">📖 Chalkiest call</div>
-        <div class="callout-line">${esc(d.chalkiest.team_a)} v ${esc(d.chalkiest.team_b)}</div>
-        <div class="callout-meta">${d.chalkiest.consensus_pct}% picked it · they got it</div>
-      </div>`);
-  }
-  if (d.shock && !callouts.find(c => c.includes("shock"))) {
-    callouts.push(`
-      <div class="callout shock">
-        <div class="callout-label">⚡ Biggest shock</div>
-        <div class="callout-line">${esc(d.shock.team_a)} ${d.shock.score_a}–${d.shock.score_b} ${esc(d.shock.team_b)}</div>
-        <div class="callout-meta">${d.shock.consensus_pct}% picked the wrong way</div>
-      </div>`);
-  }
-  if (callouts.length) {
-    html += `<div class="callouts">${callouts.join("")}</div>`;
-  }
-
-  // Your Rivals' Day — personal panel for logged-in users with favourites
-  if (yourRivalsDay && yourRivalsDay.length) {
-    html += renderRivalsDay(yourRivalsDay);
-  }
-
-  return html;
-}
-
-function renderRivalsDay(rivals) {
-  const cards = rivals.map((r) => {
-    let cls = "tied";
-    if (r.point_delta > 0) cls = "lost";
-    else if (r.point_delta < 0) cls = "won";
-
-    let arrow = "";
-    if (r.rank_change > 0) {
-      arrow = `<span class="rival-rank-up">▲ up ${r.rank_change}</span>`;
-    } else if (r.rank_change < 0) {
-      arrow = `<span class="rival-rank-down">▼ down ${Math.abs(r.rank_change)}</span>`;
-    } else {
-      arrow = `<span class="rival-rank-flat">─ no change</span>`;
-    }
-
-    const realBit = r.real_name
-      ? `<span class="rival-real">${esc(r.real_name)}</span>`
-      : "";
-    const rankBit = r.rank_now ? `now ${ordinal(r.rank_now)}` : "";
-    const bullseyeBit = r.bullseyes_yesterday > 0
-      ? `<span class="sep">·</span>${r.bullseyes_yesterday} 🎯`
-      : "";
-
-    return `
-      <div class="rival-card ${cls}">
-        <div class="rival-card-row1">
-          <div>
-            <span class="rival-name">${esc(r.screen_name)}</span>${realBit}
-          </div>
-          <div class="rival-pts">${r.points_yesterday}</div>
-        </div>
-        <div class="rival-meta">
-          ${arrow}<span class="sep">·</span>${rankBit}${bullseyeBit}
-        </div>
-        <div class="rival-takeaway">${esc(r.takeaway)}</div>
-      </div>`;
-  }).join("");
-
-  return `
-    <div class="rivals-section">
-      <div class="rivals-head">
-        <span class="icon">★ Your Rivals</span>
-        <span class="title">How your favourites did</span>
-      </div>
-      <div class="rivals-grid">${cards}</div>
-    </div>`;
-}
-
-function renderRecap(m) {
-  const homeWinner = m.actual_result === "H";
-  const awayWinner = m.actual_result === "A";
-
-  let bullseyeBlock = "";
-  if (m.bullseyes && m.bullseyes.length) {
-    bullseyeBlock = `<div class="bullseye-list">
-      <span class="label">🎯 Exact:</span>
-      ${m.bullseyes.map(n => `<span class="name">${esc(n)}</span>`).join("")}
-    </div>`;
-  }
-
-  const headlinePrefix = m.is_shock
-    ? `<span class="badge-shock">SHOCK</span>`
-    : `<span class="badge-stage">${esc(m.stage)}</span> · `;
-
-  return `
-    <div class="recap${m.is_shock ? " shock" : ""}">
-      <div class="recap-headline">
-        ${headlinePrefix}${recapHeadline(m).replace(/^.*?·\s*/, '')}
-      </div>
-      <div class="recap-score">
-        <div class="rs-team ${homeWinner ? "winner" : ""}">
-          <span class="flag">${m.flag_a}</span>
-          <span>${esc(m.team_a)}</span>
-        </div>
-        <div class="rs-score">
-          <span class="rs-num">${m.score_a}</span>
-          <span class="rs-dash">–</span>
-          <span class="rs-num">${m.score_b}</span>
-        </div>
-        <div class="rs-team right ${awayWinner ? "winner" : ""}">
-          <span class="flag">${m.flag_b}</span>
-          <span>${esc(m.team_b)}</span>
-        </div>
-      </div>
-      <div class="recap-stat-line">${statLine(m)}</div>
-      ${bullseyeBlock}
-    </div>`;
-}
-
-function renderLookahead(d) {
-  const isToday = isLookaheadToday(d);
-  const heading = isToday ? "Today" : "Next Up";
-
-  const opener = lookaheadOpener(d);
-
-  let html = `
-    <div class="section-head" style="margin-top: 2rem">
-      <div class="tab-pill lookahead"></div>
-      <h2>${heading}</h2>
-      <span class="date-tag">${esc(d.label)}</span>
-    </div>
-    <div class="editorial lookahead">${opener}</div>`;
-
-  // Banker / Swing callouts
-  const cs = [];
-  if (d.banker) {
-    const bankerLabel = isToday ? "🏦 Today's banker" : "🏦 Banker pick";
-    cs.push(`
-      <div class="callout banker">
-        <div class="callout-label">${bankerLabel}</div>
-        <div class="callout-line">${esc(d.banker.consensus_label)}</div>
-        <div class="callout-meta">${d.banker.consensus_pct}% backing it · ${esc(d.banker.team_a)} v ${esc(d.banker.team_b)}</div>
-      </div>`);
-  }
-  if (d.swing) {
-    cs.push(`
-      <div class="callout swing">
-        <div class="callout-label">🎢 Swing match</div>
-        <div class="callout-line">${esc(d.swing.team_a)} v ${esc(d.swing.team_b)}</div>
-        <div class="callout-meta">Picks divided · nobody can agree</div>
-      </div>`);
-  }
-  if (cs.length) html += `<div class="callouts">${cs.join("")}</div>`;
-
-  for (const m of d.matches) html += renderPreview(m);
-
-  return html;
-}
-
-function renderSpread(m, dist) {
-  const resultClass = (r) => (r === "H" ? "home" : r === "A" ? "away" : "draw");
-  const maxCount = dist[0].count;
-  const TOP_N = 4;
-  const shown = dist.slice(0, TOP_N);
-
-  const rows = shown.map((d, i) => {
-    const w = Math.round((d.count / maxCount) * 100);
-    return `<div class="spread-row">
-      <span class="spread-score ${i === 0 ? "top" : ""}">${d.score.replace("-", "–")}</span>
-      <span class="spread-track"><span class="spread-fill ${resultClass(d.result)}" style="width:${w}%"></span></span>
-      <span class="spread-count">×${d.count}</span>
-    </div>`;
-  }).join("");
-
-  // "+ N more scorelines" tail when the spread is longer than what we show.
-  const remaining = dist.length - shown.length;
-  const moreLine = remaining > 0
-    ? `<div class="spread-more">+ ${remaining} other scoreline${remaining !== 1 ? "s" : ""} predicted</div>`
-    : "";
-
-  // Anonymous outlier callout — boldest singleton, no names. Only worth
-  // showing if there's more than one prediction in (a lone outlier when
-  // only one person has predicted at all isn't interesting yet).
-  let outlierLine = "";
-  const total = m.total_preds || 0;
-  if (Array.isArray(m.outliers) && m.outliers.length > 0 && total >= 3) {
-    const bold = m.outliers[0];
-    // Only call it out if it's genuinely a lone, non-obvious pick.
-    if (bold.total_goals >= 3) {
-      outlierLine = `<div class="spread-outlier">
-        🎢 Boldest call: <span class="bold-score">${bold.score.replace("-", "–")}</span>
-        — just <strong>1 brave soul</strong> sees it that way
-      </div>`;
-    }
-  }
-
-  return `<div class="spread">
-    <div class="spread-head">
-      <span>What everyone predicted</span>
-      <span class="coverage">${total} in</span>
-    </div>
-    ${rows}
-    ${moreLine}
-    ${outlierLine}
-    <div class="spread-coverage-line">${m.coverage_pct}% submitted</div>
-  </div>`;
-}
-
-function renderPreview(m) {
-  const counts = m.result_counts;
-  const total = counts.H + counts.D + counts.A;
-  const pH = m.result_pct.H, pD = m.result_pct.D, pA = m.result_pct.A;
-
-  const segH = pH > 0
-    ? `<div class="cb-seg home" style="flex:${pH}">${pH >= 12 ? pH + "%" : ""}</div>`
-    : "";
-  const segD = pD > 0
-    ? `<div class="cb-seg draw" style="flex:${pD}">${pD >= 12 ? pD + "%" : ""}</div>`
-    : "";
-  const segA = pA > 0
-    ? `<div class="cb-seg away" style="flex:${pA}">${pA >= 12 ? pA + "%" : ""}</div>`
-    : "";
-
-  const consensusBar = total > 0
-    ? `<div class="consensus-bar">${segH}${segD}${segA}</div>
-       <div class="consensus-legend">
-         <div class="home"><strong>${esc(m.team_a)}</strong> ${counts.H}</div>
-         <div class="draw">Draw ${counts.D}</div>
-         <div class="away"><strong>${esc(m.team_b)}</strong> ${counts.A}</div>
-       </div>`
-    : `<div class="recap-stat-line" style="text-align:center">No predictions in yet.</div>`;
-
-  let aside = "";
-  const dist = m.score_distribution;
-  if (Array.isArray(dist) && dist.length > 0) {
-    aside = renderSpread(m, dist);
-  } else if (m.top_score && m.top_score_count >= 2) {
-    // Fallback for the older backend payload (no score_distribution yet).
-    aside = `<div class="preview-aside">
-      Most popular score: <span class="pop-score">${m.top_score.replace("-", "–")}</span>
-      <span style="opacity:0.7">· ${m.top_score_count} of you</span>
-      <span style="float:right">${m.coverage_pct}% submitted</span>
-    </div>`;
-  } else if (total > 0) {
-    aside = `<div class="preview-aside" style="text-align:right">${m.coverage_pct}% have submitted</div>`;
-  }
-
-  // ── Guffbot's verdict line ──────────────────────────────────────
-  // m.guffbot is the ready string (or null = stay quiet). When Guffbot's
-  // pick differs from the crowd's consensus, frame it as a contrast — that
-  // tension is the interesting bit. When they agree (or it's a toss, or no
-  // predictions yet), just show the verdict.
-  let guffbotLine = "";
-  if (m.guffbot) {
-    const crowd = m.consensus_label;          // team name or "Draw" or null
-    const bot = m.guffbot_pick;               // favoured team name, or null
-    const disagrees =
-      bot && crowd && total > 0 &&
-      crowd !== "Draw" && crowd !== bot;
-    const contrast = disagrees
-      ? ` <span class="guffbot-vs-crowd">— but the room's backing ${esc(crowd)}</span>`
-      : "";
-    guffbotLine = `
-      <div class="guffbot-line">
-        <span class="guffbot-bot" aria-hidden="true">🤖</span>
-        <span class="guffbot-text">${esc(m.guffbot)}${contrast}</span>
-      </div>`;
-  }
-
-  // Inline insight lines (replaces per-match editorial block above the card)
-  const insights = previewInsights(m);
-  const insightHtml = insights.length
-    ? `<div class="preview-insights">${insights.map(s => `<div class="preview-insight">${s}</div>`).join("")}</div>`
-    : "";
-
-  return `
-    <div class="preview${m.double_points ? " double-points" : ""}">
-      <div class="preview-meta">
-        <span><span class="stage">${esc(m.stage)}</span>${m.double_points ? ` · <span class="double-flag">★ DOUBLE POINTS</span>` : ""}</span>
-        <span class="ko-time">${esc(m.kickoff_time)}</span>
-      </div>
-      <div class="preview-teams">
-        <div class="pv-team">
-          <span class="flag">${m.flag_a}</span>
-          <span>${esc(m.team_a)}</span>
-        </div>
-        <span class="pv-vs">VS</span>
-        <div class="pv-team right">
-          <span class="flag">${m.flag_b}</span>
-          <span>${esc(m.team_b)}</span>
-        </div>
-      </div>
-      ${consensusBar}
-      ${guffbotLine}
-      ${insightHtml}
-      ${aside}
-    </div>`;
-}
-
-function ordinal(n) {
-  if (!n) return "—";
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] || s[v] || s[0]);
-}
-
 load();
+
 </script>
 </body>
 </html>
