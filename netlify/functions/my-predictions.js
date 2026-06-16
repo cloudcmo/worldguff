@@ -1,5 +1,6 @@
 const { getRange, toObjects, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
+const { getBroadcaster } = require("./_broadcasters");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
@@ -8,17 +9,19 @@ exports.handler = async (event) => {
   if (!user) return respond(401, { error: "Not logged in" });
 
   // Pull everything we need in parallel
-  const [fixtureRows, predRows, gpRows, gpResponseRows] = await Promise.all([
+  const [fixtureRows, predRows, gpRows, gpResponseRows, broadcasterRows] = await Promise.all([
     getRange("fixtures!A:Z"),
     getRange("predictions!A:Z"),
     getRange("general_predictions!A:H"),
     getRange("gp_responses!A:F"),
+    getRange("broadcasters!A:B").catch(() => []),
   ]);
 
   const fixtures = toObjects(fixtureRows);
   const predictions = toObjects(predRows);
   const generalPredictions = toObjects(gpRows);
   const gpResponses = toObjects(gpResponseRows);
+  const broadcasterOverrides = toObjects(broadcasterRows).filter(r => r.slug_key && r.broadcaster);
 
   const myPreds = predictions.filter((p) => p.player_id === user.player_id);
   const myGpResponses = gpResponses.filter((r) => r.player_id === user.player_id);
@@ -60,6 +63,7 @@ exports.handler = async (event) => {
         points_exact,
         points_advance,
         double_points,
+        broadcaster: getBroadcaster(f.team_a, f.team_b, broadcasterOverrides),
         prediction: pred
           ? {
               pred_a: parseInt(pred.pred_a),

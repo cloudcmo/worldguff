@@ -1,10 +1,15 @@
 const { getRange, toObjects, isTrue, respond } = require("./_sheets");
+const { getBroadcaster } = require("./_broadcasters");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
-  const rows = await getRange("fixtures!A:L");
-  const fixtures = toObjects(rows);
+  const [fixtureRows, broadcasterRows] = await Promise.all([
+    getRange("fixtures!A:L"),
+    getRange("broadcasters!A:B").catch(() => []),
+  ]);
+  const fixtures = toObjects(fixtureRows);
+  const broadcasterOverrides = toObjects(broadcasterRows).filter(r => r.slug_key && r.broadcaster);
   const now = new Date();
 
   const live = fixtures
@@ -29,6 +34,7 @@ exports.handler = async (event) => {
         points_exact: f.points_exact || "5",
         flag_a: f.flag_a || "",
         flag_b: f.flag_b || "",
+        broadcaster: getBroadcaster(f.team_a, f.team_b, broadcasterOverrides),
       };
     });
 

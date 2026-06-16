@@ -38,6 +38,11 @@ exports.handler = async (event) => {
         live = [];
       }
     }
+    // Attach broadcaster to each live match
+    live = live.map(m => ({
+      ...m,
+      broadcaster: getBroadcaster(m.team_a, m.team_b, broadcasterOverrides),
+    }));
 
     // ── Find most recent finished + next upcoming from fixtures ──
     const fixtures = toObjects(fixtureRows).filter(
