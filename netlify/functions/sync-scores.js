@@ -318,7 +318,7 @@ exports.handler = async (event, context) => {
     // knockout team names. The free tier rate limit is 10/min; this is
     // one call every 5 minutes — well within budget.
     const url = `https://api.football-data.org/v4/competitions/${competition}/matches`;
-    const apiRes = await fetch(url, { headers: { "X-Auth-Token": apiKey } });
+    const apiRes = await fetch(url, { headers: { "X-Auth-Token": apiKey, "X-Api-Version": "v4.1" } });
 
     if (!apiRes.ok) {
       const text = await apiRes.text().catch(() => "");
@@ -451,6 +451,7 @@ exports.handler = async (event, context) => {
 
       const status = apiMatch.status || "";
       const minute = apiMatch.minute || null;
+      const injuryTime = apiMatch.injuryTime || null;
 
       if (
         (status === "LIVE" || status === "IN_PLAY" || status === "PAUSED") &&
@@ -467,6 +468,7 @@ exports.handler = async (event, context) => {
           score_b: apiAway,
           status,
           minute: minute || "?",
+          injuryTime: injuryTime || null,
         });
       }
 
