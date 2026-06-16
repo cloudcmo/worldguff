@@ -55,6 +55,7 @@
 
 [functions."sync-scores"]
   schedule = "*/5 * * * *"
+  timeout = 20
 
 [functions."sync-broadcasters"]
   schedule = "0 8 * * *"
