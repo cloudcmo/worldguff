@@ -323,31 +323,27 @@ function toggleHallOfFame() {
 }
 
 // ── Delta formatter ─────────────────────────────────────────
-// `null` means there's no anchor match at all (very early in the
-// tournament, or between rounds) — render nothing so the column simply
-// isn't there. `0` and "no prediction" both render as an en-dash:
-// Carl decided to surface the gap rather than hide it, so players know
-// the delta column is in play but their score didn't move.
+// null  → no game day data yet, hide entirely
+// 0     → game day active, player scored nothing (+0 muted)
+// >0    → points earned today (+N green)
 function formatDelta(d) {
   if (d == null) return "";
-  if (d > 0) return ` <span class="lb-delta positive">(+${d})</span>`;
-  return ` <span class="lb-delta zero">(–)</span>`;
+  if (d > 0) return ` <span class="lb-delta positive">+${d}</span>`;
+  return ` <span class="lb-delta zero">+0</span>`;
 }
 
 // ── Header tagline for the leaderboard card ─────────────────
-// Three states:
-//   - Anchor is a finished match → "Last result: 🏴 A 2–1 B 🏴"
-//     (gives context for the delta column)
-//   - Anchor is live → keep "X fixtures live"
-//     (the live banner above already tells you the score; no need
-//     to duplicate it in the table header)
-//   - No anchor at all → keep "X fixtures live"
+// Shows the game day context so the +N numbers make sense.
 function headerTagline(data) {
+  const label = data.game_day_label;
+  if (!label) return `${data.total_fixtures} fixtures`;
+  const n = data.game_day_match_count || 0;
   const a = data.anchor;
-  if (a && !a.is_live) {
-    return `Last result: ${a.flag_a || "🏴"} ${esc(a.team_a)} ${a.score_a}–${a.score_b} ${esc(a.team_b)} ${a.flag_b || "🏴"}`;
+  // If something is live right now, surface that
+  if (a && a.is_live) {
+    return `${label} · ${a.flag_a || ""}${esc(a.team_a)} ${a.score_a}–${a.score_b} ${esc(a.team_b)}${a.flag_b || ""} live`;
   }
-  return `${data.total_fixtures} fixtures live`;
+  return `${label} · ${n} match${n !== 1 ? "es" : ""} · +pts in green`;
 }
 
 // ── Leaderboard render ──────────────────────────────────────
