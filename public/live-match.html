@@ -535,9 +535,19 @@ function renderLiveMatch(m, lastSyncAt, multi) {
   `;
 }
 
+function fmtChannel(ch) {
+  if (!ch) return "";
+  const itv = /^itv/i.test(ch);
+  const label = ch.replace(/^BBC One$/i, "BBC").replace(/^ITV1$/i, "ITV");
+  return itv ? `${label} 🙄` : label;
+}
+
 function renderLive(data) {
   const n = data.matches.length;
-  const headerText = n > 1 ? `⚡ ${n} matches in progress` : "⚡ Match in progress";
+  let headerText = n > 1 ? `⚡ ${n} matches in progress` : "⚡ Match in progress";
+  if (n === 1 && data.matches[0].broadcaster) {
+    headerText += ` · ${fmtChannel(data.matches[0].broadcaster)}`;
+  }
   return `
     <div class="lm-state-header is-live">${headerText}</div>
     ${data.matches.map(m => renderLiveMatch(m, data.last_sync_at, n > 1)).join("")}

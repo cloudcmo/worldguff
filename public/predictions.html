@@ -242,6 +242,14 @@ function esc(s) {
     .replace(/'/g, "&#39;");
 }
 
+// Shorten channel name and add the eye-roll for ITV (adverts 🙄)
+function fmtChannel(ch) {
+  if (!ch) return "";
+  const itv = /^itv/i.test(ch);
+  const label = ch.replace(/^BBC One$/i, "BBC").replace(/^ITV1$/i, "ITV");
+  return itv ? `${label} 🙄` : label;
+}
+
 // ── Realistic auto-pick score generator ──────────────────────────────
 // Auto-picks are drawn from the real-world frequency of football scorelines
 // rather than a uniform 0–5, so a 2–1 or 1–0 is far more likely than a 5–5.
@@ -708,7 +716,7 @@ function renderFixture(f) {
         <div style="text-align:center">
           ${centerTop}
           ${scoreSection}
-          <div class="kickoff">${kickoffStr}</div>
+          <div class="kickoff">${kickoffStr}${f.broadcaster ? ` · ${fmtChannel(f.broadcaster)}` : ""}</div>
           ${f.locked ? `<span class="locked-badge">🔒 locked</span>` : ""}
         </div>
         <div class="team right">
