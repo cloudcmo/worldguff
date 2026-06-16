@@ -33,6 +33,7 @@
 
 const { getRange, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
+const { getBroadcaster } = require("./_broadcasters");
 
 const LIVE_WINDOW_MS = 150 * 60 * 1000;
 const JUST_KICKED_OFF_MS = 5 * 60 * 1000;
@@ -44,12 +45,14 @@ exports.handler = async (event) => {
   if (!user) return respond(401, { error: "Not logged in" });
 
   try {
-    const [stateRows, fixtureRows, predRows, playerRows] = await Promise.all([
+    const [stateRows, fixtureRows, predRows, playerRows, broadcasterRows] = await Promise.all([
       getRange("live_state!A:C").catch(() => []),
       getRange("fixtures!A:L"),
       getRange("predictions!A:G"),
       getRange("players!A:F"),
+      getRange("broadcasters!A:B").catch(() => []),
     ]);
+    const broadcasterOverrides = toObjects(broadcasterRows).filter(r => r.slug_key && r.broadcaster);
 
     // Parse live_state cache (same shape live-status.js consumes)
     let last_sync_at = null;
@@ -132,6 +135,7 @@ exports.handler = async (event) => {
           score_b,
           minute: livePart.minute || "0",
           status: livePart.status || "",
+          broadcaster: getBroadcaster(f.team_a, f.team_b, broadcasterOverrides),
           predictions: fixturePreds,
         };
       });
@@ -165,6 +169,7 @@ exports.handler = async (event) => {
           flag_b: f.flag_b || "",
           stage: f.stage || "",
           kickoff_utc: f.kickoff_utc,
+          broadcaster: getBroadcaster(f.team_a, f.team_b, broadcasterOverrides),
         },
       }, {
         "Cache-Control": "public, max-age=60, s-maxage=120",
