@@ -27,6 +27,49 @@
       color: var(--ink-faint);
       word-break: break-word;
     }
+
+    /* ── Guff Report card ─────────────────────────────────────────────── */
+    .guff-report-card {
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #dde3ea;
+      margin-bottom: 0.75rem;
+      max-width: 480px;
+    }
+    .grc-header {
+      background: #1d3557;
+      padding: 16px 20px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .grc-tag { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #8baac9; font-weight: 500; margin-bottom: 3px; }
+    .grc-title { font-size: 20px; font-weight: 700; color: #fff; line-height: 1.1; }
+    .grc-sub { font-size: 12px; color: #8baac9; margin-top: 4px; }
+    .grc-rank-badge { flex-shrink: 0; background: rgba(255,255,255,0.12); border-radius: 20px; padding: 5px 12px; font-size: 12px; color: #b8d4f0; white-space: nowrap; margin-top: 2px; }
+    .grc-chart-wrap { padding: 14px 12px 8px; background: #fff; }
+    .grc-chart-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+    .grc-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #666; }
+    .grc-legend-swatch { width: 18px; height: 2px; border-radius: 1px; display: inline-block; }
+    .grc-legend-swatch-dashed { width: 18px; height: 0; border-top: 2px dashed #888780; display: inline-block; }
+    .grc-stats { display: flex; background: #f5f7fa; border-top: 1px solid #e8edf3; }
+    .grc-stat { flex: 1; padding: 10px 8px; text-align: center; border-right: 1px solid #e8edf3; }
+    .grc-stat:last-child { border-right: none; }
+    .grc-stat-label { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 3px; }
+    .grc-stat-value { font-size: 18px; font-weight: 700; color: #1d3557; }
+    .grc-stat-value.positive { color: #1a7a4a; }
+    .grc-stat-value.negative { color: #b03030; }
+    .grc-verdict { padding: 13px 16px; background: #fff; border-top: 1px solid #e8edf3; }
+    .grc-verdict-label { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 5px; }
+    .grc-verdict-text { font-size: 13px; color: #333; line-height: 1.5; font-style: italic; }
+    .grc-footer { background: #1d3557; padding: 11px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .grc-footer-brand { font-size: 13px; font-weight: 600; color: #7fa8d4; }
+    .grc-footer-tagline { font-size: 10px; color: #4a6a8a; margin-top: 1px; }
+    .grc-footer-bot { font-size: 20px; }
+    .grc-actions { display: flex; gap: 8px; margin-bottom: 1.5rem; max-width: 480px; }
+    .grc-actions .btn { flex: 1; }
   </style>
 </head>
 <body>
@@ -70,6 +113,7 @@
 </main>
 
 <script src="/js/app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
 const user = requireAuth();
 buildNav();
@@ -158,13 +202,18 @@ function renderEverything(data) {
   const inPlay = Array.isArray(data.in_play) ? data.in_play : [];
   const polls = Array.isArray(data.polls) ? data.polls : [];
 
+  // ── Guff Report chart card (top of page) ──────────────────────────
+  if (data.chart_data) {
+    html += buildChartCardHtml(data.chart_data, data.player);
+  }
+
   const hasCompleted = completed.length > 0;
   const hasInPlay = inPlay.length > 0;
   const hasPolls = polls.length > 0;
 
   // ── Empty state for brand-new users (request succeeded, no data) ──
   if (!hasCompleted && !hasInPlay && !hasPolls) {
-    content.innerHTML = `
+    html += `
       <div class="empty-state scores-empty">
         <div class="icon">🏟️</div>
         <h3>No scores on the board yet</h3>
@@ -173,6 +222,8 @@ function renderEverything(data) {
           <a href="/predictions.html" class="btn">⚽ Make your picks</a>
         </p>
       </div>`;
+    content.innerHTML = html;
+    if (data.chart_data) initGuffChart(data.chart_data);
     return;
   }
 
@@ -234,6 +285,11 @@ function renderEverything(data) {
   }
 
   content.innerHTML = html;
+
+  // Initialise chart after HTML is in the DOM
+  if (data.chart_data) {
+    initGuffChart(data.chart_data);
+  }
 }
 
 // ── Grouping ──────────────────────────────────────────────────────────
@@ -496,6 +552,208 @@ function togglePoll(pid) {
     detail.removeAttribute("hidden");
     toggle.textContent = "▲";
   }
+}
+
+// ── Guff Report card ──────────────────────────────────────────────────
+
+function ordinal(n) {
+  const s = ["th","st","nd","rd"];
+  const v = n % 100;
+  return s[(v-20)%10] || s[v] || s[0];
+}
+
+function getGuffVerdict(rank, total) {
+  if (rank === 1) return "Dominant. Clinical. Others are predicting — you are deciding. The gap will only widen.";
+  const pct = rank / total;
+  if (pct <= 0.25) return "Quietly impressive. Don't let it go to your head. It rarely lasts.";
+  if (pct <= 0.5)  return "Above average. In this group, that carries more weight than you might think.";
+  if (pct <= 0.75) return "Mid-table. The data confirms neither glory nor disaster. That may be the most honest outcome of all.";
+  if (rank < total) return "The numbers make difficult reading. There is still time. In theory.";
+  return "Last place. A unique achievement. The bot has witnessed many tournaments. Few have managed this with such consistency.";
+}
+
+function buildChartCardHtml(chart, player) {
+  const matchCount = chart.fixtures.length;
+  const rankBadge = player.rank === 1
+    ? "🏆 1st"
+    : `${player.rank}${ordinal(player.rank)} of ${player.players_total}`;
+  const vsAvgSign = chart.vs_avg > 0 ? "+" : "";
+  const vsAvgClass = chart.vs_avg > 0 ? "positive" : chart.vs_avg < 0 ? "negative" : "";
+  const verdict = getGuffVerdict(player.rank, player.players_total);
+  const leaderLabel = chart.is_leader ? "You lead" : esc(chart.leader_name);
+
+  return `
+    <div class="guff-report-card" id="guff-report-card">
+      <div class="grc-header">
+        <div>
+          <div class="grc-tag">World Cup 2026</div>
+          <div class="grc-title">🤖 Guff Report</div>
+          <div class="grc-sub">${esc(player.screen_name)} · ${matchCount} match${matchCount !== 1 ? "es" : ""} scored</div>
+        </div>
+        <div class="grc-rank-badge">${rankBadge}</div>
+      </div>
+      <div class="grc-chart-wrap">
+        <div class="grc-chart-legend">
+          <span class="grc-legend-item"><span class="grc-legend-swatch" style="background:#378ADD"></span>You</span>
+          <span class="grc-legend-item"><span class="grc-legend-swatch-dashed"></span>Avg</span>
+          ${!chart.is_leader ? `<span class="grc-legend-item"><span class="grc-legend-swatch" style="background:#EF9F27"></span>${leaderLabel}</span>` : ""}
+        </div>
+        <div style="position:relative;height:180px">
+          <canvas id="guff-report-chart" role="img" aria-label="Cumulative score over ${matchCount} matches: you vs average and leader">Score chart.</canvas>
+        </div>
+      </div>
+      <div class="grc-stats">
+        <div class="grc-stat">
+          <div class="grc-stat-label">Points</div>
+          <div class="grc-stat-value">${player.total_points}</div>
+        </div>
+        <div class="grc-stat">
+          <div class="grc-stat-label">Exact scores</div>
+          <div class="grc-stat-value">${player.exact_count}</div>
+        </div>
+        <div class="grc-stat">
+          <div class="grc-stat-label">vs average</div>
+          <div class="grc-stat-value ${vsAvgClass}">${vsAvgSign}${chart.vs_avg}</div>
+        </div>
+      </div>
+      <div class="grc-verdict">
+        <div class="grc-verdict-label">🤖 GuffBot says</div>
+        <div class="grc-verdict-text">"${verdict}"</div>
+      </div>
+      <div class="grc-footer">
+        <div>
+          <div class="grc-footer-brand">GuffBot.co.uk</div>
+          <div class="grc-footer-tagline">there is no other</div>
+        </div>
+        <div class="grc-footer-bot">🤖</div>
+      </div>
+    </div>
+    <div class="grc-actions">
+      <button class="btn" onclick="shareGuffReport()">📤 Share</button>
+      <button class="btn" onclick="downloadGuffReport()">⬇ Save image</button>
+    </div>`;
+}
+
+function initGuffChart(chart) {
+  const canvas = document.getElementById("guff-report-chart");
+  if (!canvas || typeof Chart === "undefined") return;
+
+  const tooltipLabels = chart.fixtures.map(f => f.label);
+  const labels = chart.fixtures.map((_, i) => i + 1);
+
+  const datasets = [
+    {
+      label: "You",
+      data: chart.your_cumulative,
+      borderColor: "#378ADD",
+      backgroundColor: "rgba(55,138,221,0.08)",
+      borderWidth: 2.5,
+      pointRadius: 2,
+      pointHoverRadius: 4,
+      fill: true,
+      tension: 0.3,
+    },
+    {
+      label: "Average",
+      data: chart.avg_cumulative,
+      borderColor: "#888780",
+      borderDash: [5, 4],
+      borderWidth: 1.5,
+      pointRadius: 0,
+      fill: false,
+      tension: 0.3,
+    },
+  ];
+
+  if (!chart.is_leader) {
+    datasets.push({
+      label: chart.leader_name,
+      data: chart.leader_cumulative,
+      borderColor: "#EF9F27",
+      borderWidth: 2,
+      pointRadius: 0,
+      fill: false,
+      tension: 0.3,
+    });
+  }
+
+  new Chart(canvas, {
+    type: "line",
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          mode: "index",
+          intersect: false,
+          callbacks: {
+            title: items => tooltipLabels[items[0].dataIndex] || `Match ${items[0].label}`,
+            label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y} pts`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { color: "rgba(0,0,0,0.05)" },
+          ticks: { color: "#999", font: { size: 10 }, maxTicksLimit: 12 },
+        },
+        y: {
+          grid: { color: "rgba(0,0,0,0.05)" },
+          ticks: { color: "#999", font: { size: 10 } },
+          min: 0,
+        },
+      },
+    },
+  });
+}
+
+async function captureGuffCard() {
+  if (!window.html2canvas) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+  const card = document.getElementById("guff-report-card");
+  return html2canvas(card, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+}
+
+async function shareGuffReport() {
+  try {
+    const canvas = await captureGuffCard();
+    canvas.toBlob(async blob => {
+      const file = new File([blob], "guff-report.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "My Guff Report — World Cup 2026" });
+      } else {
+        triggerGuffDownload(canvas);
+      }
+    }, "image/png");
+  } catch (e) {
+    console.error("Share failed:", e);
+    alert("Couldn't share — try the Save image button instead.");
+  }
+}
+
+async function downloadGuffReport() {
+  try {
+    const canvas = await captureGuffCard();
+    triggerGuffDownload(canvas);
+  } catch (e) {
+    console.error("Download failed:", e);
+  }
+}
+
+function triggerGuffDownload(canvas) {
+  const a = document.createElement("a");
+  a.download = "guff-report.png";
+  a.href = canvas.toDataURL("image/png");
+  a.click();
 }
 
 load();

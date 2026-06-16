@@ -329,6 +329,65 @@ exports.handler = async (event) => {
     return new Date(b.submitted_at) - new Date(a.submitted_at);
   });
 
+  // ── Chart data ─────────────────────────────────────────────────────────
+  // Scored fixtures in chronological order, used to build cumulative lines.
+  const scoredFixtures = fixtures
+    .filter(f => f.score_a !== "" && f.score_b !== "" && f.kickoff_utc)
+    .sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
+
+  let chartData = null;
+  if (scoredFixtures.length > 0) {
+    const totalPlayers = board.length || 1;
+    const leader = board[0];
+    const leaderPreds = leader
+      ? predictions.filter(p => p.player_id === leader.player_id)
+      : [];
+
+    let myRunning = 0, leaderRunning = 0, avgRunning = 0;
+    const chartFixtures = [], yourCumulative = [], avgCumulative = [], leaderCumulative = [];
+
+    for (const f of scoredFixtures) {
+      // Your points — 0 if you didn't predict this match (no row exists)
+      const myPred = myPreds.find(p => p.fixture_id === f.fixture_id);
+      const myPts = (myPred && myPred.points_awarded !== "")
+        ? parseInt(myPred.points_awarded || "0") : 0;
+      myRunning += myPts;
+
+      // Leader's points — 0 if they didn't predict
+      const leaderPred = leader
+        ? leaderPreds.find(p => p.fixture_id === f.fixture_id) : null;
+      const leaderPts = (leaderPred && leaderPred.points_awarded !== "")
+        ? parseInt(leaderPred.points_awarded || "0") : 0;
+      leaderRunning += leaderPts;
+
+      // Average across ALL players — denominator is always totalPlayers,
+      // so skipped predictions count as 0 (not excluded from the average).
+      const allForFixture = predictions.filter(p => p.fixture_id === f.fixture_id);
+      const sumForFixture = allForFixture.reduce((s, p) =>
+        s + ((p.points_awarded !== "") ? parseInt(p.points_awarded || "0") : 0), 0);
+      avgRunning += sumForFixture / totalPlayers;
+
+      chartFixtures.push({ fixture_id: f.fixture_id, label: `${f.team_a} v ${f.team_b}` });
+      yourCumulative.push(myRunning);
+      avgCumulative.push(Math.round(avgRunning * 10) / 10);
+      leaderCumulative.push(leaderRunning);
+    }
+
+    // vs average: compare total points (incl. GPs) against the field average
+    const avgTotalPoints = board.reduce((s, p) => s + p.points, 0) / totalPlayers;
+    const vsAvg = Math.round(myBoard.points - avgTotalPoints);
+
+    chartData = {
+      fixtures: chartFixtures,
+      your_cumulative: yourCumulative,
+      avg_cumulative: avgCumulative,
+      leader_cumulative: leaderCumulative,
+      leader_name: leader ? (leader.screen_name || "Leader") : "Leader",
+      is_leader: myBoard.rank === 1,
+      vs_avg: vsAvg,
+    };
+  }
+
   return respond(200, {
     player: {
       screen_name: user.screen_name,
@@ -342,5 +401,6 @@ exports.handler = async (event) => {
     completed,
     in_play: inPlay,
     polls: myPollFeed,
+    chart_data: chartData,
   });
 };
