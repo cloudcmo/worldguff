@@ -42,8 +42,9 @@ const { getBroadcaster } = require("./_broadcasters");
 
 const SITE = "https://guffbot.co.uk";
 const LEADERBOARD_URL = `${SITE}/leaderboard.html`;
+const LIVE_MATCH_URL = `${SITE}/live-match.html`;
 const CAL_NAME = "World Guff — World Cup Fixtures";
-const CAL_DESC = "All 104 fixtures. Scores fill in after each match. Table: " + LEADERBOARD_URL;
+const CAL_DESC = "All 104 fixtures. Scores fill in after each match. Live scores & table: " + LIVE_MATCH_URL;
 
 /* ── iCal text helpers ─────────────────────────────────────────────── */
 
@@ -108,15 +109,18 @@ function isFinished(fx) {
   return s === "FINISHED" || s === "FT" || s === "COMPLETE" || s === "COMPLETED";
 }
 
-// Title: "🏴 England v France 🇫🇷" → after FT "🏴 England 2–1 France 🇫🇷".
+// Title: "🏴 England v Croatia 🇭🇷 · ITV1" → after FT "🏴 England 2–1 Croatia 🇭🇷".
+// Broadcaster appended before kickoff only — once it's a scoreline it's redundant.
 // Same VEVENT, same UID — the "v" simply becomes the score.
 function buildTitle(fx) {
   const a = fx.team_a || "TBD";
   const b = fx.team_b || "TBD";
-  const middle = (isFinished(fx) && hasScore(fx))
-    ? `${fx.score_a}–${fx.score_b}`   // en-dash, reads as a score
-    : "v";
-  return `${flag(fx.flag_a)} ${a} ${middle} ${b} ${flag(fx.flag_b)}`;
+  const finished = isFinished(fx) && hasScore(fx);
+  const middle = finished ? `${fx.score_a}–${fx.score_b}` : "v";
+  const base = `${flag(fx.flag_a)} ${a} ${middle} ${b} ${flag(fx.flag_b)}`;
+  if (finished) return base;
+  const broadcaster = getBroadcaster(fx.team_a, fx.team_b, _broadcasterOverrides);
+  return broadcaster ? `${base} · ${broadcaster}` : base;
 }
 
 // A short context line for the body: round/group + broadcaster + score/status.
@@ -131,7 +135,7 @@ function buildDescription(fx) {
   } else {
     bits.push("Score appears here after the match.");
   }
-  bits.push("Full table & predictions: " + LEADERBOARD_URL);
+  bits.push("Live scores & table: " + LIVE_MATCH_URL);
   // Join with REAL newlines; escText() turns them into the literal \n that
   // the iCal TEXT type requires. (Don't pre-escape here, or it double-escapes.)
   return bits.join("\n");
@@ -153,7 +157,7 @@ function buildEvent(fx, dtstamp) {
     `DTEND:${icalUTC(end)}`,
     `SUMMARY:${escText(buildTitle(fx))}`,
     `DESCRIPTION:${escText(buildDescription(fx))}`,
-    `URL:${LEADERBOARD_URL}`,
+    `URL:${LIVE_MATCH_URL}`,
   ];
 
   // Venue-optional: only emit LOCATION if the sheet actually has one.
