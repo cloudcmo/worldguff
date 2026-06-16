@@ -94,19 +94,16 @@ async function listArticles() {
   const snapshotArticles = snapshotRows
     .filter((r) => r.guff_day_key)
     .map((r) => {
-      let payload = null;
-      try {
-        payload = r.payload_json ? JSON.parse(r.payload_json) : null;
-      } catch (e) {
-        // Bad row — skip the body but still surface the card
-      }
+      // For the listing we don't need to reassemble the full payload —
+      // the standfirst is derived from match counts which we can surface
+      // from the title/date. Avoids fetching A:Z just for the list.
       return {
         slug: `daily-guff-${r.guff_day_key}`,
         type: "daily-guff",
         title: r.title || `Daily Guff: ${r.guff_day_key}`,
         date: r.guff_day_key, // YYYY-MM-DD, used for sort + display
         captured_at: r.captured_at_utc || "",
-        standfirst: snapshotStandfirst(payload),
+        standfirst: "Daily edition",
         hero: null, // snapshots use a generated placeholder card
       };
     });
@@ -128,19 +125,34 @@ async function listArticles() {
   return all;
 }
 
+// Reassemble a chunked snapshot row into its payload JSON string.
+// Columns: A=guff_day_key, B=captured_at_utc, C=title, D=chunk_count,
+//          E=payload_1, F=payload_2, ... (see _snapshot.js)
+function reassemblePayload(row) {
+  const chunkCount = parseInt(row.chunk_count || "1", 10);
+  let json = "";
+  for (let i = 1; i <= chunkCount; i++) {
+    json += (row[`payload_${i}`] || "");
+  }
+  return json;
+}
+
 async function getArticle(slug) {
   // Snapshots have slugs like daily-guff-YYYY-MM-DD
   const snapMatch = slug.match(/^daily-guff-(\d{4}-\d{2}-\d{2})$/);
   if (snapMatch) {
     const guffDayKey = snapMatch[1];
-    const raw = await getRange(`${SNAPSHOTS_SHEET}!A:D`);
+    // Read far enough to cover all payload chunks (max 22 cols → A:Z)
+    const raw = await getRange(`${SNAPSHOTS_SHEET}!A:Z`);
     const rows = toObjects(raw);
     const row = rows.find((r) => r.guff_day_key === guffDayKey);
     if (!row) return null;
     let payload = null;
     try {
-      payload = row.payload_json ? JSON.parse(row.payload_json) : null;
+      const json = reassemblePayload(row);
+      payload = json ? JSON.parse(json) : null;
     } catch (e) {
+      console.error("Failed to parse snapshot payload for", guffDayKey, e);
       return null;
     }
     return {
