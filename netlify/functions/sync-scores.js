@@ -344,7 +344,17 @@ exports.handler = async (event, context) => {
     // knockout team names. The free tier rate limit is 10/min; this is
     // one call every 5 minutes — well within budget.
     const url = `https://api.football-data.org/v4/competitions/${competition}/matches`;
-    const apiRes = await fetch(url, { headers: { "X-Auth-Token": apiKey, "X-Api-Version": "v4.1" } });
+    let apiRes;
+    try {
+      apiRes = await fetch(url, {
+        headers: { "X-Auth-Token": apiKey, "X-Api-Version": "v4.1" },
+        signal: AbortSignal.timeout(15000), // 15s — well under the 20s function timeout
+      });
+    } catch (fetchErr) {
+      const isTimeout = fetchErr.name === "TimeoutError" || fetchErr.name === "AbortError";
+      console.error(`football-data fetch ${isTimeout ? "timed out" : "failed"}:`, fetchErr.message);
+      return respond(200, { ok: false, reason: isTimeout ? "fetch_timeout" : "fetch_error", error: fetchErr.message });
+    }
 
     if (!apiRes.ok) {
       const text = await apiRes.text().catch(() => "");
