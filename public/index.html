@@ -166,233 +166,6 @@
       margin-top: 0.2rem;
     }
 
-    /* Tagline */
-    .tagline {
-      font-family: var(--font-mono);
-      font-size: 0.95rem;
-      line-height: 1.6;
-      max-width: 480px;
-      margin: 0 auto 2.25rem;
-      color: var(--ink);
-      text-align: center;
-    }
-    .tagline::before {
-      content: "// ";
-      color: var(--signal-red);
-      font-weight: 700;
-    }
-    .tagline .sausage { font-size: 1.1em; vertical-align: middle; }
-
-    /* CTAs */
-    .cta-row {
-      display: flex;
-      gap: 0.85rem;
-      flex-wrap: wrap;
-      justify-content: center;
-      margin-bottom: 3rem;
-    }
-    /* Logged-in variant: primary on its own row, two secondaries below */
-    .cta-row-grouped {
-      flex-direction: column;
-      align-items: center;
-      gap: 0.65rem;
-    }
-    .cta-row-grouped .cta-btn.primary {
-      min-width: 260px;
-    }
-    .cta-row-secondary {
-      display: flex;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    .cta-row-secondary .cta-btn {
-      min-width: 150px;
-      font-size: 0.78rem;
-      padding: 0.75rem 1.3rem;
-    }
-    .cta-btn {
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 0.85rem;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      padding: 0.9rem 1.8rem;
-      border: none;
-      border-radius: var(--r-pill);
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.15s;
-      min-width: 180px;
-      text-align: center;
-      display: inline-block;
-    }
-    .cta-btn.primary {
-      background: var(--phosphor);
-      color: var(--bg-deep);
-      box-shadow: 0 0 0 0 rgba(108, 240, 138, 0.5);
-      animation: cta-pulse 2.4s ease-in-out infinite;
-    }
-    .cta-btn.primary:hover {
-      background: #7dff9b;
-      transform: translateY(-2px);
-      animation: none;
-      box-shadow: 0 6px 20px rgba(108, 240, 138, 0.4);
-    }
-    @keyframes cta-pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(108, 240, 138, 0.4); }
-      50%      { box-shadow: 0 0 0 8px rgba(108, 240, 138, 0); }
-    }
-    .cta-btn.secondary {
-      background: transparent;
-      color: var(--ink);
-      border: 1px solid var(--line-strong);
-    }
-    .cta-btn.secondary:hover {
-      border-color: var(--mustard);
-      color: var(--mustard);
-      transform: translateY(-2px);
-    }
-    /* Pending-pick count appended to "Make Picks" — slightly dimmer
-       than the label so the verb stays loudest. Empty by default;
-       JS populates it once /my-predictions returns. */
-    .cta-count {
-      display: inline;
-      margin-left: 0.45em;
-      font-weight: 700;
-      opacity: 0.75;
-    }
-    .cta-count:empty { display: none; }
-
-    /* Feature list — terminal readout */
-    .feature-list {
-      list-style: none;
-      max-width: 520px;
-      margin: 0 auto 2.5rem;
-      padding: 0;
-    }
-    .feature-list li {
-      position: relative;
-      font-family: var(--font-mono);
-      font-size: 0.92rem;
-      line-height: 1.55;
-      color: var(--ink);
-      padding: 0.55rem 0 0.55rem 1.6rem;
-      letter-spacing: 0.01em;
-    }
-    .feature-list li::before {
-      content: "›";
-      position: absolute;
-      left: 0;
-      top: 0.55rem;
-      color: var(--signal-red);
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 1.15rem;
-      line-height: 1.55;
-    }
-    /* Cycle the prompt colour through the palette */
-    .feature-list li:nth-child(2)::before { color: var(--mustard); }
-    .feature-list li:nth-child(3)::before { color: var(--phosphor); }
-    .feature-list li:nth-child(4)::before { color: var(--lavender); }
-    .feature-list li:nth-child(5)::before { color: var(--peach); }
-    .feature-list li:nth-child(6)::before { color: var(--signal-red); }
-
-    .feature-list em {
-      font-style: normal;
-      font-weight: 700;
-      color: var(--mustard);
-    }
-    .feature-list li:nth-child(3) em { color: var(--phosphor); }
-    .feature-list li:nth-child(4) em { color: var(--lavender); }
-    .feature-list li:nth-child(5) em { color: var(--phosphor); }
-    .feature-list li:nth-child(6) em { color: var(--signal-red); }
-
-    /* ── Status readout (logged-in homepage) ───────────────────── */
-    .status-readout {
-      list-style: none;
-      max-width: 520px;
-      margin: 0 auto 1.5rem;
-      padding: 0;
-    }
-    .status-row { margin: 0; padding: 0; }
-    .status-link {
-      position: relative;
-      display: flex;
-      align-items: baseline;
-      gap: 1rem;
-      padding: 0.7rem 0.5rem 0.7rem 1.6rem;
-      font-family: var(--font-mono);
-      text-decoration: none;
-      border-bottom: 1px dashed var(--line);
-      transition: background 0.12s, padding-left 0.12s;
-    }
-    .status-row:last-child .status-link { border-bottom: none; }
-    .status-link::before {
-      content: "›";
-      position: absolute;
-      left: 0;
-      top: 0.7rem;
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 1.15rem;
-      line-height: 1.55;
-      transition: transform 0.12s;
-    }
-    /* Distinct chevron colour per row, echoing the feature list */
-    .status-row[data-role="pending"] .status-link::before { color: var(--signal-red); }
-    .status-row[data-role="rank"]    .status-link::before { color: var(--mustard); }
-    .status-row[data-role="next"]    .status-link::before { color: var(--phosphor); }
-
-    .status-link:hover {
-      background: rgba(245, 165, 36, 0.04);
-      padding-left: 1.85rem;
-    }
-    .status-link:hover::before { transform: translateX(0.25rem); }
-
-    .status-label {
-      font-size: 0.66rem;
-      letter-spacing: 0.18em;
-      color: var(--ink-mute);
-      flex-shrink: 0;
-      min-width: 7.5em;
-      text-transform: uppercase;
-    }
-    .status-value {
-      font-size: 0.92rem;
-      color: var(--ink);
-      flex: 1;
-      line-height: 1.35;
-      letter-spacing: 0.01em;
-    }
-    .status-value .accent { color: var(--mustard); font-weight: 700; }
-    .status-value .accent-red { color: var(--signal-red); font-weight: 700; }
-    .status-value .accent-green { color: var(--phosphor); font-weight: 700; }
-    .status-value .dim {
-      color: var(--ink-mute);
-      font-size: 0.82rem;
-    }
-
-    /* Loading skeleton — three pulsing bars */
-    .status-value.status-loading {
-      display: inline-block;
-      color: transparent;
-      background: linear-gradient(
-        90deg,
-        var(--bg-panel) 0%,
-        var(--bg-panel-2) 50%,
-        var(--bg-panel) 100%);
-      background-size: 200% 100%;
-      border-radius: var(--r-tight);
-      height: 1em;
-      width: 60%;
-      animation: status-shimmer 1.6s ease-in-out infinite;
-    }
-    @keyframes status-shimmer {
-      0%   { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
     /* Bottom seal */
     .ops-footer {
       margin-top: auto;
@@ -410,29 +183,10 @@
     @media (max-width: 520px) {
       .console { padding: 1.5rem 1rem 2.5rem; }
       .big-bot { font-size: 3.5rem; }
-      .feature-list li { font-size: 0.86rem; padding-left: 1.4rem; }
-      .feature-list li::before { font-size: 1rem; }
-      .wordmark .strapline { font-size: 0.7rem; letter-spacing: 0.14em; }
-      .wordmark .strapline-2 { letter-spacing: 0.18em; }
       .brand-lozenge { padding: 0.75rem 1rem 0.75rem 2.1rem; margin-bottom: 1.5rem; }
       .brand-lozenge::before { width: 10px; }
       .bl-line-1 { font-size: 0.78rem; letter-spacing: 0.12em; }
       .bl-line-2 { font-size: 0.66rem; letter-spacing: 0.18em; }
-      .cta-btn { width: 100%; min-width: auto; }
-      .cta-row-grouped .cta-btn.primary { min-width: auto; }
-      .cta-row-secondary { width: 100%; flex-direction: column; gap: 0.6rem; }
-      .cta-row-secondary .cta-btn { min-width: auto; width: 100%; }
-
-      /* Status readout stacks on mobile — label above, value below */
-      .status-link {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.15rem;
-        padding: 0.65rem 0.3rem 0.7rem 1.4rem;
-      }
-      .status-label { min-width: 0; font-size: 0.62rem; }
-      .status-value { font-size: 0.88rem; }
-      .status-value.status-loading { width: 70%; }
     }
   </style>
 </head>
@@ -462,63 +216,119 @@
     </div>
   </div>
 
-  <!-- MARKETING BLOCK — shown to logged-out visitors. Hidden once logged in. -->
-  <div id="marketing-block">
-    <p class="tagline">
-      The only prediction game<br>that guarantees guff <span class="sausage">🌭</span>
+  <!-- LOGGED-OUT: inline login form. Join-up flow preserved below in comments for future use. -->
+  <div id="section-logged-out">
+    <div id="login-msg" class="msg"></div>
+    <div class="form-group">
+      <label for="login-name">Your screen name</label>
+      <input type="text" id="login-name" placeholder="e.g. Jonesy" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label for="login-pin">PIN</label>
+      <input type="password" id="login-pin" placeholder="4–6 digits" maxlength="6" inputmode="numeric" autocomplete="current-password">
+    </div>
+    <button class="btn blue btn-full" onclick="doLogin()">Log in</button>
+    <p style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-mute);margin-top:1rem;text-align:center;letter-spacing:0.05em">
+      Forgotten your screen name or PIN? <a href="mailto:worldguff@kidaxo.resend.app?subject=forgot%20username&body=PUT%20HERE%20YOUR%20REAL%20NAME%20AND%20BEST%20GUESS%20OF%20YOUR%20USER%20NAME.%20I'LL%20REMIND%20YOU.%20LOVE%20GUFFBOT" style="color:var(--mustard);text-decoration:none">GuffBot will remind you →</a>
     </p>
   </div>
 
-  <!-- STATUS READOUT — shown to logged-in users only. Live data from the API.
-       Sits above the CTAs: status first, then action. -->
-  <ul class="status-readout" id="status-readout" style="display:none" aria-label="Your World Guff status">
-    <li class="status-row" data-role="pending">
-      <a href="/predictions.html" class="status-link">
-        <span class="status-label">PENDING PICKS</span>
-        <span class="status-value status-loading">…</span>
-      </a>
-    </li>
-    <li class="status-row" data-role="rank">
-      <a href="/leaderboard.html" class="status-link">
-        <span class="status-label">CURRENT RANK</span>
-        <span class="status-value status-loading">…</span>
-      </a>
-    </li>
-    <li class="status-row" data-role="next">
-      <a href="/predictions.html" class="status-link">
-        <span class="status-label">NEXT MATCH</span>
-        <span class="status-value status-loading">…</span>
-      </a>
-    </li>
-  </ul>
+  <!--
+  ═══════════════════════════════════════════════════════════════════
+  REGISTRATION FLOW — hidden for Soccerball Cup 2026 (closed game).
+  Preserve for future tournaments. To reinstate: move this block out
+  of comments, add a "Join up" tab, and restore the register endpoint.
+  ═══════════════════════════════════════════════════════════════════
 
-  <!-- CTAs: two states. The logged-out group is shown by default to avoid
-       flash; the bottom script swaps to the logged-in group if there's a
-       valid session. -->
-  <div class="cta-row" id="cta-logged-out">
-    <a href="/login.html" class="cta-btn primary">Play</a>
-    <a href="/leaderboard.html" class="cta-btn secondary">See the table</a>
-  </div>
-
-  <div class="cta-row cta-row-grouped" id="cta-logged-in" style="display:none">
-    <a href="/predictions.html" class="cta-btn primary" id="cta-make-picks">
-      <span class="cta-label">Make Picks</span><span class="cta-count" id="cta-make-picks-count"></span>
-    </a>
-    <div class="cta-row-secondary">
-      <a href="/scores.html" class="cta-btn secondary">My Scores</a>
-      <a href="/leaderboard.html" class="cta-btn secondary">See the Table</a>
+  <div id="form-register">
+    <div class="form-group">
+      <label for="reg-real-name">Your real name</label>
+      <input type="text" id="reg-real-name" placeholder="e.g. James Bond" autocomplete="name" maxlength="50">
+      <p class="field-help">Just so your friends recognise you. Visible to other players, never public.</p>
     </div>
+    <div class="form-group">
+      <label for="reg-screen-name">Your screen name</label>
+      <input type="text" id="reg-screen-name" placeholder="e.g. Jonesy" autocomplete="username" maxlength="20">
+      <p class="field-help">What you'll be known as in the game — and what you'll <strong>log in with</strong>, so make it memorable.</p>
+      <div id="reg-suggestions" class="reg-suggestions" style="display:none"></div>
+    </div>
+    <div class="form-group">
+      <label for="reg-pin">Choose a PIN</label>
+      <input type="password" id="reg-pin" placeholder="4–6 digits" maxlength="6" inputmode="numeric" autocomplete="new-password">
+    </div>
+    <div class="form-group">
+      <label for="reg-pin2">Confirm PIN</label>
+      <input type="password" id="reg-pin2" placeholder="Same again" maxlength="6" inputmode="numeric" autocomplete="new-password">
+    </div>
+    <button class="btn btn-full" onclick="doRegister()">I'm in — let's go!</button>
   </div>
 
-  <!-- Feature list — marketing for logged-out visitors only. -->
-  <ul class="feature-list" id="feature-list">
-    <li>Predict each match <em>any time</em> — right up to <em>kick-off</em></li>
-    <li>Knockout games appear <em>as the tournament progresses</em></li>
-    <li>Live table and <em>daily stats nerdery</em></li>
-    <li>Guff-rich, time-poor? <em>Auto-pick</em> 🤖 is your friend</li>
-    <li>Score for the <em>correct result</em>. Score more for the <em>exact result</em></li>
-    <li>Later rounds and <em>special matches</em> score higher</li>
-  </ul>
+  async function doRegister() {
+    const realName   = document.getElementById("reg-real-name").value.trim();
+    const screenName = document.getElementById("reg-screen-name").value.trim();
+    const pin        = document.getElementById("reg-pin").value.trim();
+    const pin2       = document.getElementById("reg-pin2").value.trim();
+    const sugEl = document.getElementById("reg-suggestions");
+    sugEl.style.display = "none";
+    sugEl.innerHTML = "";
+    if (!realName || !screenName || !pin) return setLoginMsg("Fill in all fields", "error");
+    if (screenName.length < 2 || screenName.length > 20) return setLoginMsg("Screen name must be 2–20 characters", "error");
+    if (!/^[A-Za-z0-9 ]+$/.test(screenName)) return setLoginMsg("Screen name: letters, numbers and spaces only", "error");
+    if (realName.length < 2 || realName.length > 50) return setLoginMsg("Real name must be 2–50 characters", "error");
+    if (!/^[A-Za-z .'-]+$/.test(realName)) return setLoginMsg("Real name: letters, spaces, hyphens and apostrophes only", "error");
+    if (pin !== pin2) return setLoginMsg("PINs don't match", "error");
+    if (!/^\d{4,6}$/.test(pin)) return setLoginMsg("PIN must be 4–6 digits", "error");
+    try {
+      const data = await api("/register", {
+        method: "POST",
+        body: JSON.stringify({ screen_name: screenName, real_name: realName, pin })
+      });
+      localStorage.setItem("wg_token", data.token);
+      window.location.href = "/predictions.html";
+    } catch (e) {
+      if (/already taken/i.test(e.message)) {
+        const res = await fetch("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ screen_name: screenName, real_name: realName, pin })
+        });
+        const data = await res.json();
+        const sugs = data.suggestions || [];
+        if (sugs.length > 0) {
+          setLoginMsg("That screen name is already taken — try one of these:", "error");
+          sugEl.innerHTML = `
+            <div class="reg-suggestions-label">Available alternatives</div>
+            <div class="reg-suggestion-chips">
+              ${sugs.map(s => `<button class="reg-suggestion" onclick="pickSuggestion('${s.replace(/'/g, "\\'")}')">${s}</button>`).join("")}
+            </div>`;
+          sugEl.style.display = "";
+        } else {
+          setLoginMsg(data.error || "That screen name is already taken", "error");
+        }
+      } else {
+        setLoginMsg(e.message, "error");
+      }
+    }
+  }
+
+  function pickSuggestion(name) {
+    document.getElementById("reg-screen-name").value = name;
+    document.getElementById("reg-screen-name").focus();
+    document.getElementById("reg-suggestions").style.display = "none";
+    setLoginMsg("", "");
+  }
+
+  Input sanitisers for registration fields:
+  document.getElementById("reg-screen-name").addEventListener("input", e => {
+    e.target.value = e.target.value.replace(/[^A-Za-z0-9 ]/g, "");
+  });
+  document.getElementById("reg-real-name").addEventListener("input", e => {
+    e.target.value = e.target.value.replace(/[^A-Za-z .'-]/g, "");
+  });
+  ═══════════════════════════════════════════════════════════════════
+  END REGISTRATION FLOW
+  ═══════════════════════════════════════════════════════════════════
+  -->
 
   <div class="ops-footer">
     World Guff Ops · <span class="stardate">Stardate 2026.130</span> · Status Nominal
@@ -529,165 +339,49 @@
 <script>
   (function() {
     const user = getUser();
-    if (!user) return;  // Logged-out view is already the default markup.
+    if (user) {
+      // Logged in — redirect immediately, using live-status to pick destination.
+      // Hide the login form to avoid a flash while the fetch resolves.
+      document.getElementById("section-logged-out").style.display = "none";
 
-    // ── Toggle visible blocks: marketing → status; logged-out → logged-in CTAs.
-    document.getElementById("marketing-block").style.display = "none";
-    document.getElementById("feature-list").style.display = "none";
-    document.getElementById("cta-logged-out").style.display = "none";
-    document.getElementById("cta-logged-in").style.display = "";
-    document.getElementById("status-readout").style.display = "";
-
-    // ── Format helpers ────────────────────────────────────────────────
-    function esc(s) {
-      return String(s == null ? "" : s)
-        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      fetch("/api/live-status")
+        .then(r => r.json())
+        .catch(() => null)
+        .then(liveData => {
+          const hasLive = liveData && liveData.live && liveData.live.length > 0;
+          window.location.replace(hasLive ? "/live-match.html" : "/predictions.html");
+        });
+      return;
     }
 
-    function durationUntil(utcStr) {
-      const diff = new Date(utcStr) - Date.now();
-      if (diff <= 0) return null;
-      const h = Math.floor(diff / 3600000);
-      const m = Math.floor((diff % 3600000) / 60000);
-      if (h >= 48) return `${Math.floor(h / 24)}d`;
-      if (h >= 1)  return m > 0 ? `${h}h ${m}m` : `${h}h`;
-      return `${m}m`;
+    // ── Login ─────────────────────────────────────────────────────────
+    function setLoginMsg(text, type) {
+      const el = document.getElementById("login-msg");
+      el.textContent = text;
+      el.className = "msg" + (type ? " " + type : "");
     }
 
-    function kickoffShort(utcStr) {
-      const d = new Date(utcStr);
-      const today = new Date();
-      const isSameDay =
-        d.toLocaleDateString("en-GB", { timeZone: "Europe/London" }) ===
-        today.toLocaleDateString("en-GB", { timeZone: "Europe/London" });
-      const time = d.toLocaleTimeString("en-GB", {
-        timeZone: "Europe/London", hour: "2-digit", minute: "2-digit"
-      });
-      if (isSameDay) return `${time} UK today`;
-      const dayLabel = d.toLocaleDateString("en-GB", {
-        timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short"
-      });
-      return `${dayLabel} · ${time} UK`;
-    }
+    window.doLogin = async function() {
+      const name = document.getElementById("login-name").value.trim();
+      const pin  = document.getElementById("login-pin").value.trim();
+      if (!name || !pin) return setLoginMsg("Enter your name and PIN", "error");
+      try {
+        const data = await api("/login", { method: "POST", body: JSON.stringify({ name, pin }) });
+        localStorage.setItem("wg_token", data.token);
+        window.location.href = "/predictions.html";
+      } catch (e) { setLoginMsg(e.message, "error"); }
+    };
 
-    // ── Update one row ────────────────────────────────────────────────
-    function setRow(role, html, href) {
-      const row = document.querySelector(`.status-row[data-role="${role}"]`);
-      if (!row) return;
-      const valEl = row.querySelector(".status-value");
-      if (valEl) {
-        valEl.classList.remove("status-loading");
-        valEl.innerHTML = html;
-      }
-      if (href) {
-        const link = row.querySelector(".status-link");
-        if (link) link.setAttribute("href", href);
-      }
-    }
-
-    // ── Fetch & render ────────────────────────────────────────────────
-    Promise.all([
-      api("/my-predictions").catch(e => ({ _err: e })),
-      api("/leaderboard").catch(e => ({ _err: e })),
-    ]).then(([preds, board]) => {
-      // ── Pending picks ─────────────────────────────────────────────
-      if (preds && !preds._err) {
-        const fixtures = preds.fixtures || [];
-        const gps = preds.general_predictions || [];
-
-        // Pending matches: not locked, no prediction yet
-        const pendingMatches = fixtures.filter(f => !f.locked && !f.prediction);
-        // Pending GPs: not locked, no response yet
-        const pendingGps = gps.filter(g => !g.locked && !g.my_response);
-        const totalPending = pendingMatches.length + pendingGps.length;
-
-        // Earliest upcoming deadline among any open item
-        const openDeadlines = [];
-        for (const f of fixtures) {
-          if (!f.locked) openDeadlines.push(f.kickoff_utc);
-        }
-        for (const g of gps) {
-          if (!g.locked && g.deadline_utc) openDeadlines.push(g.deadline_utc);
-        }
-        openDeadlines.sort();
-        const nextDeadline = openDeadlines[0] || null;
-        const nextDeadlineIn = nextDeadline ? durationUntil(nextDeadline) : null;
-
-        let pendingHtml;
-        if (totalPending === 0) {
-          // All caught up
-          if (nextDeadlineIn) {
-            pendingHtml = `<span class="accent-green">✓ All in</span> <span class="dim">· next deadline in ${nextDeadlineIn}</span>`;
-          } else if (openDeadlines.length === 0 && fixtures.length === 0) {
-            pendingHtml = `<span class="dim">No fixtures yet — they appear when the tournament begins</span>`;
-          } else {
-            pendingHtml = `<span class="accent-green">✓ All in</span>`;
-          }
-        } else {
-          // Action needed — make it look urgent
-          const label = totalPending === 1 ? "pick" : "picks";
-          const closes = nextDeadlineIn
-            ? ` <span class="dim">· earliest closes in ${nextDeadlineIn}</span>`
-            : "";
-          pendingHtml = `<span class="accent-red">${totalPending}</span> ${label} to make${closes}`;
-        }
-        setRow("pending", pendingHtml, "/predictions.html");
-
-        // Mirror the pending count onto the Make Picks button.
-        // Hidden when zero so the button reads cleanly as "Make Picks".
-        const countEl = document.getElementById("cta-make-picks-count");
-        if (countEl) {
-          countEl.textContent = totalPending > 0 ? `(${totalPending})` : "";
-        }
-
-        // ── Next match ────────────────────────────────────────────────
-        // Earliest unlocked match (next to kick off). Falls back to "no fixtures".
-        const upcomingMatches = fixtures
-          .filter(f => !f.locked)
-          .sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
-        const nextMatch = upcomingMatches[0];
-        if (nextMatch) {
-          const ko = kickoffShort(nextMatch.kickoff_utc);
-          const flagA = nextMatch.flag_a || "🏴";
-          const flagB = nextMatch.flag_b || "🏴";
-          setRow(
-            "next",
-            `${flagA} ${esc(nextMatch.team_a)} v ${esc(nextMatch.team_b)} ${flagB} <span class="dim">· ${esc(ko)}</span>`,
-            "/predictions.html"
-          );
-        } else if (fixtures.length === 0) {
-          setRow("next", `<span class="dim">No fixtures yet</span>`);
-        } else {
-          // All matches have kicked off / completed
-          setRow("next", `<span class="dim">Tournament wrapping up — head to scores</span>`, "/scores.html");
-        }
-      } else {
-        // /my-predictions failed
-        setRow("pending", `<span class="dim">Couldn't load</span>`);
-        setRow("next", `<span class="dim">Couldn't load</span>`);
-      }
-
-      // ── Rank ──────────────────────────────────────────────────────
-      if (board && !board._err && board.leaderboard) {
-        const me = board.leaderboard.find(p => p.player_id === user.player_id);
-        if (me) {
-          const pts = me.points != null ? me.points : 0;
-          const total = board.leaderboard.length;
-          const medal = me.rank === 1 ? "🥇 " : me.rank === 2 ? "🥈 " : me.rank === 3 ? "🥉 " : "";
-          setRow(
-            "rank",
-            `${medal}<span class="accent">${me.rank}</span> of ${total} <span class="dim">· ${pts} pt${pts !== 1 ? "s" : ""}</span>`,
-            "/leaderboard.html"
-          );
-        } else {
-          // Player not yet on the board (no preds made at all)
-          setRow("rank", `<span class="dim">Make some picks to appear on the table</span>`, "/predictions.html");
-        }
-      } else {
-        setRow("rank", `<span class="dim">Couldn't load</span>`);
-      }
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Enter") return;
+      if (!getUser()) doLogin();
     });
+
+    document.getElementById("login-name").addEventListener("input", e => {
+      e.target.value = e.target.value.replace(/[^A-Za-z0-9 ]/g, "");
+    });
+
+    function esc(s) { return s; } // unused — kept to avoid reference errors if login.html JS ever gets merged back
   })();
 </script>
 </body>
