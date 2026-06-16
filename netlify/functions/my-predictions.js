@@ -9,8 +9,8 @@ exports.handler = async (event) => {
 
   // Pull everything we need in parallel
   const [fixtureRows, predRows, gpRows, gpResponseRows] = await Promise.all([
-    getRange("fixtures!A:L"),
-    getRange("predictions!A:G"),
+    getRange("fixtures!A:Z"),
+    getRange("predictions!A:Z"),
     getRange("general_predictions!A:H"),
     getRange("gp_responses!A:F"),
   ]);
@@ -38,6 +38,12 @@ exports.handler = async (event) => {
       const points_exact = parseInt(f.points_exact || "5");
       const double_points = points_result >= 4 || points_exact >= 10;
 
+      // Advancement bonus on offer for this fixture (knockouts only). Sent so
+      // the predictions page can show the "+N" next to the shootout picker.
+      const points_advance = f.points_advance !== "" && f.points_advance != null
+        ? parseInt(f.points_advance)
+        : null;
+
       return {
         fixture_id: f.fixture_id,
         team_a: f.team_a,
@@ -52,11 +58,13 @@ exports.handler = async (event) => {
         actual_b: hasResult ? parseInt(f.score_b) : null,
         points_result,
         points_exact,
+        points_advance,
         double_points,
         prediction: pred
           ? {
               pred_a: parseInt(pred.pred_a),
               pred_b: parseInt(pred.pred_b),
+              pred_advance: pred.pred_advance || "",
               points_awarded:
                 pred.points_awarded !== "" ? parseInt(pred.points_awarded) : null,
             }
