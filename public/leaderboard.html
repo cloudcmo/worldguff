@@ -445,7 +445,7 @@ function renderBanner(state) {
         <span class="live-score">${m.score_a}<span style="opacity:0.5">–</span>${m.score_b}</span>
         <span class="live-team">${esc(m.team_b)}</span>
         <span class="live-flag">${m.flag_b || "🏴"}</span>
-        <span class="live-minute">${esc(m.minute)}'</span>
+        <span class="live-minute">${esc(m.minute)}${m.injuryTime ? '+' + m.injuryTime : ""}'</span>
       </div>`).join("");
     mount.innerHTML = `
       <a href="/live-match" class="live-banner is-live" style="text-decoration:none;display:block;cursor:pointer;">

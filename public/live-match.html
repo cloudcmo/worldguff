@@ -491,7 +491,7 @@ function renderLiveMatch(m, lastSyncAt) {
       </div>
       <div class="lm-score-foot">
         <span class="lm-live-dot"></span>
-        <span class="lm-minute">${esc(m.minute || "0")}'</span>
+        <span class="lm-minute">${esc(m.minute || "0")}${m.injuryTime ? '+' + m.injuryTime : ""}'</span>
         ${syncLabel}
       </div>
     </div>
@@ -605,10 +605,12 @@ async function pollScores() {
         const newScoreA = live.score_a != null ? parseInt(live.score_a) : match.score_a;
         const newScoreB = live.score_b != null ? parseInt(live.score_b) : match.score_b;
         const newMinute = live.minute != null ? String(live.minute) : match.minute;
-        if (newScoreA !== match.score_a || newScoreB !== match.score_b || newMinute !== match.minute) {
+        const newInjuryTime = live.injuryTime != null ? live.injuryTime : match.injuryTime;
+        if (newScoreA !== match.score_a || newScoreB !== match.score_b || newMinute !== match.minute || newInjuryTime !== match.injuryTime) {
           match.score_a = newScoreA;
           match.score_b = newScoreB;
           match.minute = newMinute;
+          match.injuryTime = newInjuryTime;
           changed = true;
         }
       } else {
