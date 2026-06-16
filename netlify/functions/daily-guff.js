@@ -513,6 +513,10 @@ exports.handler = async (event) => {
         is_shock: isShock,
         consensus_pct: dominantPct,
         consensus_result: dominantResult,
+        consensus_label:
+          dominantResult === "H" ? f.team_a :
+          dominantResult === "A" ? f.team_b :
+          "Draw",
         total_goals: actualA + actualB,
       };
     });
