@@ -38,6 +38,7 @@
 "use strict";
 
 const { getRange, toObjects, respond } = require("./_sheets");
+const { getBroadcaster } = require("./_broadcasters");
 
 const SITE = "https://guffbot.co.uk";
 const LEADERBOARD_URL = `${SITE}/leaderboard.html`;
@@ -118,12 +119,13 @@ function buildTitle(fx) {
   return `${flag(fx.flag_a)} ${a} ${middle} ${b} ${flag(fx.flag_b)}`;
 }
 
-// A short context line for the body: round/group + the standing instruction
-// that the score lands here after full-time.
+// A short context line for the body: round/group + broadcaster + score/status.
 function buildDescription(fx) {
   const bits = [];
   const round = fx.round || fx.stage || fx.group || "";
   if (round) bits.push(String(round));
+  const broadcaster = getBroadcaster(fx.team_a, fx.team_b);
+  if (broadcaster) bits.push(`Watch live on ${broadcaster} (UK)`);
   if (isFinished(fx) && hasScore(fx)) {
     bits.push("Full time.");
   } else {

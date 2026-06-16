@@ -10,6 +10,7 @@
 //   }
 
 const { getRange, toObjects, isTrue, respond } = require("./_sheets");
+const { getBroadcaster } = require("./_broadcasters");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
@@ -74,6 +75,7 @@ exports.handler = async (event) => {
           flag_a: upcomingFixtures[0].flag_a || "",
           flag_b: upcomingFixtures[0].flag_b || "",
           kickoff_utc: upcomingFixtures[0].kickoff_utc,
+          broadcaster: getBroadcaster(upcomingFixtures[0].team_a, upcomingFixtures[0].team_b),
         }
       : null;
 
