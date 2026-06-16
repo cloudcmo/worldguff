@@ -1,29 +1,57 @@
 // Leaderboard endpoint.
 //
 // Returns the ranking plus, for each player, a `delta` field showing how
-// many points they're earning (or have just earned) from the "anchor"
-// match. The anchor is the current live match if one is in play, otherwise
-// the most recently finished match. When no live or finished match exists,
-// the response carries `anchor: null` and every player's `delta` is null —
-// the UI then hides the delta column entirely.
+// many points they've earned in the current game day (or the most recent
+// game day that had scored fixtures, if today's haven't started yet).
 //
-// Anchor selection uses live_state.live as the source of truth for "in
-// play right now" — not score-population in the fixtures sheet, because
-// sync-scores writes the running score there throughout the match, not
-// just at full-time. This matches the rule the Live Match page now uses.
+// A "game day" uses the same 07:00 UK offset as daily-guff.js, which
+// correctly groups all World Cup matches (earliest ~18:00 UK, latest
+// ~04:00 UK) into a single calendar day regardless of the UTC date.
 //
-// Response shape (unchanged keys preserved; only `delta` per player and
-// `anchor` top-level are new):
+// delta is null when no game day data exists at all (very start of
+// tournament). 0 means the game day exists but the player scored nothing.
+//
+// `anchor` is preserved for the live match banner; it is independent of
+// the delta and still reflects the currently-live (or most-recent) match.
+//
+// Response shape:
 //   {
 //     leaderboard: [{ ..., delta: number | null }],
 //     total_fixtures,
-//     anchor: { is_live, team_a, team_b, flag_a, flag_b, score_a, score_b, minute? } | null
+//     anchor: { is_live, team_a, team_b, ... } | null,
+//     game_day_label: "Today" | "Yesterday" | "Tue 17 Jun" | null,
+//     game_day_is_today: bool,
+//     game_day_match_count: number,
 //   }
-//
-// Response is identical for every viewer, so the existing shared edge
-// cache (60s) still applies.
 
 const { getRange, toObjects, isTrue, respond } = require("./_sheets");
+
+// ── Guff-day helpers (mirrors daily-guff.js) ───────────────────────────
+const GUFF_DAY_OFFSET_HOURS = 7;
+
+function londonDateKey(utcStr) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date(utcStr));
+  return `${parts.find(p => p.type === "year").value}-${parts.find(p => p.type === "month").value}-${parts.find(p => p.type === "day").value}`;
+}
+
+function guffDayKey(utcStr) {
+  const shifted = new Date(new Date(utcStr).getTime() - GUFF_DAY_OFFSET_HOURS * 3600 * 1000);
+  return londonDateKey(shifted.toISOString());
+}
+
+function currentGuffDayKey() {
+  const nowShifted = new Date(Date.now() - GUFF_DAY_OFFSET_HOURS * 3600 * 1000);
+  return londonDateKey(nowShifted.toISOString());
+}
+
+function dayBefore(k) {
+  const d = new Date(`${k}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return londonDateKey(d.toISOString());
+}
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
@@ -105,41 +133,98 @@ exports.handler = async (event) => {
     }
   }
 
-  // ── Delta calculator (per player) ───────────────────────────────────
-  // Computed on-the-fly using the fixture's points_result / points_exact
-  // columns. This works identically for both live and finished anchors —
-  // we don't need to wait for score.js to write points_awarded for the
-  // live case. For finished anchors, it produces the same number that
-  // score.js would have written, since the scoring rule is the same.
-  function computeDelta(playerPreds) {
-    if (!anchorFixture) return null;
+  // ── Game-day selection ───────────────────────────────────────────────
+  // Find which game day to show delta for. Prefer the current guff day
+  // if it has any scored/live fixtures; otherwise fall back to the most
+  // recent past guff day that does.
+  const todayGuffKey = currentGuffDayKey();
 
-    const pred = playerPreds.find(
-      (p) => p.fixture_id === anchorFixture.fixture_id
-    );
-    if (!pred || pred.pred_a === "" || pred.pred_b === "") return 0;
+  const fixByGuffDay = {};
+  for (const f of liveFixturesAll) {
+    if (!f.kickoff_utc) continue;
+    const k = guffDayKey(f.kickoff_utc);
+    if (!fixByGuffDay[k]) fixByGuffDay[k] = [];
+    fixByGuffDay[k].push(f);
+  }
 
-    const predA = parseInt(pred.pred_a);
-    const predB = parseInt(pred.pred_b);
-    if (isNaN(predA) || isNaN(predB)) return 0;
+  // Days with at least one scored or live fixture
+  const activeDays = Object.keys(fixByGuffDay)
+    .filter(k => fixByGuffDay[k].some(f =>
+      liveFixtureIds.has(f.fixture_id) ||
+      (f.score_a !== "" && f.score_b !== "")
+    ))
+    .sort();
 
-    let scoreA, scoreB;
-    if (anchorIsLive) {
-      const live = liveById[anchorFixture.fixture_id] || {};
-      scoreA = live.score_a != null ? parseInt(live.score_a) : 0;
-      scoreB = live.score_b != null ? parseInt(live.score_b) : 0;
+  let gameDayKey = null;
+  let gameDayIsToday = false;
+
+  if (activeDays.includes(todayGuffKey)) {
+    gameDayKey = todayGuffKey;
+    gameDayIsToday = true;
+  } else if (activeDays.length > 0) {
+    gameDayKey = activeDays[activeDays.length - 1];
+    gameDayIsToday = false;
+  }
+
+  const gameDayFixtures = gameDayKey ? (fixByGuffDay[gameDayKey] || []) : [];
+
+  // Human-readable label for the delta column header
+  let gameDayLabel = null;
+  if (gameDayKey) {
+    if (gameDayIsToday) {
+      gameDayLabel = "Today";
+    } else if (gameDayKey === dayBefore(todayGuffKey)) {
+      gameDayLabel = "Yesterday";
     } else {
-      scoreA = parseInt(anchorFixture.score_a);
-      scoreB = parseInt(anchorFixture.score_b);
+      gameDayLabel = new Date(`${gameDayKey}T12:00:00Z`).toLocaleDateString("en-GB", {
+        timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short",
+      });
     }
-    if (isNaN(scoreA) || isNaN(scoreB)) return 0;
+  }
 
-    const pointsResult = parseInt(anchorFixture.points_result || "2");
-    const pointsExact = parseInt(anchorFixture.points_exact || "5");
+  // Count fixtures in the game day that have a score (or are live)
+  const gameDayMatchCount = gameDayFixtures.filter(f =>
+    liveFixtureIds.has(f.fixture_id) || (f.score_a !== "" && f.score_b !== "")
+  ).length;
 
-    if (predA === scoreA && predB === scoreB) return pointsExact;
-    if (Math.sign(predA - predB) === Math.sign(scoreA - scoreB)) return pointsResult;
-    return 0;
+  // ── Delta calculator (per player) ───────────────────────────────────
+  // Sums points across all scored/live fixtures in the active game day.
+  // Uses on-the-fly scoring (same formula as sync-scores) so it works for
+  // live matches before points_awarded has been written to the sheet.
+  function computeDelta(playerPreds) {
+    if (!gameDayFixtures.length) return null;
+
+    let total = 0;
+    for (const f of gameDayFixtures) {
+      const isLiveNow = liveFixtureIds.has(f.fixture_id);
+      const hasScore = f.score_a !== "" && f.score_b !== "";
+      if (!isLiveNow && !hasScore) continue; // not scored yet today
+
+      const pred = playerPreds.find(p => p.fixture_id === f.fixture_id);
+      if (!pred || pred.pred_a === "" || pred.pred_b === "") continue;
+
+      const predA = parseInt(pred.pred_a);
+      const predB = parseInt(pred.pred_b);
+      if (isNaN(predA) || isNaN(predB)) continue;
+
+      let scoreA, scoreB;
+      if (isLiveNow) {
+        const live = liveById[f.fixture_id] || {};
+        scoreA = live.score_a != null ? parseInt(live.score_a) : 0;
+        scoreB = live.score_b != null ? parseInt(live.score_b) : 0;
+      } else {
+        scoreA = parseInt(f.score_a);
+        scoreB = parseInt(f.score_b);
+      }
+      if (isNaN(scoreA) || isNaN(scoreB)) continue;
+
+      const pointsResult = parseInt(f.points_result || "2");
+      const pointsExact  = parseInt(f.points_exact  || "5");
+
+      if (predA === scoreA && predB === scoreB) total += pointsExact;
+      else if (Math.sign(predA - predB) === Math.sign(scoreA - scoreB)) total += pointsResult;
+    }
+    return total;
   }
 
   // ── Build board ─────────────────────────────────────────────────────
@@ -241,7 +326,14 @@ exports.handler = async (event) => {
 
   return respond(
     200,
-    { leaderboard: board, total_fixtures, anchor: anchorInfo },
+    {
+      leaderboard: board,
+      total_fixtures,
+      anchor: anchorInfo,
+      game_day_label: gameDayLabel,
+      game_day_is_today: gameDayIsToday,
+      game_day_match_count: gameDayMatchCount,
+    },
     {
       "Cache-Control": "public, max-age=30, s-maxage=60",
       "Netlify-CDN-Cache-Control": "public, s-maxage=60",
