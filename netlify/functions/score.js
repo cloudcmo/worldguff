@@ -12,6 +12,20 @@ function getResult(a, b) {
   return "D";
 }
 
+// Advancement bonus. Awarded when a knockout fixture has a decided winner
+// (actual_winner = "A"/"B") and the player's advancement pick matches it.
+// Returns 0 for group games (no points_advance) or unmatched picks. Kept
+// identical to the same helper in sync-scores.js so the manual recalc and
+// the automatic sync score advancement the same way.
+function advanceBonus(predAdvance, actualWinner, pointsAdvanceRaw) {
+  const aw = String(actualWinner || "");
+  const pa = String(predAdvance || "");
+  if ((aw !== "A" && aw !== "B") || (pa !== "A" && pa !== "B")) return 0;
+  const pts = parseInt(pointsAdvanceRaw || "0", 10);
+  if (!pts || isNaN(pts)) return 0;
+  return pa === aw ? pts : 0;
+}
+
 // Normalise a string for comparison: trim, lowercase, collapse whitespace
 function normalise(s) {
   return String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -38,8 +52,8 @@ exports.handler = async (event) => {
 
   // Pull everything we need
   const [fixtureRows, predRows, gpRows, gpResponseRows] = await Promise.all([
-    getRange("fixtures!A:L"),
-    getRange("predictions!A:G"),
+    getRange("fixtures!A:Z"),
+    getRange("predictions!A:Z"),
     getRange("general_predictions!A:H"),
     getRange("gp_responses!A:F"),
   ]);
@@ -77,13 +91,22 @@ exports.handler = async (event) => {
       const pointsResult = parseInt(fixture.points_result || "2");
       const pointsExact = parseInt(fixture.points_exact || "5");
 
+      let scorePts;
       if (predA === actualA && predB === actualB) {
-        pointsAwarded = pointsExact;
+        scorePts = pointsExact;
       } else if (getResult(predA, predB) === getResult(actualA, actualB)) {
-        pointsAwarded = pointsResult;
+        scorePts = pointsResult;
       } else {
-        pointsAwarded = 0;
+        scorePts = 0;
       }
+
+      // Advancement bonus (knockouts), folded into the same points cell.
+      const bonus = advanceBonus(
+        obj.pred_advance,
+        fixture.actual_winner,
+        fixture.points_advance
+      );
+      pointsAwarded = scorePts + bonus;
     }
 
     if (predPointsIdx >= 0) {
