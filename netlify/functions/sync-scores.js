@@ -170,6 +170,32 @@ function scoreOnePrediction(predA, predB, actA, actB, pointsResult, pointsExact)
   return 0;
 }
 
+// Knockout-stage detection — mirrors the predictions page so the two agree
+// on which fixtures carry an advancement pick.
+function isKnockoutStage(stage) {
+  if (!stage) return false;
+  const s = String(stage).toLowerCase();
+  return (
+    s.startsWith("round of") ||
+    s.startsWith("quarter") ||
+    s.startsWith("semi") ||
+    s.startsWith("third") ||
+    s === "final"
+  );
+}
+
+// Advancement bonus. Awarded when a knockout fixture has a decided winner
+// (actual_winner = "A"/"B") and the player's advancement pick matches it.
+// Returns 0 for group games (no points_advance) or unmatched picks.
+function advanceBonus(predAdvance, actualWinner, pointsAdvanceRaw) {
+  const aw = String(actualWinner || "");
+  const pa = String(predAdvance || "");
+  if ((aw !== "A" && aw !== "B") || (pa !== "A" && pa !== "B")) return 0;
+  const pts = parseInt(pointsAdvanceRaw || "0", 10);
+  if (!pts || isNaN(pts)) return 0;
+  return pa === aw ? pts : 0;
+}
+
 // Extract the score that predictions should be judged against.
 //
 // Players predict the FULL-TIME score, where "full time" means after extra
@@ -336,7 +362,7 @@ exports.handler = async (event, context) => {
     // ── Read sheet state ──────────────────────────────────────
     const [fixtureRows, predRows, flagsRows] = await Promise.all([
       getRange("fixtures!A:Z"),
-      getRange("predictions!A:G"),
+      getRange("predictions!A:Z"),
       getRange("team_flags!A:B").catch(() => []),
     ]);
 
@@ -406,7 +432,9 @@ exports.handler = async (event, context) => {
     const liveSnapshot = [];
     const fixtureScoreUpdates = [];
     const fixtureNameUpdates = [];
+    const fixtureWinnerUpdates = [];
     let scoresChanged = false;
+    let winnersChanged = false;
 
     for (const apiMatch of apiMatches) {
       const homeName = apiMatch.homeTeam && apiMatch.homeTeam.name;
@@ -486,6 +514,33 @@ exports.handler = async (event, context) => {
           });
         }
       }
+
+      // ── ADVANCEMENT WINNER (knockouts only) ────────────────
+      // When a knockout match finishes, record who actually went through
+      // (A/B) and whether it took penalties. The API's score.winner reflects
+      // the overall result including any shootout, which is exactly the
+      // "who advances" answer we score the advancement pick against.
+      if (isKnockoutStage(sheetRow.stage) && status === "FINISHED") {
+        const apiScore = apiMatch.score || {};
+        const winner = apiScore.winner || "";
+        const duration = apiScore.duration || "";
+        const actualWinner =
+          winner === "HOME_TEAM" ? "A" : winner === "AWAY_TEAM" ? "B" : "";
+        const wentToPens = duration === "PENALTY_SHOOTOUT" ? "TRUE" : "FALSE";
+        if (actualWinner) {
+          const sheetWinner = String(sheetRow.actual_winner ?? "");
+          const sheetPens = String(sheetRow.went_to_pens ?? "");
+          if (sheetWinner !== actualWinner || sheetPens !== wentToPens) {
+            winnersChanged = true;
+            fixtureWinnerUpdates.push({
+              rowNumber: sheetRowIdx,
+              fixture_id: sheetRow.fixture_id,
+              actual_winner: actualWinner,
+              went_to_pens: wentToPens,
+            });
+          }
+        }
+      }
     }
 
     // ── Apply knockout name updates ────────────────────────────
@@ -555,9 +610,27 @@ exports.handler = async (event, context) => {
       }
     }
 
+    // ── Apply advancement winner updates (knockouts) ───────────
+    const idxActualWinner = fixtureHeaders.indexOf("actual_winner");
+    const idxWentToPens = fixtureHeaders.indexOf("went_to_pens");
+    if (fixtureWinnerUpdates.length > 0 && idxActualWinner !== -1) {
+      for (const u of fixtureWinnerUpdates) {
+        await batchUpdate(
+          `fixtures!${colLetter(idxActualWinner)}${u.rowNumber}`,
+          [[u.actual_winner]]
+        );
+        if (idxWentToPens !== -1) {
+          await batchUpdate(
+            `fixtures!${colLetter(idxWentToPens)}${u.rowNumber}`,
+            [[u.went_to_pens]]
+          );
+        }
+      }
+    }
+
     // ── Recalculate points for affected fixtures ───────────────
     let predsRecalculated = 0;
-    if (scoresChanged) {
+    if (scoresChanged || winnersChanged) {
       const refreshedFixturesRows = await getRange("fixtures!A:Z");
       const refreshedFixtures = toObjects(refreshedFixturesRows);
       const fixtureMap = {};
@@ -565,18 +638,24 @@ exports.handler = async (event, context) => {
         if (f.fixture_id) fixtureMap[f.fixture_id] = f;
       }
 
-      const changedFixtureIds = new Set(
-        fixtureScoreUpdates
+      // Recalc any fixture whose score OR advancement winner just changed.
+      // The winner case matters because a knockout that stays 0-0 and is
+      // settled on penalties has no score change at full time, yet its
+      // advancement bonus still needs awarding.
+      const changedFixtureIds = new Set([
+        ...fixtureScoreUpdates
           .map((u) => fixtures[u.rowNumber - 2])
           .filter(Boolean)
-          .map((f) => f.fixture_id)
-      );
+          .map((f) => f.fixture_id),
+        ...fixtureWinnerUpdates.map((u) => u.fixture_id),
+      ]);
 
       const predHeaders = predRows[0] || [];
       const idxPredA = predHeaders.indexOf("pred_a");
       const idxPredB = predHeaders.indexOf("pred_b");
       const idxFixId = predHeaders.indexOf("fixture_id");
       const idxPoints = predHeaders.indexOf("points_awarded");
+      const idxPredAdvance = predHeaders.indexOf("pred_advance");
 
       if (idxPredA >= 0 && idxPredB >= 0 && idxFixId >= 0 && idxPoints >= 0) {
         const colPoints = colLetter(idxPoints);
@@ -602,7 +681,7 @@ exports.handler = async (event, context) => {
           const pointsResult = parseInt(fixture.points_result || "2");
           const pointsExact = parseInt(fixture.points_exact || "5");
 
-          const newPoints = scoreOnePrediction(
+          const scorePts = scoreOnePrediction(
             predA,
             predB,
             actA,
@@ -610,6 +689,15 @@ exports.handler = async (event, context) => {
             pointsResult,
             pointsExact
           );
+          // Advancement bonus, folded into the same points_awarded cell.
+          const predAdvance = idxPredAdvance >= 0 ? row[idxPredAdvance] : "";
+          const bonus = advanceBonus(
+            predAdvance,
+            fixture.actual_winner,
+            fixture.points_advance
+          );
+          const newPoints = scorePts + bonus;
+
           const oldPoints = String(row[idxPoints] ?? "");
           if (oldPoints !== String(newPoints)) {
             const sheetRowNum = r + 1;
