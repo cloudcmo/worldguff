@@ -38,6 +38,7 @@
 "use strict";
 
 const { getRange, toObjects, respond } = require("./_sheets");
+const { getBroadcaster } = require("./_broadcasters");
 
 const SITE = "https://guffbot.co.uk";
 const LEADERBOARD_URL = `${SITE}/leaderboard.html`;
@@ -118,12 +119,13 @@ function buildTitle(fx) {
   return `${flag(fx.flag_a)} ${a} ${middle} ${b} ${flag(fx.flag_b)}`;
 }
 
-// A short context line for the body: round/group + the standing instruction
-// that the score lands here after full-time.
+// A short context line for the body: round/group + broadcaster + score/status.
 function buildDescription(fx) {
   const bits = [];
   const round = fx.round || fx.stage || fx.group || "";
   if (round) bits.push(String(round));
+  const broadcaster = getBroadcaster(fx.team_a, fx.team_b, _broadcasterOverrides);
+  if (broadcaster) bits.push(`Watch live on ${broadcaster} (UK)`);
   if (isFinished(fx) && hasScore(fx)) {
     bits.push("Full time.");
   } else {
@@ -204,16 +206,26 @@ function buildICS(fixtures) {
 // shared _sheets helper), so the feed stays in lockstep with the rest of the
 // site and benefits from the same column conventions.
 async function loadFixtures() {
-  const fixtureRows = await getRange("fixtures!A:L");
-  return toObjects(fixtureRows);
+  const [fixtureRows, broadcasterRows] = await Promise.all([
+    getRange("fixtures!A:L"),
+    getRange("broadcasters!A:B").catch(() => []),
+  ]);
+  const broadcasterOverrides = toObjects(broadcasterRows)
+    .filter(r => r.slug_key && r.broadcaster);
+  return { fixtures: toObjects(fixtureRows), broadcasterOverrides };
 }
 
 /* ── Handler ───────────────────────────────────────────────────────── */
 
+// Module-level overrides, set per-request before buildICS is called.
+// (Avoids threading the array through every helper function.)
+let _broadcasterOverrides = [];
+
 exports.handler = async function (event) {
   if (event && event.httpMethod === "OPTIONS") return respond(200, {});
   try {
-    const fixtures = await loadFixtures();
+    const { fixtures, broadcasterOverrides } = await loadFixtures();
+    _broadcasterOverrides = broadcasterOverrides;
     // Only include fixtures that are actually part of the schedule. We do NOT
     // gate on `live` here (unlike the leaderboard's "fixtures live" count):
     // the calendar deliberately shows ALL 104 from day one, including knockout

@@ -56,3 +56,6 @@
 [functions."sync-scores"]
   schedule = "*/5 * * * *"
 
+[functions."sync-broadcasters"]
+  schedule = "0 8 * * *"
+
