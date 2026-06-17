@@ -120,7 +120,9 @@ function buildTitle(fx) {
   const base = `${flag(fx.flag_a)} ${a} ${middle} ${b} ${flag(fx.flag_b)}`;
   if (finished) return base;
   const broadcaster = getBroadcaster(fx.team_a, fx.team_b, _broadcasterOverrides);
-  return broadcaster ? `${base} · ${broadcaster}` : base;
+  if (!broadcaster) return base;
+  const label = /^itv/i.test(broadcaster) ? `${broadcaster} 🙄` : broadcaster;
+  return `${base} · ${label}`;
 }
 
 // A short context line for the body: round/group + broadcaster + score/status.
