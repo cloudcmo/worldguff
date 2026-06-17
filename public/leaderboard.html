@@ -332,6 +332,19 @@ function formatDelta(d) {
   return ` <span class="lb-delta zero">+0</span>`;
 }
 
+// ── Form guide ───────────────────────────────────────────────
+// form: array of "E" | "R" | "W" | null, oldest→newest, up to 5
+function renderForm(form) {
+  if (!form || !form.length) return `<span class="lb-form"></span>`;
+  const icons = form.map(f => {
+    if (f === "E") return `<span class="lbf lbf-e" title="Exact score">🎯</span>`;
+    if (f === "R") return `<span class="lbf lbf-r" title="Right result">✓</span>`;
+    if (f === "W") return `<span class="lbf lbf-w" title="Wrong">✗</span>`;
+    return `<span class="lbf lbf-n" title="No prediction">·</span>`;
+  }).join("");
+  return `<span class="lb-form">${icons}</span>`;
+}
+
 // ── Header tagline for the leaderboard card ─────────────────
 // Shows the game day context so the +N numbers make sense.
 function headerTagline(data) {
@@ -376,6 +389,7 @@ async function loadLeaderboard() {
       return `<div class="lb-row">
         <span class="lb-rank ${rankClass(p.rank)}">${rankLabel}</span>
         <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${trophies(p.titles)}${adminBadge}${isMe ? " (you)" : ""}</span>
+        ${renderForm(p.form)}
         <span class="lb-pts">${p.points}${formatDelta(p.delta)}</span>
       </div>`;
     }).join("");
