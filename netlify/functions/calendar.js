@@ -43,6 +43,7 @@ const { getBroadcaster } = require("./_broadcasters");
 const SITE = "https://guffbot.co.uk";
 const LEADERBOARD_URL = `${SITE}/leaderboard.html`;
 const LIVE_MATCH_URL = `${SITE}/live-match.html`;
+const KOFI_URL = "https://ko-fi.com/guffbot";
 const CAL_NAME = "World Guff — World Cup Fixtures";
 const CAL_DESC = "All 104 fixtures. Scores fill in after each match. Live scores & table: " + LIVE_MATCH_URL;
 
@@ -138,6 +139,9 @@ function buildDescription(fx) {
     bits.push("Score appears here after the match.");
   }
   bits.push("Live scores & table: " + LIVE_MATCH_URL);
+  // GuffBot's tip jar. World Guff has cost the overlord ~£200 in code and
+  // hosting; tributes fund servers and an eventual weekend in Robo-Vegas.
+  bits.push("☕ World Guff costs your overlord ~£200 in code and hosting. Enjoying the guff? Lob a coin in the Robo-Vegas fund: " + KOFI_URL);
   // Join with REAL newlines; escText() turns them into the literal \n that
   // the iCal TEXT type requires. (Don't pre-escape here, or it double-escapes.)
   return bits.join("\n");

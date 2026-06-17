@@ -366,6 +366,196 @@ function setupAthPromos() {
   // injectAthFooter();
 }
 
+// ── Email capture (next-tournament signup) ────────────────────────────
+// Off by default. Set EMAIL_CAPTURE_ENABLED = true when you want it live.
+//
+// Shows a small strip inside the footer on every logged-in page.
+// Dismissed or submitted state is stored in localStorage forever, so it
+// never pesters anyone twice. Players who aren't logged in don't see it
+// (we want a screen name to store alongside the address).
+//
+// Backend: POST /api/email-signup  →  netlify/functions/email-signup.js
+// That function appends to the "EmailSignups" tab in the Google Sheet.
+
+const EMAIL_CAPTURE_ENABLED = false; // ← flip to true when ready
+
+const EC_KEY = "wg_email_captured"; // localStorage key
+
+function ecDone() {
+  try { return !!localStorage.getItem(EC_KEY); } catch { return false; }
+}
+function ecMarkDone() {
+  try { localStorage.setItem(EC_KEY, "1"); } catch {}
+}
+
+function injectEmailCapture() {
+  if (!EMAIL_CAPTURE_ENABLED) return;
+  if (ecDone()) return;
+  const user = getUser();
+  if (!user) return; // logged-in players only
+  if (document.getElementById("ec-strip")) return;
+
+  // Inject styles once
+  if (!document.getElementById("ec-styles")) {
+    const css = document.createElement("style");
+    css.id = "ec-styles";
+    css.textContent = `
+      .ec-strip {
+        max-width: 560px;
+        margin: 0 auto 12px;
+        padding: 12px 14px 12px 16px;
+        background: rgba(245, 165, 36, 0.07);
+        border: 1px solid rgba(245, 165, 36, 0.22);
+        border-radius: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        font-family: 'Special Elite', 'Courier New', monospace;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        position: relative;
+      }
+      .ec-strip-label {
+        flex: 1 1 100%;
+        opacity: 0.75;
+        line-height: 1.4;
+      }
+      .ec-strip-label strong { opacity: 1; }
+      .ec-input {
+        flex: 1 1 160px;
+        min-width: 0;
+        background: rgba(0,0,0,0.25);
+        border: 1px solid rgba(245, 165, 36, 0.3);
+        border-radius: 4px;
+        color: inherit;
+        font-family: inherit;
+        font-size: 12px;
+        padding: 5px 8px;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+      .ec-input:focus { border-color: rgba(245, 165, 36, 0.7); }
+      .ec-input::placeholder { opacity: 0.45; }
+      .ec-btn {
+        background: rgba(245, 165, 36, 0.15);
+        border: 1px solid rgba(245, 165, 36, 0.4);
+        border-radius: 4px;
+        color: #f5a524;
+        font-family: inherit;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        padding: 5px 12px;
+        cursor: pointer;
+        transition: background 0.15s;
+        white-space: nowrap;
+      }
+      .ec-btn:hover { background: rgba(245, 165, 36, 0.28); }
+      .ec-btn:disabled { opacity: 0.5; cursor: default; }
+      .ec-dismiss {
+        position: absolute;
+        top: 6px; right: 8px;
+        background: none; border: none;
+        color: inherit; opacity: 0.3;
+        cursor: pointer; font-size: 16px; line-height: 1;
+        padding: 2px 4px;
+        transition: opacity 0.15s;
+      }
+      .ec-dismiss:hover { opacity: 0.8; }
+      .ec-msg {
+        flex: 1 1 100%;
+        font-size: 11px;
+        min-height: 14px;
+        letter-spacing: 0.05em;
+      }
+      .ec-msg.ok  { color: #6cf08a; }
+      .ec-msg.err { color: #ff3b48; }
+    `;
+    document.head.appendChild(css);
+  }
+
+  const strip = document.createElement("div");
+  strip.id = "ec-strip";
+  strip.className = "ec-strip";
+  strip.innerHTML = `
+    <button class="ec-dismiss" aria-label="Dismiss" onclick="ecDismiss()">×</button>
+    <div class="ec-strip-label">
+      <strong>🤖 Enjoyed World Guff?</strong> Leave your email and GuffBot will alert you
+      when the next competition begins. It will not be used for anything else —
+      other than the construction of a detailed psychological profile, obviously.
+    </div>
+    <input class="ec-input" id="ec-email" type="email" placeholder="your@email.com" autocomplete="email">
+    <button class="ec-btn" id="ec-submit" onclick="ecSubmit()">Enlist →</button>
+    <div class="ec-msg" id="ec-msg"></div>
+  `;
+
+  // Submit on Enter
+  strip.querySelector(".ec-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") window.ecSubmit();
+  });
+
+  // Insert before the footer note (last child of footer-inner), or append to footer
+  const footerInner = document.querySelector(".site-footer-inner");
+  if (footerInner) {
+    footerInner.insertBefore(strip, footerInner.firstChild);
+  } else {
+    const footer = document.getElementById("site-footer");
+    if (footer) footer.insertBefore(strip, footer.firstChild);
+  }
+}
+
+window.ecDismiss = function() {
+  ecMarkDone();
+  const el = document.getElementById("ec-strip");
+  if (el) el.remove();
+};
+
+window.ecSubmit = async function() {
+  const input = document.getElementById("ec-email");
+  const btn   = document.getElementById("ec-submit");
+  const msg   = document.getElementById("ec-msg");
+  const email = (input?.value || "").trim();
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    msg.textContent = "GuffBot requires a valid email address.";
+    msg.className = "ec-msg err";
+    return;
+  }
+
+  btn.disabled = true;
+  msg.textContent = "Transmitting…";
+  msg.className = "ec-msg";
+
+  try {
+    const user = getUser();
+    const res = await fetch("/api/email-signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email,
+        screen_name: user?.screen_name || user?.name || "",
+        source_page: location.pathname,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Unknown error");
+
+    ecMarkDone();
+    msg.textContent = "✓ Enlisted. GuffBot has noted your compliance.";
+    msg.className = "ec-msg ok";
+    setTimeout(() => {
+      const el = document.getElementById("ec-strip");
+      if (el) el.style.transition = "opacity 0.6s";
+      if (el) el.style.opacity = "0";
+      setTimeout(() => { if (el) el.remove(); }, 700);
+    }, 2200);
+  } catch (e) {
+    btn.disabled = false;
+    msg.textContent = e.message || "Transmission failed. Try again.";
+    msg.className = "ec-msg err";
+  }
+};
+
 // ── Site footer ───────────────────────────────────────────────────────
 // Auto-injected on every page. Three quiet links — Archive, About,
 // Feedback — plus a small copyright/version line. Sits at the bottom of
@@ -468,6 +658,7 @@ function injectFooter() {
 
 function setupFooter() {
   injectFooter();
+  injectEmailCapture();
 }
 
 if (document.readyState === "loading") {
