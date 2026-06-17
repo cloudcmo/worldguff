@@ -259,6 +259,23 @@ exports.handler = async (event) => {
 
       const titles = Math.max(0, parseInt(p.titles || "0", 10) || 0);
 
+      // ── Form: last 5 scored fixtures, oldest→newest ────────────────
+      // "E" = exact score, "R" = right result, "W" = wrong, null = no pred
+      const scoredFixtures = liveFixturesAll
+        .filter(f => f.score_a !== "" && f.score_b !== "" && f.kickoff_utc)
+        .sort((a, b) => new Date(b.kickoff_utc) - new Date(a.kickoff_utc))
+        .slice(0, 5)
+        .reverse();
+      const form = scoredFixtures.map(f => {
+        const pred = myPreds.find(pr => pr.fixture_id === f.fixture_id);
+        if (!pred || pred.pred_a === "" || pred.pred_b === "") return null;
+        const predA = parseInt(pred.pred_a), predB = parseInt(pred.pred_b);
+        const scoreA = parseInt(f.score_a), scoreB = parseInt(f.score_b);
+        if (predA === scoreA && predB === scoreB) return "E";
+        if (Math.sign(predA - predB) === Math.sign(scoreA - scoreB)) return "R";
+        return "W";
+      });
+
       return {
         player_id: p.player_id,
         screen_name: p.screen_name,
@@ -271,6 +288,7 @@ exports.handler = async (event) => {
         predictions: myPreds.length,
         titles,
         delta: computeDelta(myPreds),
+        form,
       };
     });
 

@@ -1326,6 +1326,19 @@ a:hover { color: var(--peach); }
   text-shadow: 0 0 8px rgba(108, 240, 138, 0.3);
   letter-spacing: 0.04em;
 }
+.lb-form {
+  display: inline-flex;
+  gap: 0.22rem;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.lbf-e { font-size: 0.74rem; }
+.lbf-r { color: var(--mustard); }
+.lbf-w { color: #e85454; }
+.lbf-n { color: var(--ink-faint); opacity: 0.45; }
 
 @media (max-width: 480px) {
   .lb-row {
@@ -1338,6 +1351,7 @@ a:hover { color: var(--peach); }
   .lb-name { font-size: 0.88rem; }
   .lb-pts  { font-size: 1.2rem; }
   .lb-meta { font-size: 0.62rem; }
+  .lb-form { font-size: 0.7rem; gap: 0.16rem; }
 }
 
 /* ── Player names (two-tier display) ─────────────────────────── */
