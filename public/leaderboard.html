@@ -537,6 +537,25 @@ loadLeaderboard();
 renderHallOfFame();
 pollLive();
 startPolling();
+
+/* Keep the Ko-fi donate block hidden until the leaderboard has actually
+   rendered, so it doesn't flash up over the loading spinner like an
+   interstitial. Reveals once #main-content holds real content; an 8s
+   fallback covers the (unlikely) case the observer never fires. */
+(function () {
+  var deck = document.querySelector('.donate-deck');
+  var mc = document.getElementById('main-content');
+  if (!deck || !mc) return;
+  function loaded() { return !mc.querySelector('.spinner') && mc.children.length > 0; }
+  if (loaded()) return;
+  deck.style.display = 'none';
+  function reveal() { deck.style.display = ''; }
+  var obs = new MutationObserver(function () {
+    if (loaded()) { reveal(); obs.disconnect(); }
+  });
+  obs.observe(mc, { childList: true, subtree: true });
+  setTimeout(reveal, 8000);
+})();
 </script>
 </body>
 </html>
