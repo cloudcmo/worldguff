@@ -340,17 +340,17 @@
   (function() {
     const user = getUser();
     if (user) {
-      // Logged in — redirect immediately, using live-status to pick destination.
+      // Logged in — redirect immediately. A single authenticated call decides
+      // the destination so we don't add a second round-trip:
+      //   live match            → live-match
+      //   no live, predicted    → leaderboard (just checking in)
+      //   no live, not predicted→ predictions (gentle nudge)
       // Hide the login form to avoid a flash while the fetch resolves.
       document.getElementById("section-logged-out").style.display = "none";
 
-      fetch("/api/live-status")
-        .then(r => r.json())
-        .catch(() => null)
-        .then(liveData => {
-          const hasLive = liveData && liveData.live && liveData.live.length > 0;
-          window.location.replace(hasLive ? "/live-match.html" : "/predictions.html");
-        });
+      api("/home-redirect")
+        .then(data => window.location.replace((data && data.dest) || "/predictions.html"))
+        .catch(() => window.location.replace("/predictions.html"));
       return;
     }
 
