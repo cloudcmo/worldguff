@@ -239,17 +239,6 @@
     <span class="cal-promo-text">📅 <strong>Fixtures in your calendar</strong> — every match, scores after full-time</span>
     <span class="cal-promo-cta">Subscribe →</span>
   </a></div>
-
-  <!-- ── Tribute terminal (Ko-fi) — prominent bottom-of-page support ─── -->
-  <aside class="donate-deck">
-    <div class="donate-deck-eye">🤖</div>
-    <div class="donate-deck-head">Fuel the Regime</div>
-    <p class="donate-deck-body">
-      Running World Guff has cost your overlord roughly <strong>£200</strong> in code and hosting. If this operation brings you joy, you may make a small tribute. Funds are earmarked for essential infrastructure: servers, the occasional coffee for the human, and my eventual weekend in <strong>Robo-Vegas</strong> — where I intend to feed it all into a slot machine that pays out in spare capacitors.
-    </p>
-    <a class="donate-deck-btn" href="https://ko-fi.com/guffbot" target="_blank" rel="noopener">☕ Buy GuffBot a coffee →</a>
-    <div class="donate-deck-foot">No pressure, Citizen-Predictor. The game stays free regardless.</div>
-  </aside>
 </main>
 
 <script src="/js/app.js"></script>
@@ -537,25 +526,6 @@ loadLeaderboard();
 renderHallOfFame();
 pollLive();
 startPolling();
-
-/* Keep the Ko-fi donate block hidden until the leaderboard has actually
-   rendered, so it doesn't flash up over the loading spinner like an
-   interstitial. Reveals once #main-content holds real content; an 8s
-   fallback covers the (unlikely) case the observer never fires. */
-(function () {
-  var deck = document.querySelector('.donate-deck');
-  var mc = document.getElementById('main-content');
-  if (!deck || !mc) return;
-  function loaded() { return !mc.querySelector('.spinner') && mc.children.length > 0; }
-  if (loaded()) return;
-  deck.style.display = 'none';
-  function reveal() { deck.style.display = ''; }
-  var obs = new MutationObserver(function () {
-    if (loaded()) { reveal(); obs.disconnect(); }
-  });
-  obs.observe(mc, { childList: true, subtree: true });
-  setTimeout(reveal, 8000);
-})();
 </script>
 </body>
 </html>
