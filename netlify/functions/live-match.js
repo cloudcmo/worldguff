@@ -141,6 +141,8 @@ exports.handler = async (event) => {
           status: livePart.status || "",
           broadcaster: getBroadcaster(f.team_a, f.team_b, broadcasterOverrides),
           predictions: fixturePreds,
+          events: Array.isArray(livePart.events) ? livePart.events : [],
+          statistics: livePart.statistics || null,
         };
       });
 

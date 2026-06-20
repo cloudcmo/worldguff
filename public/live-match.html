@@ -130,6 +130,55 @@
       50%      { box-shadow: 0 0 0 6px rgba(255, 59, 72, 0); }
     }
 
+    /* ── Match-event timeline ─────────────────────────────────── */
+    .lm-timeline, .lm-stats {
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+    .lm-timeline-head, .lm-stats-head {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .lm-tl-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      padding: 0.5rem 1rem;
+      border-bottom: 1px dashed var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+    }
+    .lm-tl-row:last-child { border-bottom: none; }
+    .lm-tl-min { color: var(--mustard); font-weight: 700; min-width: 2.8em; flex-shrink: 0; }
+    .lm-tl-flag { font-size: 1rem; flex-shrink: 0; }
+    .lm-tl-icon { font-size: 0.9rem; flex-shrink: 0; }
+    .lm-tl-text { flex: 1; min-width: 0; color: var(--ink); }
+    .lm-tl-text strong { font-family: var(--font-display); letter-spacing: 0.02em; }
+    .lm-tl-assist, .lm-tl-out { color: var(--ink-mute); font-size: 0.92em; }
+    .lm-tl-goal .lm-tl-min { color: var(--phosphor); }
+    .lm-tl-red  .lm-tl-min { color: var(--signal-red); }
+
+    /* ── Match stats (head-to-head bars) ──────────────────────── */
+    .lm-stat { padding: 0.55rem 1rem; border-bottom: 1px dashed var(--line); }
+    .lm-stat:last-child { border-bottom: none; }
+    .lm-stat-vals {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink);
+      margin-bottom: 0.35rem;
+    }
+    .lm-stat-label { color: var(--ink-mute); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
+    .lm-stat-bar { height: 6px; background: var(--bg-recess); border-radius: 3px; overflow: hidden; }
+    .lm-stat-fill-a { background: var(--mustard); height: 100%; }
+
     /* ── Bucket cards ──────────────────────────────────────── */
     .lm-bucket {
       background: var(--bg-panel);
@@ -543,6 +592,77 @@ function renderBucket(cls, title, emoji, players, flags) {
   </div>`;
 }
 
+// ── Match-event timeline ────────────────────────────────────
+// Renders goals / cards / subs from m.events (minute-sorted upstream).
+// Side "A" = team_a (home), "B" = team_b (away). Returns "" if no events,
+// so it simply doesn't appear until the deep-data feed is flowing.
+function tlMinute(e) {
+  const min = (e.minute == null) ? "?" : e.minute;
+  return `${min}${e.injuryTime ? "+" + e.injuryTime : ""}'`;
+}
+function tlSideFlag(m, side) {
+  return side === "A" ? (m.flag_a || "🏴") : (m.flag_b || "🏴");
+}
+function renderTimeline(m) {
+  const events = Array.isArray(m.events) ? m.events : [];
+  if (!events.length) return "";
+  const rows = events.map(e => {
+    const flag = tlSideFlag(m, e.side);
+    let icon = "", text = "", cls = "";
+    if (e.kind === "goal") {
+      icon = "⚽"; cls = "goal";
+      const tag = e.goalType === "PENALTY" ? " (pen.)" : e.goalType === "OWN" ? " (o.g.)" : "";
+      const assist = e.assist ? ` <span class="lm-tl-assist">assist: ${esc(e.assist)}</span>` : "";
+      text = `<strong>${esc(e.player || "Goal")}</strong>${tag}${assist}`;
+    } else if (e.kind === "card") {
+      const red = e.card === "RED" || e.card === "YELLOW_RED";
+      icon = red ? "🟥" : "🟨"; cls = red ? "red" : "card";
+      text = esc(e.player || "");
+      if (e.card === "YELLOW_RED") text += " (2nd yellow)";
+    } else if (e.kind === "sub") {
+      icon = "🔁"; cls = "sub";
+      text = `${esc(e.playerIn || "")} <span class="lm-tl-out">▼ ${esc(e.playerOut || "")}</span>`;
+    }
+    return `<div class="lm-tl-row lm-tl-${cls}">
+      <span class="lm-tl-min">${tlMinute(e)}</span>
+      <span class="lm-tl-flag">${flag}</span>
+      <span class="lm-tl-icon">${icon}</span>
+      <span class="lm-tl-text">${text}</span>
+    </div>`;
+  }).join("");
+  return `<div class="lm-timeline"><div class="lm-timeline-head">Match events</div>${rows}</div>`;
+}
+
+// ── Match stats (head-to-head bars) ─────────────────────────
+function statBar(label, a, b) {
+  if (a == null && b == null) return "";
+  const av = a == null ? 0 : a, bv = b == null ? 0 : b;
+  const total = av + bv;
+  const aPct = total > 0 ? Math.round((av / total) * 100) : 50;
+  return `<div class="lm-stat">
+    <div class="lm-stat-vals">
+      <span>${a == null ? "–" : a}</span>
+      <span class="lm-stat-label">${label}</span>
+      <span>${b == null ? "–" : b}</span>
+    </div>
+    <div class="lm-stat-bar"><div class="lm-stat-fill-a" style="width:${aPct}%"></div></div>
+  </div>`;
+}
+function renderStats(m) {
+  const s = m.statistics;
+  if (!s) return "";
+  const g = (k) => (s[k] || {});
+  const rows = [
+    statBar("Possession %", g("possession").a, g("possession").b),
+    statBar("Shots", g("shots").a, g("shots").b),
+    statBar("On target", g("shotsOnGoal").a, g("shotsOnGoal").b),
+    statBar("Corners", g("corners").a, g("corners").b),
+    statBar("Fouls", g("fouls").a, g("fouls").b),
+  ].filter(Boolean).join("");
+  if (!rows) return "";
+  return `<div class="lm-stats"><div class="lm-stats-head">Match stats</div>${rows}</div>`;
+}
+
 function renderLiveMatch(m, lastSyncAt, multi) {
   const { veryHappy, happyIsh, notHappy } = bucketise(m.predictions, m.score_a, m.score_b);
   const stage = m.stage ? `<div class="lm-score-stage">${esc(m.stage)}</div>` : "";
@@ -576,6 +696,8 @@ function renderLiveMatch(m, lastSyncAt, multi) {
           ${syncLabel}
         </div>
       </div>
+      ${renderTimeline(m)}
+      ${renderStats(m)}
       ${renderBucket("very-happy", "Very happy", "😄", veryHappy, flags)}
       ${renderBucket("happy-ish",  "Happy-ish", "🤞", happyIsh, flags)}
       ${renderBucket("not-happy",  "Not happy", "😬", notHappy, flags)}
@@ -745,6 +867,14 @@ async function pollScores() {
           match.injuryTime = newInjuryTime;
           changed = true;
         }
+        // Merge timeline events + stats from the live cache. A change in the
+        // number of events forces a re-render (a goal/card/sub just happened);
+        // stats refresh silently on the next render the score/minute triggers.
+        const newEventsLen = Array.isArray(live.events) ? live.events.length : 0;
+        const oldEventsLen = Array.isArray(match.events) ? match.events.length : 0;
+        if (newEventsLen !== oldEventsLen) changed = true;
+        if (Array.isArray(live.events)) match.events = live.events;
+        if (live.statistics) match.statistics = live.statistics;
       } else {
         anyMissing = true;
       }

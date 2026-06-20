@@ -17,15 +17,25 @@
   <link rel="stylesheet" href="/css/style.css">
   <script>
   (function(){
+    var MONTH = 30*24*60*60*1000;
     try {
       var ts = parseInt(localStorage.getItem("wg_ath_dismissed") || "0");
-      if (ts && (Date.now() - ts) < 30*24*60*60*1000) {
+      if (ts && (Date.now() - ts) < MONTH) {
         document.documentElement.classList.add('ath-dismissed');
+      }
+      var wa = parseInt(localStorage.getItem("wg_whatsapp_dismissed") || "0");
+      if (wa && (Date.now() - wa) < MONTH) {
+        document.documentElement.classList.add('whatsapp-dismissed');
       }
     } catch(e){}
     window.dismissAthPromo = function(){
       try { localStorage.setItem("wg_ath_dismissed", String(Date.now())); } catch(e){}
       document.documentElement.classList.add('ath-dismissed');
+    };
+    window.dismissWhatsapp = function(e){
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      try { localStorage.setItem("wg_whatsapp_dismissed", String(Date.now())); } catch(e){}
+      document.documentElement.classList.add('whatsapp-dismissed');
     };
   })();
   </script>
@@ -235,6 +245,41 @@
       color: var(--vfd-orange, #f5a524);
       white-space: nowrap;
     }
+
+    /* ── Dismiss buttons for the WhatsApp banner + prize lozenge ─ */
+    /* A small × in the top-right corner. Kept as a sibling of the link
+       (not nested inside it) so the click never triggers navigation. */
+    .banter-wrap, .prize-wrap { position: relative; }
+    .banter-dismiss-btn, .prize-dismiss-btn {
+      position: absolute;
+      top: -0.5rem;
+      right: -0.5rem;
+      width: 1.4rem;
+      height: 1.4rem;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--bg-panel);
+      color: var(--ink-mute);
+      font-size: 0.95rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .banter-dismiss-btn:hover, .prize-dismiss-btn:hover {
+      color: var(--ink);
+      border-color: var(--line-strong, var(--ink-mute));
+    }
+    /* The prize × picks up the lozenge's orange accent on hover. */
+    .prize-dismiss-btn:hover { color: var(--vfd-orange, #f5a524); }
+    html.whatsapp-dismissed .banter-wrap { display: none; }
+
+    /* Breathing room above the Hall of Fame now it sits at the page bottom. */
+    #hall-of-fame-mount { margin-top: 1rem; }
   </style>
 </head>
 <body>
@@ -253,13 +298,15 @@
     <span class="ath-promo-cta">How →</span>
   </a><button class="ath-promo-dismiss-btn" onclick="dismissAthPromo()" aria-label="Dismiss">×</button></div>
 
-  <a href="https://chat.whatsapp.com/KeUnd2cMLln7tJpwkDsI9f?mode=gi_t" class="banter-bar" target="_blank" rel="noopener">
-    <div class="banter-text">💬 Join the <strong>WhatsApp group</strong></div>
-    <div class="banter-cta">Go <span class="banter-arrow">→</span></div>
-  </a>
+  <div class="banter-wrap">
+    <a href="https://chat.whatsapp.com/KeUnd2cMLln7tJpwkDsI9f?mode=gi_t" class="banter-bar" target="_blank" rel="noopener">
+      <div class="banter-text">💬 Join the <strong>WhatsApp group</strong></div>
+      <div class="banter-cta">Go <span class="banter-arrow">→</span></div>
+    </a>
+    <button class="banter-dismiss-btn" onclick="dismissWhatsapp(event)" aria-label="Dismiss">×</button>
+  </div>
 
   <div id="live-banner-mount"></div>
-  <div id="hall-of-fame-mount"></div>
   <div id="main-content"><div class="spinner"></div></div>
 
   <!-- Calendar subscribe lozenge -->
@@ -267,6 +314,9 @@
     <span class="cal-promo-text">📅 <strong>Fixtures in your calendar</strong> — every match, scores after full-time</span>
     <span class="cal-promo-cta">Subscribe →</span>
   </a></div>
+
+  <!-- Hall of Fame (moved to the bottom of the page) -->
+  <div id="hall-of-fame-mount"></div>
 </main>
 
 <script src="/js/app.js"></script>
@@ -475,16 +525,35 @@ async function loadLeaderboard() {
 }
 
 // ── Prize lozenge ───────────────────────────────────────────
+// Dismissable: the × remembers the dismissal for a month (localStorage), and
+// renderBanner skips the lozenge while dismissed. A live match still takes the
+// banner slot regardless.
 const PRIZE_LOZENGE_HTML = `
-  <a href="/prize" class="live-banner prize-lozenge">
-    <div class="live-dot"></div>
-    <span class="live-label">Prize</span>
-    <div class="live-detail">
-      <span class="prize-lozenge-strong">INVALUABLE FIRST PRIZE</span>
-      <div class="live-meta">A signed Colin Hendry shirt awaits the champion</div>
-    </div>
-    <span class="prize-lozenge-cta">View →</span>
-  </a>`;
+  <div class="prize-wrap" id="prize-wrap">
+    <a href="/prize" class="live-banner prize-lozenge">
+      <div class="live-dot"></div>
+      <span class="live-label">Prize</span>
+      <div class="live-detail">
+        <span class="prize-lozenge-strong">INVALUABLE FIRST PRIZE</span>
+        <div class="live-meta">A signed Colin Hendry shirt awaits the champion</div>
+      </div>
+      <span class="prize-lozenge-cta">View →</span>
+    </a>
+    <button class="prize-dismiss-btn" onclick="dismissPrize(event)" aria-label="Dismiss">×</button>
+  </div>`;
+
+function prizeDismissed() {
+  try {
+    const t = parseInt(localStorage.getItem("wg_prize_dismissed") || "0");
+    return !!t && (Date.now() - t) < 30*24*60*60*1000;
+  } catch (e) { return false; }
+}
+window.dismissPrize = function(e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  try { localStorage.setItem("wg_prize_dismissed", String(Date.now())); } catch (err) {}
+  const el = document.getElementById("prize-wrap");
+  if (el) el.style.display = "none";
+};
 
 // ── Live banner ─────────────────────────────────────────────
 let lastLiveSig = "";
@@ -532,9 +601,10 @@ function renderBanner(state) {
   }
 
   // Nothing live → show the prize lozenge (replaces the old "Latest result"
-  // and "Up next" states so the sponsorship stays visible all tournament).
+  // and "Up next" states so the sponsorship stays visible all tournament),
+  // unless the user has dismissed it.
   isCurrentlyLive = false;
-  mount.innerHTML = PRIZE_LOZENGE_HTML;
+  mount.innerHTML = prizeDismissed() ? "" : PRIZE_LOZENGE_HTML;
 }
 
 async function pollLive() {
