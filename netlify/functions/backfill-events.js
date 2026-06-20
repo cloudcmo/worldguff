@@ -114,29 +114,33 @@ exports.handler = async (event) => {
     return i;
   }
 
+  const finishedInApi = apiMatches.filter((m) => m.status === "FINISHED");
   const candidates = [];
-  for (const m of apiMatches) {
-    if (m.status !== "FINISHED") continue;
+  const unmatched = [];
+  let alreadyDone = 0;
+  for (const m of finishedInApi) {
     const i = findRow(m);
-    if (i === -1) continue;
+    if (i === -1) {
+      const hn = (m.homeTeam && m.homeTeam.name) || "?";
+      const an = (m.awayTeam && m.awayTeam.name) || "?";
+      unmatched.push(`${hn} v ${an}`);
+      continue;
+    }
     const f = fixtures[i];
-    if (!force && String(f.events_json || "").trim() !== "") continue; // already done
-    candidates.push({
-      rowNumber: i + 2,
-      apiId: m.id,
-      utcDate: m.utcDate,
-      label: `${f.team_a} v ${f.team_b}`,
-    });
+    if (!force && String(f.events_json || "").trim() !== "") { alreadyDone++; continue; }
+    candidates.push({ rowNumber: i + 2, apiId: m.id, utcDate: m.utcDate, label: `${f.team_a} v ${f.team_b}` });
   }
   candidates.sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate)); // oldest first
-
-  const totalFinishedMatched = apiMatches.filter((m) => m.status === "FINISHED" && findRow(m) !== -1).length;
 
   if (dryRun) {
     return respond(200, {
       ok: true, dry_run: true,
-      total_finished: totalFinishedMatched,
+      finished_in_api: finishedInApi.length,
+      matched_to_sheet: finishedInApi.length - unmatched.length,
+      already_done: alreadyDone,
       needing_backfill: candidates.length,
+      unmatched_count: unmatched.length,
+      unmatched: unmatched.slice(0, 30),
       next_batch: candidates.slice(0, limit).map((c) => c.label),
     });
   }
@@ -169,7 +173,9 @@ exports.handler = async (event) => {
     processed,
     failed,
     remaining: candidates.length - processed,
-    total_finished: totalFinishedMatched,
+    finished_in_api: finishedInApi.length,
+    matched_to_sheet: finishedInApi.length - unmatched.length,
+    unmatched_count: unmatched.length,
     done,
   });
 };

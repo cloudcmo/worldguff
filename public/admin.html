@@ -499,8 +499,16 @@ async function backfillEvents(run) {
       if (d.rate_limited) {
         result.innerHTML = `<span style="color:var(--mustard)">• API busy (rate limit). Try again in ~${d.retry_after}s — ideally when no match is live.</span>`;
       } else {
-        result.innerHTML = `<span style="color:var(--phosphor)">✓ Dry run — ${d.needing_backfill} of ${d.total_finished} played matches need backfilling.</span>` +
-          (d.needing_backfill ? `<div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-mute);margin-top:0.3rem">Next up: ${d.next_batch.map(escapeHtml).join(", ")}</div>` : "");
+        let html = `<span style="color:var(--phosphor)">✓ Dry run</span>`;
+        html += `<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-mute);margin-top:0.4rem;line-height:1.7">`;
+        html += `Finished matches in API: <strong>${d.finished_in_api}</strong><br>`;
+        html += `Matched to your sheet: <strong>${d.matched_to_sheet}</strong> · already done: ${d.already_done} · to backfill: <strong>${d.needing_backfill}</strong><br>`;
+        if (d.unmatched_count) {
+          html += `<span style="color:var(--signal-red)">Couldn't match ${d.unmatched_count}</span> (team-name mismatch):`;
+          html += `<div style="margin-top:0.2rem">${d.unmatched.map(escapeHtml).join("<br>")}</div>`;
+        }
+        html += `</div>`;
+        result.innerHTML = html;
       }
     } else {
       // Loop batches until nothing remains. On a rate-limit, pause for the
@@ -518,7 +526,10 @@ async function backfillEvents(run) {
         totalDone += d.processed || 0;
         result.innerHTML = `<span style="color:var(--phosphor)">⟳ Backfilled ${totalDone} so far… ${d.remaining} remaining</span>`;
         if (!d.remaining || (!d.processed && !d.failed)) {
-          result.innerHTML = `<span style="color:var(--phosphor)">✓ Done — backfilled ${totalDone} match${totalDone === 1 ? "" : "es"}.${d.failed ? ` (${d.failed} couldn't be fetched — re-run to pick them up.)` : ""}</span>`;
+          let msg = `✓ Done — backfilled ${totalDone} match${totalDone === 1 ? "" : "es"}.`;
+          if (d.failed) msg += ` (${d.failed} couldn't be fetched — re-run to pick them up.)`;
+          if (d.unmatched_count) msg += ` Note: ${d.unmatched_count} finished match${d.unmatched_count === 1 ? "" : "es"} couldn't be matched to your sheet — run Dry run to see which.`;
+          result.innerHTML = `<span style="color:${d.unmatched_count ? "var(--mustard)" : "var(--phosphor)"}">${escapeHtml(msg)}</span>`;
           break;
         }
         await new Promise((r) => setTimeout(r, 2000));
