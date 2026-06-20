@@ -854,13 +854,18 @@ exports.handler = async (event, context) => {
       }
     }
 
-    // ── Write live_state snapshot (only when it changed) ──────────
-    // The snapshot includes the live minute, so during a match it changes
-    // every run and gets written; when nothing is live it stays "[]" and we
-    // skip the write — making idle minutes cost zero Sheets writes.
+    // ── Write live_state snapshot ─────────────────────────────────
+    // While ANY match is live we refresh every run, so the page always sees a
+    // current "last sync" time and picks up stats/events the instant they
+    // arrive (even if the scoreline itself is static at 0-0). When nothing is
+    // live we only write if the snapshot actually changed — so truly idle
+    // minutes (snapshot already "[]") cost zero Sheets writes. The live-window
+    // cost is ~1 write/min, well within the 60/min quota.
     const newSnapshotJson = JSON.stringify(liveSnapshot);
+    const liveActive = liveSnapshot.length > 0;
+    const snapshotChanged = newSnapshotJson !== existingSnapshotJson;
     let stateWritten = false;
-    if (newSnapshotJson !== existingSnapshotJson) {
+    if (liveActive || snapshotChanged) {
       const stateRow = [new Date().toISOString(), newSnapshotJson, liveSnapshot.length];
       try {
         await clearSheetData("live_state");

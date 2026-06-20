@@ -6,7 +6,11 @@
 // Side convention: "A" = home team, "B" = away team. This matches sync-scores,
 // where the sheet's team_a is mapped to the API homeTeam and team_b to awayTeam.
 
-const LIVE_STATUSES = new Set(["IN_PLAY", "PAUSED"]);
+// football-data reports an in-play match as IN_PLAY or PAUSED, but the
+// livescores feed can also surface the pseudo-status "LIVE" — and the score
+// sync in sync-scores already treats "LIVE" as in-play, so the detail/window
+// helpers must too, or we'd update scores without ever fetching events/stats.
+const LIVE_STATUSES = new Set(["IN_PLAY", "PAUSED", "LIVE"]);
 
 // Which side (A/B) a given API team id belongs to in this match.
 function sideFor(apiMatch, teamId) {

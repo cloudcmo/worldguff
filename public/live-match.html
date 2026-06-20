@@ -71,13 +71,37 @@
     }
     .lm-team {
       display: flex;
-      align-items: center;
-      gap: 0.5rem;
+      flex-direction: column;
+      gap: 0.4rem;
       flex: 1;
       min-width: 0;
     }
-    .lm-team.left  { justify-content: flex-end; }
-    .lm-team.right { justify-content: flex-start; }
+    .lm-team.left  { align-items: flex-end; }
+    .lm-team.right { align-items: flex-start; }
+    .lm-team-top {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .lm-team.left  .lm-team-top { flex-direction: row; }
+    .lm-team.right .lm-team-top { flex-direction: row; }
+    /* Goalscorers stacked under the team name, hugging the score in the middle */
+    .lm-team-scorers {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+    .lm-team.left  .lm-team-scorers { align-items: flex-end; text-align: right; }
+    .lm-team.right .lm-team-scorers { align-items: flex-start; text-align: left; }
+    .lm-scorer {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-mute);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+    .lm-scorer-min { color: var(--phosphor); font-weight: 700; }
     .lm-flag { font-size: 1.6rem; }
     .lm-team-name {
       font-family: var(--font-display);
@@ -592,6 +616,24 @@ function renderBucket(cls, title, emoji, players, flags) {
   </div>`;
 }
 
+// ── Goalscorers under each team name (in the score box) ─────
+// Lists this side's goals as "Scorer 12'" (with pen./o.g. tags), building up
+// as goals go in. Returns "" if the side hasn't scored, so it only appears
+// when relevant.
+function renderTeamScorers(m, side) {
+  const goals = (Array.isArray(m.events) ? m.events : []).filter(
+    (e) => e.kind === "goal" && e.side === side
+  );
+  if (!goals.length) return "";
+  const items = goals.map((g) => {
+    const tag = g.goalType === "PENALTY" ? " (pen.)" : g.goalType === "OWN" ? " (o.g.)" : "";
+    const min = g.minute == null ? "?" : g.minute;
+    const inj = g.injuryTime ? "+" + g.injuryTime : "";
+    return `<span class="lm-scorer">⚽ ${esc(g.player || "")}${tag} <span class="lm-scorer-min">${min}${inj}'</span></span>`;
+  }).join("");
+  return `<div class="lm-team-scorers">${items}</div>`;
+}
+
 // ── Match-event timeline ────────────────────────────────────
 // Renders goals / cards / subs from m.events (minute-sorted upstream).
 // Side "A" = team_a (home), "B" = team_b (away). Returns "" if no events,
@@ -677,8 +719,11 @@ function renderLiveMatch(m, lastSyncAt, multi) {
         ${stage}
         <div class="lm-score-row">
           <div class="lm-team left">
-            <span class="lm-team-name">${esc(m.team_a)}</span>
-            <span class="lm-flag">${m.flag_a || "🏴"}</span>
+            <div class="lm-team-top">
+              <span class="lm-team-name">${esc(m.team_a)}</span>
+              <span class="lm-flag">${m.flag_a || "🏴"}</span>
+            </div>
+            ${renderTeamScorers(m, "A")}
           </div>
           <div class="lm-score">
             <span>${m.score_a}</span>
@@ -686,8 +731,11 @@ function renderLiveMatch(m, lastSyncAt, multi) {
             <span>${m.score_b}</span>
           </div>
           <div class="lm-team right">
-            <span class="lm-flag">${m.flag_b || "🏴"}</span>
-            <span class="lm-team-name">${esc(m.team_b)}</span>
+            <div class="lm-team-top">
+              <span class="lm-flag">${m.flag_b || "🏴"}</span>
+              <span class="lm-team-name">${esc(m.team_b)}</span>
+            </div>
+            ${renderTeamScorers(m, "B")}
           </div>
         </div>
         <div class="lm-score-foot">
