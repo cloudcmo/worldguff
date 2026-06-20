@@ -1,6 +1,28 @@
 const { getRange, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 
+// Pull the goal events out of a fixture's events_json (written by the live
+// sync / backfill). Returns [] if absent or unparseable, so callers can rely
+// on an array. Each goal: { side, player, minute, injuryTime, goalType }.
+function goalsFromEventsJson(jsonStr) {
+  if (!jsonStr) return [];
+  try {
+    const d = JSON.parse(jsonStr);
+    if (!d || !Array.isArray(d.events)) return [];
+    return d.events
+      .filter((e) => e.kind === "goal")
+      .map((e) => ({
+        side: e.side,
+        player: e.player || "",
+        minute: e.minute,
+        injuryTime: e.injuryTime || null,
+        goalType: e.goalType || "REGULAR",
+      }));
+  } catch {
+    return [];
+  }
+}
+
 /**
  * GET /my-scores
  *
@@ -25,15 +47,31 @@ exports.handler = async (event) => {
     gpResponseRows,
     pollRows,
     pollResponseRows,
+    stateRows,
   ] = await Promise.all([
     getRange("players!A:F"),
-    getRange("fixtures!A:L"),
+    getRange("fixtures!A:Z"), // A:Z so the optional events_json column is included
     getRange("predictions!A:G"),
     getRange("general_predictions!A:H"),
     getRange("gp_responses!A:F"),
     getRange("polls!A:E"),
     getRange("poll_responses!A:D"),
+    getRange("live_state!A:C").catch(() => []),
   ]);
+
+  // Which fixtures are ACTUALLY in progress right now (from the sync cache).
+  // The fixtures sheet carries a running score mid-match, so "has a score"
+  // is NOT a reliable "finished" signal — this cache is. A live fixture must
+  // show as in-progress on My Scores, never as a final result.
+  let liveSnapshot = [];
+  if (stateRows && stateRows.length >= 2) {
+    try { liveSnapshot = JSON.parse((stateRows[1] && stateRows[1][1]) || "[]"); } catch { liveSnapshot = []; }
+  }
+  const liveById = {};
+  const liveFixtureIds = new Set();
+  for (const m of liveSnapshot) {
+    if (m && m.fixture_id) { liveById[m.fixture_id] = m; liveFixtureIds.add(m.fixture_id); }
+  }
 
   const players = toObjects(playerRows);
   const fixtures = toObjects(fixtureRows).filter(
@@ -132,6 +170,7 @@ exports.handler = async (event) => {
     const pred = myPreds.find((p) => p.fixture_id === f.fixture_id);
     const kickoff = new Date(f.kickoff_utc);
     const locked = now >= kickoff;
+    const isLiveNow = liveFixtureIds.has(f.fixture_id);
     const hasResult = f.score_a !== "" && f.score_b !== "";
 
     const points_result = parseInt(f.points_result || "2");
@@ -159,7 +198,23 @@ exports.handler = async (event) => {
       predicted_b: pred ? parseInt(pred.pred_b) : null,
     };
 
-    if (hasResult) {
+    if (isLiveNow) {
+      // In progress RIGHT NOW. Show the running score and an "in progress"
+      // state — never a final result — even though the sheet carries a score.
+      const lp = liveById[f.fixture_id] || {};
+      const liveA = lp.score_a != null ? parseInt(lp.score_a)
+        : (f.score_a !== "" ? parseInt(f.score_a) : null);
+      const liveB = lp.score_b != null ? parseInt(lp.score_b)
+        : (f.score_b !== "" ? parseInt(f.score_b) : null);
+      inPlay.push({
+        ...base,
+        status: "in_progress",
+        live_a: liveA,
+        live_b: liveB,
+        minute: lp.minute != null ? String(lp.minute) : "",
+        injury_time: lp.injuryTime != null ? lp.injuryTime : null,
+      });
+    } else if (hasResult) {
       const actualA = parseInt(f.score_a);
       const actualB = parseInt(f.score_b);
       const points =
@@ -190,12 +245,14 @@ exports.handler = async (event) => {
         actual_b: actualB,
         points_awarded: points,
         verdict,
+        scorers: goalsFromEventsJson(f.events_json),
         // Use the latest of kickoff or "now" as the sort key:
         // resolution time isn't stored, but kickoff is monotonically before resolution.
         sort_at: f.kickoff_utc,
       });
     } else {
-      // Locked but not yet scored
+      // Locked but not yet scored and not currently live (e.g. just kicked
+      // off before the first sync, or sync briefly stale).
       inPlay.push({
         ...base,
         status: "awaiting_result",

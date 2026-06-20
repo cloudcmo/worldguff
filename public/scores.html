@@ -70,6 +70,33 @@
     .grc-footer-bot { font-size: 20px; }
     .grc-actions { display: flex; gap: 8px; margin-bottom: 1.5rem; max-width: 480px; }
     .grc-actions .btn { flex: 1; }
+
+    /* ── Goalscorers under a completed match ─────────────────────────── */
+    .mf-scorers {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 0.85rem;
+      margin-top: 0.6rem;
+    }
+    .mf-scorers-col {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-mute);
+      line-height: 1.5;
+    }
+    .mf-scorers-col.a { text-align: right; }
+    .mf-scorers-col.b { text-align: left; }
+    .mf-scorers-min { color: var(--phosphor); font-weight: 700; }
+
+    /* ── In-progress (live) state on My Scores ───────────────────────── */
+    .scores-inplay-livescore {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      color: var(--vfd-orange);
+    }
+    .scores-inplay-when.scores-inplay-live { color: var(--signal-red); font-weight: 700; }
   </style>
 </head>
 <body>
@@ -384,8 +411,28 @@ function renderCompletedMatch(m) {
       ${isDraw
         ? `<div class="mf-winner">Honours even</div>`
         : `<div class="mf-winner">${esc(winnerFlag)} <strong>${esc(winnerLabel)}</strong> wins</div>`}
+      ${renderScorersBlock(m)}
       ${verdictBlock}
     </div>`;
+}
+
+// Goalscorers under the final score, aligned left (team A) / right (team B)
+// to match the scoreboard columns. Empty if no scorer data for this match.
+function renderScorersBlock(m) {
+  const goals = Array.isArray(m.scorers) ? m.scorers : [];
+  if (!goals.length) return "";
+  const line = (g) => {
+    const tag = g.goalType === "PENALTY" ? " (pen.)" : g.goalType === "OWN" ? " (o.g.)" : "";
+    const min = g.minute == null ? "" : ` <span class="mf-scorers-min">${g.minute}${g.injuryTime ? "+" + g.injuryTime : ""}'</span>`;
+    return `<div>⚽ ${esc(g.player)}${tag}${min}</div>`;
+  };
+  const a = goals.filter((g) => g.side === "A").map(line).join("");
+  const b = goals.filter((g) => g.side === "B").map(line).join("");
+  return `<div class="mf-scorers">
+    <div class="mf-scorers-col a">${a}</div>
+    <div></div>
+    <div class="mf-scorers-col b">${b}</div>
+  </div>`;
 }
 
 // ── Completed GP card ────────────────────────────────────────────────
@@ -436,19 +483,32 @@ function renderInPlayMatch(m) {
          <em>You didn't predict this one</em>
        </div>`;
 
+  // Live (in progress) vs simply locked-and-awaiting. A live match shows its
+  // running score and an "in progress" line; never a final result.
+  const isLive = m.status === "in_progress";
+  const middle = (isLive && m.live_a != null && m.live_b != null)
+    ? `<span class="scores-inplay-livescore">${m.live_a}–${m.live_b}</span>`
+    : `<span class="scores-inplay-vs">v</span>`;
+  const whenLine = isLive
+    ? `<div class="scores-inplay-when scores-inplay-live">🔴 In progress${m.minute ? ` · ${esc(m.minute)}${m.injury_time ? "+" + m.injury_time : ""}'` : ""}</div>`
+    : `<div class="scores-inplay-when">⏱ Kicked off ${kickoff}</div>`;
+  const statusLine = isLive
+    ? ""
+    : `<div class="scores-inplay-status">🔄 Awaiting result…</div>`;
+
   return `
     <div class="scores-inplay-card">
       <div class="scores-item-meta">${stageLabel}${dpTag}</div>
       <div class="scores-inplay-teams">
         <span class="scores-inplay-flag">${esc(m.flag_a) || "🏴"}</span>
         <span class="scores-inplay-name">${esc(m.team_a)}</span>
-        <span class="scores-inplay-vs">v</span>
+        ${middle}
         <span class="scores-inplay-name">${esc(m.team_b)}</span>
         <span class="scores-inplay-flag">${esc(m.flag_b) || "🏴"}</span>
       </div>
-      <div class="scores-inplay-when">⏱ Kicked off ${kickoff}</div>
+      ${whenLine}
       ${predLine}
-      <div class="scores-inplay-status">🔄 Awaiting result…</div>
+      ${statusLine}
     </div>`;
 }
 
