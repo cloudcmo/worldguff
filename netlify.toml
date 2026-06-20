@@ -57,6 +57,9 @@
   schedule = "* * * * *"
   timeout = 20
 
+[functions."backfill-events"]
+  timeout = 26
+
 [functions."sync-broadcasters"]
   schedule = "0 8 * * *"
 

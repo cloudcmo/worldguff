@@ -125,6 +125,28 @@ function buildTitle(fx) {
   return `${base} · ${label}`;
 }
 
+// Goalscorers line for a finished match, read from the backfilled/synced
+// events_json column. "Scorers — England: Kane 12', 64' (pen). France: Mbappé 40'."
+// Returns "" when there's no event data (so nothing changes for older feeds).
+function scorersLine(fx) {
+  if (!fx.events_json) return "";
+  let data;
+  try { data = JSON.parse(fx.events_json); } catch { return ""; }
+  const goals = (data && Array.isArray(data.events) ? data.events : []).filter((e) => e.kind === "goal");
+  if (!goals.length) return "";
+  const fmt = (g) => {
+    const tag = g.goalType === "PENALTY" ? " (pen.)" : g.goalType === "OWN" ? " (o.g.)" : "";
+    const min = g.minute == null ? "" : ` ${g.minute}'`;
+    return `${g.player || "?"}${min}${tag}`.trim();
+  };
+  const a = goals.filter((g) => g.side === "A").map(fmt);
+  const b = goals.filter((g) => g.side === "B").map(fmt);
+  const parts = [];
+  if (a.length) parts.push(`${fx.team_a}: ${a.join(", ")}`);
+  if (b.length) parts.push(`${fx.team_b}: ${b.join(", ")}`);
+  return parts.length ? "Scorers — " + parts.join(". ") + "." : "";
+}
+
 // A short context line for the body: round/group + broadcaster + score/status.
 function buildDescription(fx) {
   const bits = [];
@@ -134,6 +156,8 @@ function buildDescription(fx) {
   if (broadcaster) bits.push(`Watch live on ${broadcaster} (UK)`);
   if (isFinished(fx) && hasScore(fx)) {
     bits.push("Full time.");
+    const scorers = scorersLine(fx);
+    if (scorers) bits.push(scorers);
   } else {
     bits.push("Score appears here after the match.");
   }
@@ -173,6 +197,9 @@ function buildEvent(fx, dtstamp) {
   let seq = 0;
   if (fx.team_a && !/^(winner|runner|best|loser|tbd)/i.test(fx.team_a)) seq += 1;
   if (isFinished(fx)) seq += 2;
+  // Bump again once scorers are attached, so clients refresh the event to pick
+  // up the goalscorer line that the backfill/sync adds after full time.
+  if (scorersLine(fx)) seq += 4;
   lines.push(`SEQUENCE:${seq}`);
 
   lines.push("END:VEVENT");
@@ -213,7 +240,7 @@ function buildICS(fixtures) {
 // site and benefits from the same column conventions.
 async function loadFixtures() {
   const [fixtureRows, broadcasterRows] = await Promise.all([
-    getRange("fixtures!A:L"),
+    getRange("fixtures!A:Z"), // A:Z so the optional events_json column is included
     getRange("broadcasters!A:B").catch(() => []),
   ]);
   const broadcasterOverrides = toObjects(broadcasterRows)
