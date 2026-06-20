@@ -28,8 +28,12 @@
 //
 // Response shape:
 //   { state: "live", last_sync_at, matches: [...] }
-//   { state: "countdown", next_match: {...} }
+//   { state: "countdown", next_match: {...}, next_matches: [{...}] }
 //   { state: "standby" }
+//
+// next_matches holds every fixture kicking off in the next 24 hours (or
+// just the next fixture if none are within 24h). next_match is the first
+// of these, kept for backwards compatibility.
 
 const { getRange, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
@@ -159,18 +163,31 @@ exports.handler = async (event) => {
       .sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
 
     if (upcoming.length > 0) {
-      const f = upcoming[0];
+      // Show a countdown block for every fixture kicking off in the next
+      // 24 hours. If nothing is that close, fall back to just the very
+      // next fixture so the page always shows at least one countdown.
+      const DAY_MS = 24 * 60 * 60 * 1000;
+      const within24h = upcoming.filter(
+        (f) => new Date(f.kickoff_utc) - now <= DAY_MS
+      );
+      const chosen = within24h.length ? within24h : [upcoming[0]];
+
+      const mapMatch = (f) => ({
+        team_a: f.team_a,
+        team_b: f.team_b,
+        flag_a: f.flag_a || "",
+        flag_b: f.flag_b || "",
+        stage: f.stage || "",
+        kickoff_utc: f.kickoff_utc,
+        broadcaster: getBroadcaster(f.team_a, f.team_b, broadcasterOverrides),
+      });
+
+      const next_matches = chosen.map(mapMatch);
+
       return respond(200, {
         state: "countdown",
-        next_match: {
-          team_a: f.team_a,
-          team_b: f.team_b,
-          flag_a: f.flag_a || "",
-          flag_b: f.flag_b || "",
-          stage: f.stage || "",
-          kickoff_utc: f.kickoff_utc,
-          broadcaster: getBroadcaster(f.team_a, f.team_b, broadcasterOverrides),
-        },
+        next_match: next_matches[0], // back-compat (older clients)
+        next_matches,
       }, {
         "Cache-Control": "public, max-age=60, s-maxage=120",
         "Netlify-CDN-Cache-Control": "public, s-maxage=120",
