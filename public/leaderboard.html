@@ -167,6 +167,34 @@
     .lb-delta.positive { color: var(--phosphor); }
     .lb-delta.zero     { color: var(--ink-mute); opacity: 0.65; }
 
+    /* ── Inactive table ──────────────────────────────────────── */
+    /* Players who haven't predicted in the last 5 matches drop here.
+       Greyed out so they read as "out of the running" while their
+       points stay on record. They rejoin the main board automatically
+       the moment they make a prediction again. */
+    .lb-inactive-card { margin-top: 1.25rem; opacity: 0.55; }
+    .lb-inactive-card .card-header h2 { color: var(--ink-mute); }
+    .lb-inactive-card .lb-row { filter: grayscale(1); }
+    .lb-inactive-card .lb-rank,
+    .lb-inactive-card .lb-name,
+    .lb-inactive-card .lb-pts { color: var(--ink-mute); }
+    .lb-inactive-note {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-faint);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      margin-left: 0.5em;
+    }
+    .lb-inactive-blurb {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-mute);
+      letter-spacing: 0.04em;
+      padding: 0.6rem 1rem 0;
+      line-height: 1.5;
+    }
+
     /* ── Prize lozenge ───────────────────────────────────────── */
     /* Reuses the .live-banner shell, tinted VFD-orange and made into a
        clickable link to the prize page. Shown whenever no match is live —
@@ -380,7 +408,14 @@ async function loadLeaderboard() {
       return t ? ` <span class="lb-honours" title="${t} previous title${t>1?"s":""}">${"🏆".repeat(t)}</span>` : "";
     };
 
-    let rows = leaderboard.map(p => {
+    // Split into the live competition and the inactive (lapsed) players.
+    // Active players are those who've predicted in the last 5 matches (or
+    // for an upcoming one); inactive players are greyed out below but keep
+    // their points and rejoin automatically when they next predict.
+    const active = leaderboard.filter(p => p.active);
+    const inactive = leaderboard.filter(p => !p.active);
+
+    let rows = active.map(p => {
       const isMe = me && p.player_id === me.player_id;
       const medal = p.rank <= 3 ? medals[p.rank - 1] : "";
       const rankLabel = medal || `${p.rank}`;
@@ -394,6 +429,34 @@ async function loadLeaderboard() {
       </div>`;
     }).join("");
 
+    // ── Inactive table (only rendered when there are lapsed players) ────
+    let inactiveCard = "";
+    if (inactive.length) {
+      const inactiveRows = inactive.map(p => {
+        const isMe = me && p.player_id === me.player_id;
+        const adminBadge = p.is_admin ? ' <span title="Admin" style="font-size:0.85em">🤖</span>' : '';
+        const displayHTML = formatPlayerNameHTML(p, { isMe });
+        const lastNote = p.last_played
+          ? `last played ${formatDayShort(p.last_played)}`
+          : "no predictions yet";
+        return `<div class="lb-row">
+          <span class="lb-rank">–</span>
+          <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${trophies(p.titles)}${adminBadge}${isMe ? " (you)" : ""}</span>
+          <span class="lb-inactive-note">${esc(lastNote)}</span>
+          <span class="lb-pts">${p.points}</span>
+        </div>`;
+      }).join("");
+      inactiveCard = `
+        <div class="card lb-inactive-card">
+          <div class="card-header">
+            <h2>💤 Inactive</h2>
+            <span class="stage-label">${inactive.length} not currently playing</span>
+          </div>
+          <p class="lb-inactive-blurb">No prediction in the last 5 matches. Points are kept — make a prediction to rejoin the leaderboard.</p>
+          <div style="padding:0">${inactiveRows}</div>
+        </div>`;
+    }
+
     content.innerHTML = `
       <div class="card">
         <div class="card-header">
@@ -404,7 +467,8 @@ async function loadLeaderboard() {
       </div>
       <p style="text-align:center;font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-mute);margin-top:0.75rem;letter-spacing:0.06em">
         Tiebreak: most exact scores, then alphabetical
-      </p>`;
+      </p>
+      ${inactiveCard}`;
   } catch (e) {
     content.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
   }
