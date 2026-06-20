@@ -347,6 +347,23 @@
 
   <div class="card" style="margin-bottom:1.25rem">
     <div class="card-header">
+      <h2>📥 Backfill scorers (played matches)</h2>
+      <span class="stage-label">One-off · needs events_json column</span>
+    </div>
+    <div class="card-body">
+      <p class="admin-note">
+        Fills in goalscorers, cards and stats for matches already played, writing them to the <strong>events_json</strong> column so they appear on MyScores and in the calendar feed. Dry run first to see how many need doing; the backfill then works through them in batches. Safe to re-run — it skips matches already done.
+      </p>
+      <div style="display:flex; gap:0.6rem; flex-wrap: wrap">
+        <button class="btn" onclick="backfillEvents(true)" id="backfill-dry-btn">Dry run (preview)</button>
+        <button class="btn" onclick="backfillEvents(false)" id="backfill-btn">Backfill now</button>
+      </div>
+      <div id="backfill-result" class="recalc-result"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-header">
       <h2>🤖 Bootstrap knockout API IDs</h2>
       <span class="stage-label">One-shot setup</span>
     </div>
@@ -467,6 +484,40 @@ async function checkApi() {
   }
   btn.disabled = false;
   btn.textContent = "Check API access";
+}
+
+async function backfillEvents(run) {
+  const dryBtn = document.getElementById("backfill-dry-btn");
+  const goBtn = document.getElementById("backfill-btn");
+  const result = document.getElementById("backfill-result");
+  dryBtn.disabled = true; goBtn.disabled = true;
+
+  try {
+    if (!run) {
+      result.innerHTML = `<span style="color:var(--ink-mute)">Checking…</span>`;
+      const d = await api("/backfill-events?dryRun=1", { method: "POST" });
+      result.innerHTML = `<span style="color:var(--phosphor)">✓ Dry run — ${d.needing_backfill} of ${d.total_finished} played matches need backfilling.</span>` +
+        (d.needing_backfill ? `<div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-mute);margin-top:0.3rem">Next up: ${d.next_batch.map(escapeHtml).join(", ")}</div>` : "");
+    } else {
+      // Loop batches until nothing remains. Each call processes a few matches;
+      // a short pause between calls keeps us well under the API rate limit.
+      let totalDone = 0, guard = 0;
+      while (guard++ < 40) {
+        const d = await api("/backfill-events", { method: "POST" });
+        if (d.ok === false) { result.innerHTML = `<span style="color:var(--signal-red)">✗ ${escapeHtml(String(d.stage || ""))} ${escapeHtml(String(d.error || d.body || ""))}</span>`; break; }
+        totalDone += d.processed || 0;
+        result.innerHTML = `<span style="color:var(--phosphor)">⟳ Backfilled ${totalDone} so far… ${d.remaining} remaining</span>`;
+        if (!d.remaining || (!d.processed && !d.failed)) {
+          result.innerHTML = `<span style="color:var(--phosphor)">✓ Done — backfilled ${totalDone} match${totalDone === 1 ? "" : "es"}.${d.failed ? ` (${d.failed} couldn't be fetched — try again later.)` : ""}</span>`;
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+  } catch (e) {
+    result.innerHTML = `<span style="color:var(--signal-red)">✗ ${escapeHtml(e.message)}</span>`;
+  }
+  dryBtn.disabled = false; goBtn.disabled = false;
 }
 
 async function bootstrapApiIds(dryRun) {
