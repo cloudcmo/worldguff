@@ -333,6 +333,20 @@
 
   <div class="card" style="margin-bottom:1.25rem">
     <div class="card-header">
+      <h2>📡 Check deep-data API access</h2>
+      <span class="stage-label">Football-data plan</span>
+    </div>
+    <div class="card-body">
+      <p class="admin-note">
+        Probes football-data.org with your live key (read-only) and reports whether goals, cards, subs and stats are coming through — and your per-minute rate limit (free tier = 10). Run this after upgrading to confirm the live timeline will work.
+      </p>
+      <button class="btn" onclick="checkApi()" id="apicheck-btn">Check API access</button>
+      <div id="apicheck-result" class="recalc-result"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-header">
       <h2>🤖 Bootstrap knockout API IDs</h2>
       <span class="stage-label">One-shot setup</span>
     </div>
@@ -421,6 +435,38 @@ async function recalc() {
   }
   btn.disabled = false;
   btn.textContent = "Run recalculation";
+}
+
+async function checkApi() {
+  const btn = document.getElementById("apicheck-btn");
+  const result = document.getElementById("apicheck-result");
+  btn.disabled = true;
+  btn.textContent = "Checking…";
+  try {
+    const d = await api("/api-check");
+    if (d.ok === false) {
+      result.innerHTML = `<span style="color:var(--signal-red)">✗ API error (${escapeHtml(String(d.stage || ""))} ${escapeHtml(String(d.status || ""))}) ${escapeHtml(String(d.error || d.body || ""))}</span>`;
+    } else {
+      const p = d.probe || {};
+      const verdict = d.deep_data_available === true
+        ? `<span style="color:var(--phosphor)">✓ Deep data is flowing — the live timeline will work</span>`
+        : d.deep_data_available === false
+          ? `<span style="color:var(--signal-red)">✗ Deep data NOT detected on this plan/match</span>`
+          : `<span style="color:var(--mustard)">• ${escapeHtml(String(d.note || "No match to probe yet"))}</span>`;
+      let meta = `<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-mute);margin-top:0.4rem;line-height:1.7">`;
+      if (d.rate) meta += `Rate limit available/min: <strong>${escapeHtml(String(d.rate.available_minute ?? "?"))}</strong> <span style="opacity:0.7">(free tier = 10)</span><br>`;
+      if (p.match) {
+        meta += `Probe: ${escapeHtml(p.match)} <span style="opacity:0.7">(${escapeHtml(String(p.status))}, ${escapeHtml(String(p.score))})</span><br>`;
+        meta += `Goals in feed: <strong>${p.goals_in_feed}</strong> / expected ${p.expected_goals_from_score} · cards: ${p.bookings_in_feed} · subs: ${p.substitutions_in_feed} · stats: ${p.has_statistics ? "yes" : "no"}`;
+      }
+      meta += `</div>`;
+      result.innerHTML = `<div>${verdict}</div>${meta}`;
+    }
+  } catch (e) {
+    result.innerHTML = `<span style="color:var(--signal-red)">✗ ${escapeHtml(e.message)}</span>`;
+  }
+  btn.disabled = false;
+  btn.textContent = "Check API access";
 }
 
 async function bootstrapApiIds(dryRun) {
