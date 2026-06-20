@@ -32,6 +32,29 @@ const {
   respond,
 } = require("./_sheets");
 const { sendEmail } = require("./_email");
+const {
+  normaliseEvents,
+  normaliseStats,
+  detectLiveWindow,
+  matchesNeedingDetail,
+} = require("./_match-events");
+
+// Per-match detail fetch (goals/bookings/subs/statistics). Tolerant: returns
+// null on any error or non-OK response so the score sync (which uses the list
+// endpoint) is never blocked by a detail call failing. Short timeout so a slow
+// detail call can't push the whole run past the function limit.
+async function fetchMatchDetail(matchId, apiKey) {
+  try {
+    const res = await fetch(`https://api.football-data.org/v4/matches/${matchId}`, {
+      headers: { "X-Auth-Token": apiKey, "X-Api-Version": "v4.1" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
 
 // Map football-data.org team names to whatever you put in your fixtures sheet.
 // Add entries here whenever the API name doesn't exactly match yours.
@@ -348,7 +371,7 @@ exports.handler = async (event, context) => {
     try {
       apiRes = await fetch(url, {
         headers: { "X-Auth-Token": apiKey, "X-Api-Version": "v4.1" },
-        signal: AbortSignal.timeout(15000), // 15s — well under the 20s function timeout
+        signal: AbortSignal.timeout(12000), // leaves room for parallel detail fetches below
       });
     } catch (fetchErr) {
       const isTimeout = fetchErr.name === "TimeoutError" || fetchErr.name === "AbortError";
@@ -370,11 +393,25 @@ exports.handler = async (event, context) => {
     const apiMatches = Array.isArray(data.matches) ? data.matches : [];
 
     // ── Read sheet state ──────────────────────────────────────
-    const [fixtureRows, predRows, flagsRows] = await Promise.all([
+    const [fixtureRows, predRows, flagsRows, existingStateRows] = await Promise.all([
       getRange("fixtures!A:Z"),
       getRange("predictions!A:Z"),
       getRange("team_flags!A:B").catch(() => []),
+      getRange("live_state!A:C").catch(() => []),
     ]);
+
+    // Current live_state payload (col B) — used to skip rewriting the snapshot
+    // when nothing has changed, so idle minutes cost zero writes.
+    let existingSnapshotJson = "[]";
+    if (existingStateRows && existingStateRows.length >= 2) {
+      existingSnapshotJson = (existingStateRows[1] && existingStateRows[1][1]) || "[]";
+    }
+
+    // Decide up front whether this run is in a live window. Drives whether we
+    // spend per-match detail API calls and how often we touch the GP sheet.
+    const nowDate = new Date();
+    const liveWindow = detectLiveWindow(apiMatches, nowDate);
+    const minuteNow = nowDate.getUTCMinutes();
 
     if (fixtureRows.length < 2) {
       return respond(200, { ok: true, message: "no fixtures" });
@@ -392,6 +429,7 @@ exports.handler = async (event, context) => {
     const idxScoreA = fixtureHeaders.indexOf("score_a");
     const idxScoreB = fixtureHeaders.indexOf("score_b");
     const idxApiMatchId = fixtureHeaders.indexOf("api_match_id"); // optional
+    const idxEventsJson = fixtureHeaders.indexOf("events_json");  // optional
 
     if (idxScoreA === -1 || idxScoreB === -1) {
       return respond(500, { ok: false, reason: "score columns missing" });
@@ -443,6 +481,7 @@ exports.handler = async (event, context) => {
     const fixtureScoreUpdates = [];
     const fixtureNameUpdates = [];
     const fixtureWinnerUpdates = [];
+    const matchInfoById = {}; // apiMatch.id → { fixtureId, sheetRowIdx, sheetRow }
     let scoresChanged = false;
     let winnersChanged = false;
 
@@ -454,6 +493,12 @@ exports.handler = async (event, context) => {
       if (!found) continue;
       const sheetRowIdx = found.idx + 2;
       const sheetRow = found.row;
+
+      // Remember the API id → sheet row mapping so we can attach per-match
+      // detail (events/stats) after the loop.
+      if (apiMatch.id != null) {
+        matchInfoById[apiMatch.id] = { fixtureId: sheetRow.fixture_id, sheetRowIdx, sheetRow };
+      }
 
       // ── KNOCKOUT NAMING ────────────────────────────────────
       const apiHasRealTeams =
@@ -547,6 +592,47 @@ exports.handler = async (event, context) => {
               fixture_id: sheetRow.fixture_id,
               actual_winner: actualWinner,
               went_to_pens: wentToPens,
+            });
+          }
+        }
+      }
+    }
+
+    // ── Per-match detail: events + statistics ──────────────────
+    // For matches that are live (or finished within the last 150 min) fetch the
+    // full match resource to get goals/bookings/substitutions/statistics — the
+    // light competition list above doesn't carry these. Tolerant throughout:
+    // any failure just means no timeline for that match this run; scores are
+    // unaffected (they come from the list). No detail calls when nothing's on.
+    const eventsJsonUpdates = [];
+    const detailMatches = matchesNeedingDetail(apiMatches, nowDate);
+    if (detailMatches.length > 0) {
+      const details = await Promise.all(
+        detailMatches.map((m) => fetchMatchDetail(m.id, apiKey))
+      );
+      for (let i = 0; i < detailMatches.length; i++) {
+        const detail = details[i];
+        const info = matchInfoById[detailMatches[i].id];
+        if (!detail || !info) continue;
+
+        const events = normaliseEvents(detail);
+        const statistics = normaliseStats(detail);
+
+        // Attach to the live snapshot entry (if this match is currently live).
+        const snapEntry = liveSnapshot.find((s) => s.fixture_id === info.fixtureId);
+        if (snapEntry) {
+          snapEntry.events = events;
+          snapEntry.statistics = statistics;
+        }
+
+        // Persist final events once, when finished, if the column exists and
+        // isn't already populated. Drives MyScores / calendar / backfill.
+        if (detail.status === "FINISHED" && idxEventsJson !== -1) {
+          const existing = String(info.sheetRow.events_json || "");
+          if (!existing) {
+            eventsJsonUpdates.push({
+              rowNumber: info.sheetRowIdx,
+              json: JSON.stringify({ events, statistics }),
             });
           }
         }
@@ -669,6 +755,12 @@ exports.handler = async (event, context) => {
 
       if (idxPredA >= 0 && idxPredB >= 0 && idxFixId >= 0 && idxPoints >= 0) {
         const colPoints = colLetter(idxPoints);
+
+        // Collect changed rows first, then write them in ONE contiguous range
+        // request rather than one request per prediction. A goal in a 30-player
+        // fixture used to be ~30 writes; this makes it a single write, keeping
+        // us comfortably under the Sheets per-minute write quota.
+        const changedByRow = new Map(); // sheetRowNum → newPoints
         for (let r = 1; r < predRows.length; r++) {
           const row = predRows[r];
           if (!row || !row.length) continue;
@@ -710,50 +802,87 @@ exports.handler = async (event, context) => {
 
           const oldPoints = String(row[idxPoints] ?? "");
           if (oldPoints !== String(newPoints)) {
-            const sheetRowNum = r + 1;
-            await batchUpdate(
-              `predictions!${colPoints}${sheetRowNum}`,
-              [[newPoints]]
-            );
-            predsRecalculated++;
+            changedByRow.set(r + 1, newPoints); // r+1 = sheet row number
           }
         }
+
+        if (changedByRow.size > 0) {
+          // Write the whole min..max slice of the points column in one request.
+          // Unchanged rows in the slice are re-written with their existing value
+          // (idempotent) so the single contiguous range stays correct.
+          const rowNums = [...changedByRow.keys()];
+          const minRow = Math.min(...rowNums);
+          const maxRow = Math.max(...rowNums);
+          const values = [];
+          for (let sheetRowNum = minRow; sheetRowNum <= maxRow; sheetRowNum++) {
+            if (changedByRow.has(sheetRowNum)) {
+              values.push([changedByRow.get(sheetRowNum)]);
+            } else {
+              const existing = predRows[sheetRowNum - 1];
+              values.push([existing && existing[idxPoints] != null ? existing[idxPoints] : ""]);
+            }
+          }
+          await batchUpdate(`predictions!${colPoints}${minRow}:${colPoints}${maxRow}`, values);
+          predsRecalculated = changedByRow.size;
+        }
+      }
+    }
+
+    // ── Persist final events for finished matches (once per match) ──
+    // One write per match at full time; skipped entirely if the optional
+    // events_json column doesn't exist in the fixtures sheet.
+    for (const u of eventsJsonUpdates) {
+      try {
+        await updateCell(`fixtures!${colLetter(idxEventsJson)}${u.rowNumber}`, u.json);
+      } catch (e) {
+        console.warn("events_json write failed:", e.message);
       }
     }
 
     // ── Score general predictions (auto, no manual recalc needed) ──
     // Picks up any GP where you've filled in correct_answer in the sheet.
+    // Gated to live windows + every 5th minute so the every-minute cron
+    // doesn't read/write the GP sheets needlessly when nothing is happening.
     // Isolated in its own try/catch: if GP scoring fails, the core score
     // sync above has already succeeded and must still report success.
     let gpsScored = 0;
-    try {
-      gpsScored = await scoreGeneralPredictions();
-    } catch (e) {
-      console.warn("general-prediction scoring failed:", e.message);
+    if (liveWindow || minuteNow % 5 === 0) {
+      try {
+        gpsScored = await scoreGeneralPredictions();
+      } catch (e) {
+        console.warn("general-prediction scoring failed:", e.message);
+      }
     }
 
-    // ── Write live_state snapshot ─────────────────────────────
-    const stateRow = [
-      new Date().toISOString(),
-      JSON.stringify(liveSnapshot),
-      liveSnapshot.length,
-    ];
-    try {
-      await clearSheetData("live_state");
-      await appendRow("live_state", stateRow);
-    } catch (e) {
-      console.warn("live_state write failed (sheet may not exist yet):", e.message);
+    // ── Write live_state snapshot (only when it changed) ──────────
+    // The snapshot includes the live minute, so during a match it changes
+    // every run and gets written; when nothing is live it stays "[]" and we
+    // skip the write — making idle minutes cost zero Sheets writes.
+    const newSnapshotJson = JSON.stringify(liveSnapshot);
+    let stateWritten = false;
+    if (newSnapshotJson !== existingSnapshotJson) {
+      const stateRow = [new Date().toISOString(), newSnapshotJson, liveSnapshot.length];
+      try {
+        await clearSheetData("live_state");
+        await appendRow("live_state", stateRow);
+        stateWritten = true;
+      } catch (e) {
+        console.warn("live_state write failed (sheet may not exist yet):", e.message);
+      }
     }
 
     return respond(200, {
       ok: true,
       api_matches: apiMatches.length,
+      live_window: liveWindow,
       score_updates: fixtureScoreUpdates.length,
       name_updates: fixtureNameUpdates.length,
+      events_persisted: eventsJsonUpdates.length,
       preds_recalculated: predsRecalculated,
       preds_wiped: predsWipedTotal,
       gps_scored: gpsScored,
       live_now: liveSnapshot.length,
+      state_written: stateWritten,
       duration_ms: Date.now() - startedAt,
     });
   } catch (e) {
@@ -762,7 +891,11 @@ exports.handler = async (event, context) => {
   }
 };
 
-// Cron: every 5 minutes.
+// Cron: every minute during the tournament, for ~1-minute-fresh live data.
+// Writes are change-conditional (idle minutes do no Sheets writes) and per-match
+// detail calls only happen during live windows, so the higher frequency stays
+// well within both the football-data and Google Sheets quotas.
+// REVERT to "*/5 * * * *" after the tournament to cut idle invocations.
 exports.config = {
-  schedule: "*/5 * * * *",
+  schedule: "* * * * *",
 };
