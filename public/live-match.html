@@ -498,6 +498,16 @@
       .lm-flag { font-size: 1.3rem; }
       .lm-clock-unit { min-width: 3.4rem; padding: 0.55rem 0.4rem; }
       .lm-clock-value { font-size: 1.5rem; }
+
+      /* Stack the score box vertically on phones (team / score / team) so the
+         team names + scorers can't overflow the viewport width. */
+      .lm-score-row { flex-direction: column; gap: 0.55rem; }
+      .lm-team { flex: none; width: 100%; align-items: center; }
+      .lm-team.left, .lm-team.right { align-items: center; }
+      .lm-team-top { justify-content: center; }
+      .lm-team.left .lm-team-scorers,
+      .lm-team.right .lm-team-scorers { align-items: center; text-align: center; }
+      .lm-scorer { white-space: normal; }
     }
   </style>
 </head>
