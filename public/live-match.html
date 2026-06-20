@@ -264,6 +264,20 @@
       text-align: center;
       box-shadow: 0 0 24px rgba(245, 165, 36, 0.08);
     }
+    /* Subhead introducing the later fixtures stacked below the PQD plug. */
+    .lm-cd-subhead {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      text-align: center;
+      margin: 1.9rem 0 1rem;
+    }
+    /* Later fixtures sit a touch quieter than the headline countdown. */
+    .lm-cd-more .lm-countdown-card { opacity: 0.82; }
+    .lm-cd-more .lm-countdown-card + .lm-countdown-card { margin-top: 1rem; }
     .lm-countdown-stage {
       font-family: var(--font-mono);
       font-size: 0.72rem;
@@ -601,8 +615,9 @@ function computeUnits(targetMs) {
   return { d, h, m, s, expired: false };
 }
 
-function renderCountdown(data) {
-  const f = data.next_match;
+// One countdown block for a single fixture. The clock carries its kickoff
+// as data-target so updateClock() can tick every block independently.
+function countdownCard(f) {
   const ko = new Date(f.kickoff_utc);
   const koLabel = ko.toLocaleString("en-GB", {
     timeZone: "Europe/London",
@@ -611,7 +626,6 @@ function renderCountdown(data) {
   });
   const stage = f.stage ? `<div class="lm-countdown-stage">${esc(f.stage)}</div>` : "";
   return `
-    <div class="lm-state-header is-countdown">Next Dose of Football</div>
     <div class="lm-countdown-card">
       ${stage}
       <div class="lm-countdown-matchup">
@@ -621,19 +635,46 @@ function renderCountdown(data) {
         <span class="lm-team-name">${esc(f.team_b)}</span>
         <span class="lm-flag">${f.flag_b || "🏴"}</span>
       </div>
-      <div class="lm-countdown-clock">
-        <div class="lm-clock-unit"><span class="lm-clock-value" id="lm-days">--</span><span class="lm-clock-label">Days</span></div>
-        <div class="lm-clock-unit"><span class="lm-clock-value" id="lm-hours">--</span><span class="lm-clock-label">Hours</span></div>
-        <div class="lm-clock-unit"><span class="lm-clock-value" id="lm-mins">--</span><span class="lm-clock-label">Minutes</span></div>
-        <div class="lm-clock-unit"><span class="lm-clock-value" id="lm-secs">--</span><span class="lm-clock-label">Seconds</span></div>
+      <div class="lm-countdown-clock" data-target="${ko.getTime()}">
+        <div class="lm-clock-unit"><span class="lm-clock-value lm-cd-days">--</span><span class="lm-clock-label">Days</span></div>
+        <div class="lm-clock-unit"><span class="lm-clock-value lm-cd-hours">--</span><span class="lm-clock-label">Hours</span></div>
+        <div class="lm-clock-unit"><span class="lm-clock-value lm-cd-mins">--</span><span class="lm-clock-label">Minutes</span></div>
+        <div class="lm-clock-unit"><span class="lm-clock-value lm-cd-secs">--</span><span class="lm-clock-label">Seconds</span></div>
       </div>
       <div class="lm-countdown-kickoff">Kick-off ${esc(koLabel)} UK</div>
       ${f.broadcaster ? `<div class="lm-countdown-broadcaster">${broadcasterBadge(f.broadcaster)}</div>` : ""}
     </div>
+  `;
+}
+
+const PQD_LOZENGE_HTML = `
     <a href="https://pubquizdaily.com" class="lm-pqd-lozenge" target="_blank" rel="noopener">
       <span class="lm-pqd-bot">🤖</span>
       <span class="lm-pqd-copy">Human, if your chimp brain requires stimulation, then you are to go to re-education camp and play my fully compliant other game, <strong>Pub Quiz Daily</strong>.</span>
-    </a>
+    </a>`;
+
+function renderCountdown(data) {
+  // next_matches = every fixture in the next 24h. Fall back to the single
+  // next_match for older API responses.
+  const matches = (data.next_matches && data.next_matches.length)
+    ? data.next_matches
+    : (data.next_match ? [data.next_match] : []);
+
+  const primary = matches[0];
+  const rest = matches.slice(1);
+
+  // The PQD plug always sits directly under the immediate next match;
+  // any later fixtures stack below it.
+  const restHTML = rest.length ? `
+    <div class="lm-cd-subhead">Also in the next 24 hours</div>
+    <div class="lm-cd-more">${rest.map(countdownCard).join("")}</div>
+  ` : "";
+
+  return `
+    <div class="lm-state-header is-countdown">Next Dose of Football</div>
+    ${countdownCard(primary)}
+    ${PQD_LOZENGE_HTML}
+    ${restHTML}
   `;
 }
 
@@ -723,16 +764,24 @@ async function pollScores() {
 }
 
 // ── Countdown tick (client-side, no network) ────────────────
+// Ticks every countdown block on the page independently — each
+// .lm-countdown-clock carries its own kickoff in data-target. When any
+// block reaches zero we reload state to flip into the live view.
 function updateClock() {
-  if (countdownTargetMs == null) return;
-  const daysEl = document.getElementById("lm-days");
-  if (!daysEl) return;  // DOM swapped out; next state poll will re-mount
-  const u = computeUnits(countdownTargetMs);
-  daysEl.textContent = u.d;
-  document.getElementById("lm-hours").textContent = pad(u.h);
-  document.getElementById("lm-mins").textContent  = pad(u.m);
-  document.getElementById("lm-secs").textContent  = pad(u.s);
-  if (u.expired) {
+  const clocks = document.querySelectorAll(".lm-countdown-clock[data-target]");
+  if (!clocks.length) return;  // DOM swapped out; next state poll will re-mount
+  let anyExpired = false;
+  clocks.forEach((clock) => {
+    const target = parseInt(clock.getAttribute("data-target"), 10);
+    if (isNaN(target)) return;
+    const u = computeUnits(target);
+    clock.querySelector(".lm-cd-days").textContent  = u.d;
+    clock.querySelector(".lm-cd-hours").textContent = pad(u.h);
+    clock.querySelector(".lm-cd-mins").textContent  = pad(u.m);
+    clock.querySelector(".lm-cd-secs").textContent  = pad(u.s);
+    if (u.expired) anyExpired = true;
+  });
+  if (anyExpired) {
     if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
     countdownTargetMs = null;
     loadState();
