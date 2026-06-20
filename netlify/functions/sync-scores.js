@@ -33,6 +33,7 @@ const {
 } = require("./_sheets");
 const { sendEmail } = require("./_email");
 const {
+  LIVE_STATUSES,
   normaliseEvents,
   normaliseStats,
   detectLiveWindow,
@@ -605,7 +606,18 @@ exports.handler = async (event, context) => {
     // any failure just means no timeline for that match this run; scores are
     // unaffected (they come from the list). No detail calls when nothing's on.
     const eventsJsonUpdates = [];
-    const detailMatches = matchesNeedingDetail(apiMatches, nowDate);
+    // Only spend a detail call where it actually helps: live matches (for live
+    // events/stats every run) and finished matches whose events_json hasn't
+    // been saved yet. Without this, every match finished in the last 150 min
+    // would be re-fetched every single minute for nothing — burning the API
+    // rate budget and crowding out things like the backfill.
+    const detailMatches = matchesNeedingDetail(apiMatches, nowDate).filter((m) => {
+      const info = matchInfoById[m.id];
+      if (!info) return false;
+      if (LIVE_STATUSES.has(m.status)) return true; // live → always
+      // finished → only until its events_json exists
+      return idxEventsJson !== -1 && !String(info.sheetRow.events_json || "").trim();
+    });
     if (detailMatches.length > 0) {
       const details = await Promise.all(
         detailMatches.map((m) => fetchMatchDetail(m.id, apiKey))

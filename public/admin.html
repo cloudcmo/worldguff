@@ -496,22 +496,32 @@ async function backfillEvents(run) {
     if (!run) {
       result.innerHTML = `<span style="color:var(--ink-mute)">Checking…</span>`;
       const d = await api("/backfill-events?dryRun=1", { method: "POST" });
-      result.innerHTML = `<span style="color:var(--phosphor)">✓ Dry run — ${d.needing_backfill} of ${d.total_finished} played matches need backfilling.</span>` +
-        (d.needing_backfill ? `<div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-mute);margin-top:0.3rem">Next up: ${d.next_batch.map(escapeHtml).join(", ")}</div>` : "");
+      if (d.rate_limited) {
+        result.innerHTML = `<span style="color:var(--mustard)">• API busy (rate limit). Try again in ~${d.retry_after}s — ideally when no match is live.</span>`;
+      } else {
+        result.innerHTML = `<span style="color:var(--phosphor)">✓ Dry run — ${d.needing_backfill} of ${d.total_finished} played matches need backfilling.</span>` +
+          (d.needing_backfill ? `<div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-mute);margin-top:0.3rem">Next up: ${d.next_batch.map(escapeHtml).join(", ")}</div>` : "");
+      }
     } else {
-      // Loop batches until nothing remains. Each call processes a few matches;
-      // a short pause between calls keeps us well under the API rate limit.
+      // Loop batches until nothing remains. On a rate-limit, pause for the
+      // suggested wait and resume — the job is idempotent so this is safe.
       let totalDone = 0, guard = 0;
-      while (guard++ < 40) {
+      while (guard++ < 80) {
         const d = await api("/backfill-events", { method: "POST" });
+        if (d.rate_limited) {
+          const wait = Math.max(5, d.retry_after || 40);
+          result.innerHTML = `<span style="color:var(--mustard)">⏳ Rate limit hit — backfilled ${totalDone} so far, pausing ${wait}s then resuming…</span>`;
+          await new Promise((r) => setTimeout(r, (wait + 2) * 1000));
+          continue;
+        }
         if (d.ok === false) { result.innerHTML = `<span style="color:var(--signal-red)">✗ ${escapeHtml(String(d.stage || ""))} ${escapeHtml(String(d.error || d.body || ""))}</span>`; break; }
         totalDone += d.processed || 0;
         result.innerHTML = `<span style="color:var(--phosphor)">⟳ Backfilled ${totalDone} so far… ${d.remaining} remaining</span>`;
         if (!d.remaining || (!d.processed && !d.failed)) {
-          result.innerHTML = `<span style="color:var(--phosphor)">✓ Done — backfilled ${totalDone} match${totalDone === 1 ? "" : "es"}.${d.failed ? ` (${d.failed} couldn't be fetched — try again later.)` : ""}</span>`;
+          result.innerHTML = `<span style="color:var(--phosphor)">✓ Done — backfilled ${totalDone} match${totalDone === 1 ? "" : "es"}.${d.failed ? ` (${d.failed} couldn't be fetched — re-run to pick them up.)` : ""}</span>`;
           break;
         }
-        await new Promise((r) => setTimeout(r, 1500));
+        await new Promise((r) => setTimeout(r, 2000));
       }
     }
   } catch (e) {

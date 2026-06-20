@@ -66,7 +66,7 @@ exports.handler = async (event) => {
   const qs = event.queryStringParameters || {};
   const dryRun = qs.dryRun === "1";
   const force = qs.force === "1";
-  const limit = Math.max(1, Math.min(20, parseInt(qs.limit || "8", 10) || 8));
+  const limit = Math.max(1, Math.min(20, parseInt(qs.limit || "6", 10) || 6));
 
   // ── Read fixtures sheet ────────────────────────────────────
   const fixtureRows = await getRange("fixtures!A:Z");
@@ -90,6 +90,14 @@ exports.handler = async (event) => {
   }
   if (!listRes.ok) {
     const body = await listRes.text().catch(() => "");
+    // Rate limited — surface it as a recoverable state so the UI can pause and
+    // resume rather than failing the whole job. football-data puts the wait
+    // time in the message ("Wait 36 seconds") and/or a Retry-After header.
+    if (listRes.status === 429) {
+      const m = /(\d+)\s*second/i.exec(body);
+      const retry = parseInt(listRes.headers.get("Retry-After") || (m && m[1]) || "40", 10);
+      return respond(200, { ok: false, rate_limited: true, stage: "list", retry_after: retry });
+    }
     return respond(200, { ok: false, stage: "list", status: listRes.status, body: body.slice(0, 300) });
   }
   const data = await listRes.json();
