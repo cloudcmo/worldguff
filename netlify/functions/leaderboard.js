@@ -227,6 +227,58 @@ exports.handler = async (event) => {
     return total;
   }
 
+  // ── Activity status ──────────────────────────────────────────────────
+  // A player is "active" if they predicted in at least one of the last 5
+  // fixtures that have already kicked off, OR have a prediction for any
+  // fixture not yet started. Predicting ahead counts as active, which also
+  // protects brand-new joiners who haven't had 5 past matches yet.
+  //
+  // Guard: inactivity only applies once at least 5 fixtures have kicked
+  // off. Before that there isn't enough history to judge, so everyone
+  // stays on the main board.
+  const nowMs = Date.now();
+  const koMs = (f) => {
+    const t = new Date(f.kickoff_utc).getTime();
+    return isNaN(t) ? null : t;
+  };
+  const startedFixtures = liveFixturesAll
+    .filter((f) => f.kickoff_utc && koMs(f) !== null && koMs(f) < nowMs)
+    .sort((a, b) => koMs(b) - koMs(a)); // newest first
+  const last5StartedIds = new Set(
+    startedFixtures.slice(0, 5).map((f) => f.fixture_id)
+  );
+  const upcomingIds = new Set(
+    liveFixturesAll
+      .filter((f) => f.kickoff_utc && koMs(f) !== null && koMs(f) >= nowMs)
+      .map((f) => f.fixture_id)
+  );
+  const activityEnabled = startedFixtures.length >= 5;
+
+  function computeActive(playerPreds) {
+    if (!activityEnabled) return true;
+    return playerPreds.some(
+      (pr) =>
+        pr.pred_a !== "" &&
+        pr.pred_b !== "" &&
+        (last5StartedIds.has(pr.fixture_id) || upcomingIds.has(pr.fixture_id))
+    );
+  }
+
+  // Kickoff (UTC) of the player's most recent prediction among started
+  // fixtures — drives the "last played" note on the inactive table.
+  function computeLastPlayed(playerPreds) {
+    for (const f of startedFixtures) {
+      const pred = playerPreds.find(
+        (pr) =>
+          pr.fixture_id === f.fixture_id &&
+          pr.pred_a !== "" &&
+          pr.pred_b !== ""
+      );
+      if (pred) return f.kickoff_utc; // startedFixtures is newest-first
+    }
+    return null;
+  }
+
   // ── Build board ─────────────────────────────────────────────────────
   const board = players
     .filter((p) => p.player_id && p.screen_name)
@@ -289,6 +341,8 @@ exports.handler = async (event) => {
         titles,
         delta: computeDelta(myPreds),
         form,
+        active: computeActive(myPreds),
+        last_played: computeLastPlayed(myPreds),
       };
     });
 
@@ -301,10 +355,14 @@ exports.handler = async (event) => {
     return a.screen_name.localeCompare(b.screen_name);
   });
 
-  // Assign ranks (ties share a rank)
+  // Assign ranks among ACTIVE players only (ties share a rank), so the
+  // visible leaderboard reads 1, 2, 3 with no gaps once inactive players
+  // drop out. Inactive players keep their points but carry rank = null;
+  // they re-enter the ranking automatically as soon as they predict again.
+  const activeBoard = board.filter((p) => p.active);
   let lastPts = null;
   let lastRank = 0;
-  board.forEach((p, i) => {
+  activeBoard.forEach((p, i) => {
     if (p.points === lastPts) {
       p.rank = lastRank;
     } else {
@@ -312,6 +370,9 @@ exports.handler = async (event) => {
       lastRank = p.rank;
       lastPts = p.points;
     }
+  });
+  board.forEach((p) => {
+    if (!p.active) p.rank = null;
   });
 
   // ── Anchor info for the header tagline ──────────────────────────────
