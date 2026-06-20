@@ -59,12 +59,24 @@ async function fetchMatchDetail(matchId, apiKey) {
 
 // Map football-data.org team names to whatever you put in your fixtures sheet.
 // Add entries here whenever the API name doesn't exactly match yours.
+// Maps football-data.org team names → whatever the fixtures sheet uses.
+// Purely additive: an entry only ENABLES a match that exact-name comparison
+// would otherwise miss — it can never break an existing match or change scoring.
+// KEEP THIS IN SYNC with the identical copy in backfill-events.js.
 const TEAM_NAME_OVERRIDES = {
   "Bosnia-Herzegovina": "Bosnia & Herzegovina",
   "Cape Verde Islands": "Cape Verde",
+  "Cabo Verde": "Cape Verde",
   "Congo DR": "DR Congo",
   "Turkey": "Türkiye",
   "United States": "USA",
+  // Common WC name aliases (football-data's spelling → likely sheet spelling).
+  "Korea Republic": "South Korea",
+  "Korea DPR": "North Korea",
+  "IR Iran": "Iran",
+  "Côte d'Ivoire": "Ivory Coast",
+  "Czechia": "Czech Republic",
+  "China PR": "China",
 };
 
 function normaliseName(s) {

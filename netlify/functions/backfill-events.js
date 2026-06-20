@@ -15,12 +15,20 @@ const { verifyToken } = require("./_auth");
 const { normaliseEvents, normaliseStats } = require("./_match-events");
 
 // Same overrides the live sync uses, so matching is consistent.
+// KEEP THIS IN SYNC with the identical copy in sync-scores.js.
 const TEAM_NAME_OVERRIDES = {
   "Bosnia-Herzegovina": "Bosnia & Herzegovina",
   "Cape Verde Islands": "Cape Verde",
+  "Cabo Verde": "Cape Verde",
   "Congo DR": "DR Congo",
   "Turkey": "Türkiye",
   "United States": "USA",
+  "Korea Republic": "South Korea",
+  "Korea DPR": "North Korea",
+  "IR Iran": "Iran",
+  "Côte d'Ivoire": "Ivory Coast",
+  "Czechia": "Czech Republic",
+  "China PR": "China",
 };
 
 function normaliseName(s) {
