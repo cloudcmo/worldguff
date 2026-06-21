@@ -140,12 +140,12 @@ function buildNav() {
   // burger panel can never drift apart.
   const links = user
     ? [
-        { href: "/predictions.html", name: "predictions", label: "⚽ Make Picks" },
+        { href: "/predictions.html", name: "predictions", label: "⚽ Predict" },
         { href: "/live-match.html", name: "live-match", label: "🔴 Live Match" },
         { href: "/scores.html",      name: "scores",      label: "📋 My Scores" },
         { href: "/stats.html",       name: "stats",       label: "📰 Daily Guff" },
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
-        { href: "/players.html",     name: "players",     label: "👥 Players" },
+        { href: "/players.html",     name: "players",     label: "⭐ Favourites" },
         { href: "/archive.html",     name: "archive",     label: "📚 Archive" },
         ...(user.is_admin
           ? [{ href: "/admin.html", name: "admin", label: "⚙️ Admin" }]

@@ -7,10 +7,11 @@ const {
 } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 
-const MAX_FAVOURITES = 3;
+const MAX_FAVOURITES = 5;
 
 /**
  * /favourites
+ *   GET                            → current user's favourite_player_ids
  *   POST   { favourite_player_id } → add a favourite
  *   DELETE { favourite_player_id } → remove a favourite
  *
@@ -26,6 +27,18 @@ exports.handler = async (event) => {
 
   const user = verifyToken(event.headers.authorization);
   if (!user) return respond(401, { error: "Not logged in" });
+
+  // GET = read my favourites ──────────────────────────────────────────
+  // Lightweight: just the current user's favourite ids, for client-side
+  // highlighting (e.g. on the leaderboard). No body required.
+  if (event.httpMethod === "GET") {
+    const favouriteRows = await getRange("favourites!A:C");
+    const favourites = toObjects(favouriteRows);
+    const ids = favourites
+      .filter((f) => f.player_id === user.player_id)
+      .map((f) => f.favourite_player_id);
+    return respond(200, { favourite_player_ids: ids });
+  }
 
   let body;
   try {

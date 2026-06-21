@@ -205,6 +205,17 @@
       line-height: 1.5;
     }
 
+    /* ── Favourited players (a subtle mustard accent + star) ─────── */
+    .lb-row.lb-fav {
+      background: rgba(245, 165, 36, 0.07);
+      box-shadow: inset 3px 0 0 var(--mustard);
+    }
+    .lb-fav-star {
+      color: var(--mustard);
+      margin-right: 0.3em;
+      font-size: 0.85em;
+    }
+
     /* ── Prize lozenge ───────────────────────────────────────── */
     /* Reuses the .live-banner shell, tinted VFD-orange and made into a
        clickable link to the prize page. Shown whenever no match is live —
@@ -323,6 +334,17 @@
 <script>
 buildNav();
 const me = getUser();
+
+// The current user's favourites (player_ids), used to highlight their rows.
+// Loaded once at startup; empty when logged out, so highlighting just no-ops.
+let myFavourites = new Set();
+async function loadFavourites() {
+  if (!me) return;
+  try {
+    const d = await api("/favourites");
+    myFavourites = new Set(d.favourite_player_ids || []);
+  } catch (e) { /* not logged in / failed — no highlights, no harm */ }
+}
 
 function esc(s) {
   return String(s ?? "")
@@ -467,13 +489,15 @@ async function loadLeaderboard() {
 
     let rows = active.map(p => {
       const isMe = me && p.player_id === me.player_id;
+      const isFav = myFavourites.has(p.player_id);
       const medal = p.rank <= 3 ? medals[p.rank - 1] : "";
       const rankLabel = medal || `${p.rank}`;
       const adminBadge = p.is_admin ? ' <span title="Admin" style="font-size:0.85em">🤖</span>' : '';
+      const favStar = isFav ? '<span class="lb-fav-star" title="One of your favourites">★</span>' : '';
       const displayHTML = formatPlayerNameHTML(p, { isMe });
-      return `<div class="lb-row">
+      return `<div class="lb-row ${isFav ? "lb-fav" : ""}">
         <span class="lb-rank ${rankClass(p.rank)}">${rankLabel}</span>
-        <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${trophies(p.titles)}${adminBadge}${isMe ? " (you)" : ""}</span>
+        <span class="lb-name ${isMe ? "me" : ""}">${favStar}${displayHTML}${trophies(p.titles)}${adminBadge}${isMe ? " (you)" : ""}</span>
         ${renderForm(p.form)}
         <span class="lb-pts">${p.points}${formatDelta(p.delta)}</span>
       </div>`;
@@ -484,14 +508,16 @@ async function loadLeaderboard() {
     if (inactive.length) {
       const inactiveRows = inactive.map(p => {
         const isMe = me && p.player_id === me.player_id;
+        const isFav = myFavourites.has(p.player_id);
         const adminBadge = p.is_admin ? ' <span title="Admin" style="font-size:0.85em">🤖</span>' : '';
+        const favStar = isFav ? '<span class="lb-fav-star" title="One of your favourites">★</span>' : '';
         const displayHTML = formatPlayerNameHTML(p, { isMe });
         const lastNote = p.last_played
           ? `last played ${formatDayShort(p.last_played)}`
           : "no predictions yet";
-        return `<div class="lb-row">
+        return `<div class="lb-row ${isFav ? "lb-fav" : ""}">
           <span class="lb-rank">–</span>
-          <span class="lb-name ${isMe ? "me" : ""}">${displayHTML}${trophies(p.titles)}${adminBadge}${isMe ? " (you)" : ""}</span>
+          <span class="lb-name ${isMe ? "me" : ""}">${favStar}${displayHTML}${trophies(p.titles)}${adminBadge}${isMe ? " (you)" : ""}</span>
           <span class="lb-inactive-note">${esc(lastNote)}</span>
           <span class="lb-pts">${p.points}</span>
         </div>`;
@@ -510,7 +536,7 @@ async function loadLeaderboard() {
     content.innerHTML = `
       <div class="card">
         <div class="card-header">
-          <h2>🏆 Leaderboard</h2>
+          <h2>🏆 Table</h2>
           <span class="stage-label">${headerTagline(data)}</span>
         </div>
         <div style="padding:0">${rows}</div>
@@ -655,11 +681,16 @@ document.addEventListener("visibilitychange", () => {
 });
 
 renderBanner(null);
-
-loadLeaderboard();
 renderHallOfFame();
-pollLive();
-startPolling();
+
+// Load the user's favourites first so the very first leaderboard render can
+// highlight them; then kick off the leaderboard + live polling regardless of
+// whether that succeeded.
+loadFavourites().finally(() => {
+  loadLeaderboard();
+  pollLive();
+  startPolling();
+});
 </script>
 </body>
 </html>

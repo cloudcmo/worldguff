@@ -62,6 +62,6 @@ exports.handler = async (event) => {
   return respond(200, {
     players: list,
     my_favourites_count: myFavouritedIds.size,
-    max_favourites: 3,
+    max_favourites: 5,
   });
 };
