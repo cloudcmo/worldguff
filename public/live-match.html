@@ -596,31 +596,33 @@ function direction(a, b) {
 
 function bucketise(predictions, score_a, score_b) {
   const actualDir = direction(score_a, score_b);
-  const veryHappy = [], happyIsh = [], couldStill = [], notHappy = [];
+  const veryHappy = [], couldStill = [], rightResult = [], notHappy = [];
   for (const p of predictions) {
     if (p.pred_a === score_a && p.pred_b === score_b) {
       // Exact match right now.
       veryHappy.push(p);
-    } else if (direction(p.pred_a, p.pred_b) === actualDir) {
-      // Right result for the current score.
-      happyIsh.push(p);
     } else if (p.pred_a >= score_a && p.pred_b >= score_b) {
-      // Wrong result right now, BUT the exact score is still reachable —
-      // goals only ever go up, so an exact needs pred >= current on both
-      // sides. This group is big at kick-off and shrinks as goals go in.
+      // The exact score is STILL reachable — goals only ever go up, so an exact
+      // needs pred >= current on both sides. Full points are still on the table,
+      // so this ranks ABOVE merely having the right result. Big at kick-off,
+      // shrinks as goals go in.
       couldStill.push(p);
+    } else if (direction(p.pred_a, p.pred_b) === actualDir) {
+      // Exact is gone, but the result currently matches — best case now is the
+      // result points, not the full whack.
+      rightResult.push(p);
     } else {
-      // Wrong result and the exact score can no longer happen.
+      // Exact gone and the result is wrong too.
       notHappy.push(p);
     }
   }
   const sortFn = (a, b) =>
     (a.screen_name || "").toLowerCase().localeCompare((b.screen_name || "").toLowerCase());
   veryHappy.sort(sortFn);
-  happyIsh.sort(sortFn);
   couldStill.sort(sortFn);
+  rightResult.sort(sortFn);
   notHappy.sort(sortFn);
-  return { veryHappy, happyIsh, couldStill, notHappy };
+  return { veryHappy, couldStill, rightResult, notHappy };
 }
 
 function renderBucket(cls, title, emoji, players, flags) {
@@ -735,7 +737,7 @@ function renderStats(m) {
 }
 
 function renderLiveMatch(m, lastSyncAt, multi) {
-  const { veryHappy, happyIsh, couldStill, notHappy } = bucketise(m.predictions, m.score_a, m.score_b);
+  const { veryHappy, couldStill, rightResult, notHappy } = bucketise(m.predictions, m.score_a, m.score_b);
   const stage = m.stage ? `<div class="lm-score-stage">${esc(m.stage)}</div>` : "";
   const syncTime = formatTimeShort(lastSyncAt);
   const syncLabel = syncTime ? `Last sync ${esc(syncTime)}` : "";
@@ -775,10 +777,10 @@ function renderLiveMatch(m, lastSyncAt, multi) {
       </div>
       ${renderTimeline(m)}
       ${renderStats(m)}
-      ${renderBucket("very-happy", "Very happy", "😄", veryHappy, flags)}
-      ${renderBucket("happy-ish",  "Happy-ish", "🤞", happyIsh, flags)}
+      ${renderBucket("very-happy",  "Very happy", "😄", veryHappy, flags)}
       ${renderBucket("could-still", "Could still nail it", "🎯", couldStill, flags)}
-      ${renderBucket("not-happy",  "Not happy", "😬", notHappy, flags)}
+      ${renderBucket("happy-ish",   "Right result at best", "👍", rightResult, flags)}
+      ${renderBucket("not-happy",   "Not happy", "😬", notHappy, flags)}
     </div>
   `;
 }
