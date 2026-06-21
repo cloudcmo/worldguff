@@ -22,6 +22,23 @@ async function getRange(range) {
   return res.data.values || [];
 }
 
+// Fetch several ranges in ONE API call. Google counts a batchGet as a single
+// read request regardless of how many ranges it covers, so this is the cheap
+// way to load everything an endpoint needs without burning read quota (the
+// per-user 60 reads/min limit is shared across every visitor via the one
+// service account). Returns an array of value-arrays in the SAME order as the
+// `ranges` argument; a missing range yields [].
+async function getRanges(ranges) {
+  if (!ranges || !ranges.length) return [];
+  const sheets = getSheets();
+  const res = await sheets.spreadsheets.values.batchGet({
+    spreadsheetId: SHEET_ID,
+    ranges,
+  });
+  const byRange = res.data.valueRanges || [];
+  return ranges.map((_, i) => (byRange[i] && byRange[i].values) || []);
+}
+
 async function appendRow(sheet, values) {
   const sheets = getSheets();
   await sheets.spreadsheets.values.append({

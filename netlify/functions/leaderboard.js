@@ -24,7 +24,7 @@
 //     game_day_match_count: number,
 //   }
 
-const { getRange, toObjects, isTrue, respond } = require("./_sheets");
+const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
 
 // ── Guff-day helpers (mirrors daily-guff.js) ───────────────────────────
 const GUFF_DAY_OFFSET_HOURS = 7;
@@ -56,16 +56,15 @@ function dayBefore(k) {
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
-  const sheetReads = [
-    getRange("players!A:G"),
-    getRange("predictions!A:G"),
-    getRange("gp_responses!A:F"),
-    getRange("fixtures!A:L"),
-    getRange("live_state!A:C").catch(() => []),
-  ];
-
+  // One batched read for all five ranges (counts as a single read request).
   const [playerRows, predRows, gpResponseRows, fixtureRows, stateRows] =
-    await Promise.all(sheetReads);
+    await getRanges([
+      "players!A:G",
+      "predictions!A:G",
+      "gp_responses!A:F",
+      "fixtures!A:L",
+      "live_state!A:C",
+    ]);
 
   const players = toObjects(playerRows);
   const predictions = toObjects(predRows);

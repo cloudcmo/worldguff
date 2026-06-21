@@ -9,17 +9,18 @@
 //     next_upcoming: { team_a, team_b, flag_a, flag_b, kickoff_utc } | null
 //   }
 
-const { getRange, toObjects, isTrue, respond } = require("./_sheets");
+const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
 const { getBroadcaster } = require("./_broadcasters");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
   try {
-    const [stateRows, fixtureRows, broadcasterRows] = await Promise.all([
-      getRange("live_state!A:C").catch(() => []),
-      getRange("fixtures!A:L"),
-      getRange("broadcasters!A:B").catch(() => []),
+    // One batched read for all three ranges (counts as a single read request).
+    const [stateRows, fixtureRows, broadcasterRows] = await getRanges([
+      "live_state!A:C",
+      "fixtures!A:L",
+      "broadcasters!A:B",
     ]);
 
     // Build broadcaster overrides from the sheet tab (knockout assignments).

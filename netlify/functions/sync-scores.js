@@ -24,6 +24,7 @@
 
 const {
   getRange,
+  getRanges,
   toObjects,
   batchUpdate,
   appendRow,
@@ -146,9 +147,9 @@ function normaliseGpAnswer(s) {
 // back ONLY the points_awarded column (never the whole sheet). Returns the
 // number of gp_responses whose points changed.
 async function scoreGeneralPredictions() {
-  const [gpRows, gpResponseRows] = await Promise.all([
-    getRange("general_predictions!A:H"),
-    getRange("gp_responses!A:F"),
+  const [gpRows, gpResponseRows] = await getRanges([
+    "general_predictions!A:H",
+    "gp_responses!A:F",
   ]);
 
   const gps = toObjects(gpRows);
@@ -411,11 +412,12 @@ exports.handler = async (event, context) => {
     const apiMatches = Array.isArray(data.matches) ? data.matches : [];
 
     // ── Read sheet state ──────────────────────────────────────
-    const [fixtureRows, predRows, flagsRows, existingStateRows] = await Promise.all([
-      getRange("fixtures!A:Z"),
-      getRange("predictions!A:Z"),
-      getRange("team_flags!A:B").catch(() => []),
-      getRange("live_state!A:C").catch(() => []),
+    // One batched read for all four ranges (counts as a single read request).
+    const [fixtureRows, predRows, flagsRows, existingStateRows] = await getRanges([
+      "fixtures!A:Z",
+      "predictions!A:Z",
+      "team_flags!A:B",
+      "live_state!A:C",
     ]);
 
     // Current live_state payload (col B) — used to skip rewriting the snapshot
@@ -935,11 +937,12 @@ exports.handler = async (event, context) => {
     let notificationsSent = 0;
     if (notifyCandidates.length > 0 && idxNotifiedAt !== -1) {
       try {
-        const [freshPredRows, playerRows, subRows, gpRespRows] = await Promise.all([
-          getRange("predictions!A:Z"),
-          getRange("players!A:G").catch(() => []),
-          getRange("push_subscriptions!A:E").catch(() => []),
-          getRange("gp_responses!A:F").catch(() => []),
+        // One batched read for all four ranges (counts as a single read request).
+        const [freshPredRows, playerRows, subRows, gpRespRows] = await getRanges([
+          "predictions!A:Z",
+          "players!A:G",
+          "push_subscriptions!A:E",
+          "gp_responses!A:F",
         ]);
         const freshPreds = toObjects(freshPredRows);
         const allPlayers = toObjects(playerRows).filter((p) => p.player_id);
