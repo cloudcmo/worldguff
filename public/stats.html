@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>World Guff — The Daily Guff</title>
+  <title>World Guff — Stats</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
@@ -16,22 +16,143 @@
   <meta name="apple-mobile-web-app-title" content="World Guff">
   <link rel="stylesheet" href="/css/style.css">
   <style>
-    /* ── Daily Guff masthead (tabloid image) ──────────────────── */
-    .guff-masthead {
-      text-align: center;
-      padding: 1rem 0 1.25rem;
+    /* ── Page title ───────────────────────────────────────────── */
+    .stats-page-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.5rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink);
+      margin: 0.5rem 0 1.5rem;
+      padding-bottom: 0.6rem;
       border-bottom: 2px solid var(--line);
-      margin-bottom: 1.5rem;
-      position: relative;
     }
-    .guff-masthead-img {
-      display: block;
-      width: 100%;
-      max-width: 480px;
-      height: auto;
-      margin: 0 auto;
+
+    /* ── Games-played strip (one clear line per match) ────────── */
+    .games-strip {
+      margin-bottom: 1.4rem;
+      border-left: 3px solid var(--peach);
+      background: var(--bg-panel);
+      border-radius: 0 var(--r-tight) var(--r-tight) 0;
+      overflow: hidden;
+    }
+    .games-strip.upcoming { border-left-color: var(--mustard); }
+    .games-strip-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      color: var(--ink);
+      border-bottom: 1px dashed var(--line);
+    }
+    .games-strip-row:last-child { border-bottom: none; }
+    .gs-flag { font-size: 1.1rem; flex-shrink: 0; }
+    .gs-team { font-weight: 600; }
+    .gs-team.right { flex: 1; text-align: left; }
+    .gs-team.left { flex: 1; text-align: right; }
+    .gs-score {
+      flex-shrink: 0;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--vfd-orange);
+      padding: 0.1rem 0.55rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
       border-radius: var(--r-tight);
+      letter-spacing: 0.05em;
     }
+    .gs-vs { flex-shrink: 0; color: var(--ink-faint); font-size: 0.78rem; letter-spacing: 0.1em; }
+    .gs-time { flex-shrink: 0; color: var(--mustard); font-weight: 700; font-size: 0.85rem; }
+
+    /* ── Compact verdict/today bullets ────────────────────────── */
+    .guff-bullets {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 0.5rem;
+    }
+    .guff-bullet {
+      position: relative;
+      padding: 0.45rem 0 0.45rem 1.2rem;
+      border-bottom: 1px dashed var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: var(--ink-mute);
+    }
+    .guff-bullet:last-child { border-bottom: none; }
+    .guff-bullet::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: var(--mustard);
+      font-weight: 700;
+    }
+    .guff-bullet strong { color: var(--ink); font-weight: 700; }
+    .guff-bullet em { font-style: normal; color: var(--mustard); font-weight: 700; }
+
+    /* ── Golden Guff + cards tables ───────────────────────────── */
+    .stat-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+    }
+    .stat-card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .stat-card-head h2 {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.92rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink);
+      margin: 0;
+    }
+    .stat-card-head .sub {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      color: var(--ink-mute);
+      white-space: nowrap;
+    }
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 1rem;
+      border-bottom: 1px dashed var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-rank { width: 1.5rem; color: var(--ink-faint); font-weight: 700; flex-shrink: 0; text-align: right; }
+    .stat-flag { font-size: 1.05rem; flex-shrink: 0; }
+    .stat-player { flex: 1; min-width: 0; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stat-team { color: var(--ink-mute); font-size: 0.74rem; flex-shrink: 0; }
+    .stat-num {
+      flex-shrink: 0;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: var(--vfd-orange);
+      min-width: 1.6rem;
+      text-align: right;
+    }
+    .stat-cards-cell { flex-shrink: 0; font-family: var(--font-mono); font-size: 0.85rem; letter-spacing: 0.06em; white-space: nowrap; }
+    .stat-empty { padding: 1rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-mute); text-align: center; }
+    .stat-assists { padding: 0.6rem 1rem; font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-mute); line-height: 1.7; border-top: 1px dashed var(--line); }
+    .stat-assists strong { color: var(--ink); }
 
     /* ── Section header ──────────────────────────────────────── */
     .section-head {
@@ -781,11 +902,10 @@
 </header>
 
 <main class="container">
-  <div class="guff-masthead">
-    <img src="/img/daily-guff-masthead.png" alt="The Daily Guff" class="guff-masthead-img">
-  </div>
+  <h1 class="stats-page-title">📊 Stats</h1>
 
   <div id="content"><div class="spinner"></div></div>
+  <div id="tournament-stats"></div>
 
   <!-- Calendar subscribe lozenge -->
   <div class="cal-promo-wrap"><a href="/calendar" class="cal-promo">
@@ -822,31 +942,37 @@ function isTopHalf(rank, totalPlayers) {
   return rank <= Math.ceil(totalPlayers / 2);
 }
 
-// ── Compact strips ─────────────────────────────────────────────────────
+// ── Games strips (one clear line per match) ─────────────────────────────
 function renderScoresStrip(matches) {
-  const parts = matches.map(m =>
-    `${m.flag_a}&thinsp;${esc(m.team_a)} <span class="strip-score">${m.score_a}–${m.score_b}</span> ${esc(m.team_b)}&thinsp;${m.flag_b}`
-  );
-  return `<div class="scores-strip">${parts.join("&ensp;·&ensp;")}</div>`;
+  const rows = matches.map(m => `
+    <div class="games-strip-row">
+      <span class="gs-flag">${m.flag_a || "🏴"}</span>
+      <span class="gs-team left">${esc(m.team_a)}</span>
+      <span class="gs-score">${m.score_a}–${m.score_b}</span>
+      <span class="gs-team right">${esc(m.team_b)}</span>
+      <span class="gs-flag">${m.flag_b || "🏴"}</span>
+    </div>`).join("");
+  return `<div class="games-strip">${rows}</div>`;
 }
 
 function renderFixturesStrip(matches) {
-  const parts = matches.map(m =>
-    `${m.flag_a}&thinsp;${esc(m.team_a)} v ${esc(m.team_b)}&thinsp;${m.flag_b} <span class="strip-time">${esc(m.kickoff_time)}</span>`
-  );
-  return `<div class="scores-strip">${parts.join("&ensp;·&ensp;")}</div>`;
+  const rows = matches.map(m => `
+    <div class="games-strip-row">
+      <span class="gs-flag">${m.flag_a || "🏴"}</span>
+      <span class="gs-team left">${esc(m.team_a)}</span>
+      <span class="gs-vs">v</span>
+      <span class="gs-team right">${esc(m.team_b)}</span>
+      <span class="gs-flag">${m.flag_b || "🏴"}</span>
+      <span class="gs-time">${esc(m.kickoff_time)}</span>
+    </div>`).join("");
+  return `<div class="games-strip upcoming">${rows}</div>`;
 }
 
-// ── Item list renderer ─────────────────────────────────────────────────
+// ── Item list renderer — compact bullets (headline + brief body) ────────
 function renderItems(items) {
-  return items.map((item, i) => `
-    <div class="guff-item">
-      <div class="guff-item-num">${i + 1}</div>
-      <div class="guff-item-content">
-        <div class="guff-item-headline">${esc(item.headline)}</div>
-        <div class="guff-item-body">${item.body}</div>
-      </div>
-    </div>`).join("");
+  return `<ul class="guff-bullets">${items.map(item =>
+    `<li class="guff-bullet"><strong>${esc(item.headline)}</strong> — ${item.body}</li>`
+  ).join("")}</ul>`;
 }
 
 // ── YESTERDAY items ────────────────────────────────────────────────────
@@ -1187,8 +1313,8 @@ async function load() {
     if (!data.has_anything) {
       content.innerHTML = `
         <div class="guff-empty">
-          <div class="icon">📰</div>
-          <p>No matches yet — The Daily Guff goes to print once the football starts.</p>
+          <div class="icon">📊</div>
+          <p>No matches yet — stats appear once the football starts.</p>
         </div>`;
       return;
     }
@@ -1202,7 +1328,7 @@ async function load() {
 
     if (data.yesterday) {
       const d = data.yesterday;
-      const items = buildYesterdayItems(d, standings);
+      const items = buildYesterdayItems(d, standings).slice(0, 4); // 3–5 tight bullets
       const strip = renderScoresStrip(d.matches);
       const rivalsHtml = (data.your_rivals_day && data.your_rivals_day.length)
         ? renderRivalsDay(data.your_rivals_day) : "";
@@ -1211,7 +1337,7 @@ async function load() {
 
     if (data.upcoming) {
       const d = data.upcoming;
-      const items = buildTodayItems(d, standings);
+      const items = buildTodayItems(d, standings).slice(0, 4);
       const strip = renderFixturesStrip(d.matches);
       html += renderGuffSection(d.heading, d.label, strip, items, "");
     }
@@ -1222,7 +1348,69 @@ async function load() {
   }
 }
 
+// ── Golden Guff + Authority Non-Compliance (tournament-wide) ────────────
+function renderGoldenGuff(s) {
+  if (!s.scorers || !s.scorers.length) return "";
+  const rows = s.scorers.map((p, i) => `
+    <div class="stat-row">
+      <span class="stat-rank">${i + 1}</span>
+      <span class="stat-flag">${p.flag || "🏴"}</span>
+      <span class="stat-player">${esc(p.player)}</span>
+      <span class="stat-team">${esc(p.team)}</span>
+      <span class="stat-num">${p.goals}</span>
+    </div>`).join("");
+  const assists = (s.assists && s.assists.length)
+    ? `<div class="stat-assists"><strong>Assists:</strong> ${s.assists.map(a => `${esc(a.player)} ${a.assists}`).join(" · ")}</div>`
+    : "";
+  return `
+    <div class="stat-card">
+      <div class="stat-card-head"><h2>⚽ Golden Guff</h2><span class="sub">Top scorers · ${s.total_goals} goals</span></div>
+      ${rows}
+      ${assists}
+    </div>`;
+}
+
+function renderAuthority(s) {
+  if (!s.cards_by_team || !s.cards_by_team.length) return "";
+  const teamRows = s.cards_by_team.slice(0, 14).map(t => `
+    <div class="stat-row">
+      <span class="stat-flag">${t.flag || "🏴"}</span>
+      <span class="stat-player">${esc(t.team)}</span>
+      <span class="stat-cards-cell">🟨 ${t.yellow}${t.red ? `&ensp;🟥 ${t.red}` : ""}</span>
+    </div>`).join("");
+  const reds = (s.red_cards && s.red_cards.length)
+    ? s.red_cards.map(r => `
+      <div class="stat-row">
+        <span class="stat-flag">🟥</span>
+        <span class="stat-player">${esc(r.player || "—")}</span>
+        <span class="stat-team">${esc(r.team)}${r.minute != null ? ` · ${r.minute}'` : ""}</span>
+      </div>`).join("")
+    : `<div class="stat-empty">No dismissals yet. Order is maintained. GuffBot is pleased.</div>`;
+  return `
+    <div class="stat-card">
+      <div class="stat-card-head"><h2>🟨 Authority Non-Compliance</h2><span class="sub">Cards by nation</span></div>
+      ${teamRows}
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-head"><h2>🚫 Red-Card Hall of Shame</h2><span class="sub">${(s.red_cards || []).length} dismissed</span></div>
+      ${reds}
+    </div>`;
+}
+
+async function loadTournamentStats() {
+  const el = document.getElementById("tournament-stats");
+  if (!el) return;
+  try {
+    const s = await api("/tournament-stats");
+    if (!s.matches_with_data) return; // nothing to show yet
+    el.innerHTML = renderGoldenGuff(s) + renderAuthority(s);
+  } catch (e) {
+    /* supplementary — stay silent if it fails */
+  }
+}
+
 load();
+loadTournamentStats();
 
 </script>
 </body>
