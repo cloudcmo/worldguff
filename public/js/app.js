@@ -673,3 +673,99 @@ if (document.readyState === "loading") {
 } else {
   setupAthPromos();
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Push notifications toggle (shared by Live Match + My Scores).
+
+   initNotify(containerId) renders a "🔔 Full-time notifications" lozenge into
+   the given element. The server config is fetched once and cached, so it's
+   cheap to call again after a page re-render (e.g. the live page re-rendering
+   on each poll). Stays hidden until VAPID keys are configured server-side.
+   ──────────────────────────────────────────────────────────────────────── */
+function _urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
+
+let _pushCfg = undefined; // undefined = not fetched, null = fetch failed
+
+async function initNotify(containerId) {
+  const card = document.getElementById(containerId);
+  if (!card) return;
+  const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  if (!supported) {
+    // iOS only allows web push for the installed PWA.
+    card.innerHTML = `<div class="notify-card"><div class="notify-text"><strong>🔔 Match notifications</strong><br><span class="notify-sub">Add World Guff to your home screen to get full-time pings. <a href="/add-to-home">How →</a></span></div></div>`;
+    return;
+  }
+  if (_pushCfg === undefined) {
+    try { _pushCfg = await api("/push-subscribe"); } catch (e) { _pushCfg = null; }
+  }
+  if (!_pushCfg || !_pushCfg.vapid_ready || !_pushCfg.public_key) { card.innerHTML = ""; return; }
+  renderNotify(containerId, !!_pushCfg.subscribed);
+}
+
+function renderNotify(containerId, on) {
+  const card = document.getElementById(containerId);
+  if (!card) return;
+  card.innerHTML = `
+    <div class="notify-card ${on ? "on" : ""}">
+      <div class="notify-text">
+        <strong>🔔 Full-time notifications</strong><br>
+        <span class="notify-sub">${on
+          ? "On — your points & league position land after each match."
+          : "Get your Guff points and league position the moment a match ends."}</span>
+      </div>
+      <button class="btn notify-btn" id="${containerId}-btn">${on ? "Turn off" : "Turn on"}</button>
+    </div>`;
+  const btn = document.getElementById(containerId + "-btn");
+  if (btn) btn.onclick = on ? () => disableNotify(containerId) : () => enableNotify(containerId);
+}
+
+async function enableNotify(containerId) {
+  const btn = document.getElementById(containerId + "-btn");
+  if (btn) { btn.disabled = true; btn.textContent = "…"; }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { toast("Notifications are blocked in your browser settings", "error"); renderNotify(containerId, false); return; }
+    const reg = await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: _urlBase64ToUint8Array(_pushCfg.public_key),
+      });
+    }
+    await api("/push-subscribe", { method: "POST", body: JSON.stringify({ subscription: sub.toJSON ? sub.toJSON() : sub }) });
+    if (_pushCfg) _pushCfg.subscribed = true;
+    toast("Notifications on 🔔");
+    renderNotify(containerId, true);
+  } catch (e) {
+    toast("Couldn't enable notifications: " + e.message, "error");
+    renderNotify(containerId, false);
+  }
+}
+
+async function disableNotify(containerId) {
+  const btn = document.getElementById(containerId + "-btn");
+  if (btn) { btn.disabled = true; btn.textContent = "…"; }
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && (await reg.pushManager.getSubscription());
+    if (sub) {
+      await api("/push-subscribe", { method: "DELETE", body: JSON.stringify({ endpoint: sub.endpoint }) });
+      await sub.unsubscribe();
+    }
+    if (_pushCfg) _pushCfg.subscribed = false;
+    toast("Notifications off");
+    renderNotify(containerId, false);
+  } catch (e) {
+    toast("Couldn't turn off notifications: " + e.message, "error");
+    renderNotify(containerId, true);
+  }
+}

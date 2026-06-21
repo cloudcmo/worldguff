@@ -3043,3 +3043,23 @@ button.pred-status-error:hover {
     top: 56px;               /* mobile .header-inner height */
   }
 }
+
+/* ── Notifications toggle lozenge (Live Match + My Scores) ───────────── */
+.notify-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--mustard);
+  border-radius: var(--r-card);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+}
+.notify-card.on { border-left-color: var(--phosphor); }
+.notify-text { font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink); line-height: 1.45; }
+.notify-text strong { font-family: var(--font-display); letter-spacing: 0.04em; }
+.notify-sub { color: var(--ink-mute); font-size: 0.78rem; }
+.notify-text a { color: var(--mustard); }
+.notify-btn { flex-shrink: 0; }
