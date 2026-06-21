@@ -798,6 +798,7 @@ function renderLive(data) {
   }
   return `
     <div class="lm-state-header is-live">${headerText}</div>
+    <div id="lm-notify"></div>
     ${data.matches.map(m => renderLiveMatch(m, data.last_sync_at, n > 1)).join("")}
   `;
 }
@@ -872,6 +873,7 @@ function renderCountdown(data) {
 
   return `
     <div class="lm-state-header is-countdown">Next Dose of Football</div>
+    <div id="lm-notify"></div>
     ${countdownCard(primary)}
     ${PQD_LOZENGE_HTML}
     ${restHTML}
@@ -960,6 +962,7 @@ async function pollScores() {
 
     if (changed) {
       document.getElementById("lm-content").innerHTML = renderLive(currentData);
+      initNotify("lm-notify"); // re-render the toggle after the in-place update
     }
     if (anyMissing) {
       // A match we're showing has dropped out of the live array — probably
@@ -1022,6 +1025,7 @@ async function loadState() {
       content.innerHTML = renderStandby();
       stateTimer = setInterval(loadState, STATE_POLL_MS);
     }
+    initNotify("lm-notify"); // (re)render the notifications toggle if present
   } catch (e) {
     content.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
     stopAllTimers();
