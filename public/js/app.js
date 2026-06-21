@@ -147,6 +147,8 @@ function buildNav() {
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/players.html",     name: "players",     label: "⭐ Favourites" },
         { href: "/archive.html",     name: "archive",     label: "📚 Archive" },
+        // Mobile menu only — a prompt to install the PWA + enable notifications.
+        { href: "/add-to-home.html", name: "add-to-home", label: "📲 Get the app", mobileOnly: true },
         ...(user.is_admin
           ? [{ href: "/admin.html", name: "admin", label: "⚙️ Admin" }]
           : []),
@@ -177,7 +179,8 @@ function buildNav() {
     return `<a href="${l.href}"${isOn(l.name) ? ' class="active"' : ""}>${label}</a>`;
   };
 
-  const linkHTML       = links.map((l) => renderLink(l, false)).join("");
+  // Desktop bar omits mobileOnly items (e.g. "Get the app"); the burger shows all.
+  const linkHTML       = links.filter((l) => !l.mobileOnly).map((l) => renderLink(l, false)).join("");
   const mobileLinkHTML = links.map((l) => renderLink(l, true)).join("");
 
   // Desktop horizontal nav (unchanged behaviour).
