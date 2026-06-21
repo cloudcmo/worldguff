@@ -35,6 +35,7 @@ exports.handler = async (event) => {
   const cardsByPlayer = {}; // player → { player, team, flag, yellow, red }
   const cardsByTeam = {};   // team   → { team, flag, yellow, red }
   const redCards = [];      // { player, team, flag, minute, match }
+  const ownGoals = [];      // { player, team, flag, minute, match } — team = the side that put it in their OWN net
   let totalGoals = 0;
   let matchesWithData = 0;
 
@@ -51,8 +52,12 @@ exports.handler = async (event) => {
 
       if (e.kind === "goal") {
         totalGoals++;
-        // Own goals don't count toward a scorer's tally.
-        if (e.goalType !== "OWN" && e.player) {
+        if (e.goalType === "OWN") {
+          // football-data attributes an own goal to the scorer's own team
+          // (the side `e.side` here), with the scorer named — exactly what we
+          // want: which team's player put it in their own net.
+          ownGoals.push({ player: e.player || "", team, flag, minute: e.minute, match: `${f.team_a} v ${f.team_b}` });
+        } else if (e.player) {
           (scorers[e.player] ||= { player: e.player, team, flag, goals: 0 }).goals++;
         }
         if (e.assist) {
@@ -86,12 +91,24 @@ exports.handler = async (event) => {
     .slice(0, 10);
   redCards.sort((a, b) => (a.minute || 0) - (b.minute || 0));
 
+  // Own goals grouped by the team that put it in their own net.
+  const ownGoalsByTeam = {};
+  for (const og of ownGoals) {
+    const g = (ownGoalsByTeam[og.team] ||= { team: og.team, flag: og.flag, count: 0, scorers: [] });
+    g.count++;
+    g.scorers.push({ player: og.player, minute: og.minute });
+  }
+  const ownGoalTeams = Object.values(ownGoalsByTeam)
+    .map((g) => ({ ...g, scorers: g.scorers.sort((a, b) => (a.minute || 0) - (b.minute || 0)) }))
+    .sort((a, b) => b.count - a.count || a.team.localeCompare(b.team));
+
   return respond(200, {
     scorers: topScorers,
     assists: topAssists,
     cards_by_team: teamCards,
     offenders,
     red_cards: redCards,
+    own_goals: ownGoalTeams,
     total_goals: totalGoals,
     matches_with_data: matchesWithData,
   }, {

@@ -1404,13 +1404,32 @@ function renderAuthority(s) {
     </div>`;
 }
 
+function renderOwnGoals(s) {
+  const teams = s.own_goals || [];
+  const total = teams.reduce((n, t) => n + t.count, 0);
+  const rows = teams.length
+    ? teams.map(t => `
+      <div class="stat-row">
+        <span class="stat-flag">${t.flag || "🏴"}</span>
+        <span class="stat-player">${esc(t.team)}</span>
+        <span class="stat-team">${t.scorers.map(g => `${esc(g.player || "—")}${g.minute != null ? ` ${g.minute}'` : ""}`).join(", ")}</span>
+        <span class="stat-num">${t.count}</span>
+      </div>`).join("")
+    : `<div class="stat-empty">No own goals yet. Nobody has betrayed their own side. Yet.</div>`;
+  return `
+    <div class="stat-card">
+      <div class="stat-card-head"><h2>🙃 Own Goals</h2><span class="sub">Gifts to the opposition · ${total} total</span></div>
+      ${rows}
+    </div>`;
+}
+
 async function loadTournamentStats() {
   const el = document.getElementById("tournament-stats");
   if (!el) return;
   try {
     const s = await api("/tournament-stats");
     if (!s.matches_with_data) return; // nothing to show yet
-    el.innerHTML = renderGoldenGuff(s) + renderAuthority(s);
+    el.innerHTML = renderGoldenGuff(s) + renderAuthority(s) + renderOwnGoals(s);
   } catch (e) {
     /* supplementary — stay silent if it fails */
   }
