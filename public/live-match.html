@@ -215,8 +215,15 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 0.75rem;
       padding: 0.7rem 1rem;
       border-bottom: 1px solid var(--line);
+    }
+    .lm-bucket-titles {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 0;
     }
     .lm-bucket-title {
       font-family: var(--font-display);
@@ -225,11 +232,22 @@
       letter-spacing: 0.16em;
       text-transform: uppercase;
     }
+    .lm-bucket-sub {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      color: var(--ink-mute);
+      line-height: 1.35;
+    }
     .lm-bucket-count {
       font-family: var(--font-mono);
       font-size: 0.72rem;
       letter-spacing: 0.04em;
       color: var(--ink-mute);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .lm-bucket.very-happy {
       border-color: var(--phosphor);
@@ -596,34 +614,36 @@ function direction(a, b) {
 
 function bucketise(predictions, score_a, score_b) {
   const actualDir = direction(score_a, score_b);
-  const veryHappy = [], happyIsh = [], couldStill = [], notHappy = [];
+  const veryHappy = [], couldStill = [], rightResult = [], notHappy = [];
   for (const p of predictions) {
     if (p.pred_a === score_a && p.pred_b === score_b) {
       // Exact match right now.
       veryHappy.push(p);
-    } else if (direction(p.pred_a, p.pred_b) === actualDir) {
-      // Right result for the current score.
-      happyIsh.push(p);
     } else if (p.pred_a >= score_a && p.pred_b >= score_b) {
-      // Wrong result right now, BUT the exact score is still reachable —
-      // goals only ever go up, so an exact needs pred >= current on both
-      // sides. This group is big at kick-off and shrinks as goals go in.
+      // The exact score is STILL reachable — goals only ever go up, so an exact
+      // needs pred >= current on both sides. Full points are still on the table,
+      // so this ranks ABOVE merely having the right result. Big at kick-off,
+      // shrinks as goals go in.
       couldStill.push(p);
+    } else if (direction(p.pred_a, p.pred_b) === actualDir) {
+      // Exact is gone, but the result currently matches — best case now is the
+      // result points, not the full whack.
+      rightResult.push(p);
     } else {
-      // Wrong result and the exact score can no longer happen.
+      // Exact gone and the result is wrong too.
       notHappy.push(p);
     }
   }
   const sortFn = (a, b) =>
     (a.screen_name || "").toLowerCase().localeCompare((b.screen_name || "").toLowerCase());
   veryHappy.sort(sortFn);
-  happyIsh.sort(sortFn);
   couldStill.sort(sortFn);
+  rightResult.sort(sortFn);
   notHappy.sort(sortFn);
-  return { veryHappy, happyIsh, couldStill, notHappy };
+  return { veryHappy, couldStill, rightResult, notHappy };
 }
 
-function renderBucket(cls, title, emoji, players, flags) {
+function renderBucket(cls, title, emoji, players, flags, subtitle) {
   const rows = players.length > 0
     ? players.map(p => {
         const isMe = p.player_id === me.player_id;
@@ -636,9 +656,13 @@ function renderBucket(cls, title, emoji, players, flags) {
       }).join("")
     : `<div class="lm-bucket-empty">— no-one in this group —</div>`;
   const flagTag = flags ? `<span class="lm-bucket-flags">${flags}</span>` : "";
+  const subHTML = subtitle ? `<span class="lm-bucket-sub">${subtitle}</span>` : "";
   return `<div class="lm-bucket ${cls}">
     <div class="lm-bucket-header">
-      <span class="lm-bucket-title">${emoji} ${title}</span>
+      <div class="lm-bucket-titles">
+        <span class="lm-bucket-title">${emoji} ${title}</span>
+        ${subHTML}
+      </div>
       <span class="lm-bucket-count">${flagTag}${players.length} player${players.length === 1 ? "" : "s"}</span>
     </div>
     ${rows}
@@ -735,7 +759,7 @@ function renderStats(m) {
 }
 
 function renderLiveMatch(m, lastSyncAt, multi) {
-  const { veryHappy, happyIsh, couldStill, notHappy } = bucketise(m.predictions, m.score_a, m.score_b);
+  const { veryHappy, couldStill, rightResult, notHappy } = bucketise(m.predictions, m.score_a, m.score_b);
   const stage = m.stage ? `<div class="lm-score-stage">${esc(m.stage)}</div>` : "";
   const syncTime = formatTimeShort(lastSyncAt);
   const syncLabel = syncTime ? `Last sync ${esc(syncTime)}` : "";
@@ -775,10 +799,10 @@ function renderLiveMatch(m, lastSyncAt, multi) {
       </div>
       ${renderTimeline(m)}
       ${renderStats(m)}
-      ${renderBucket("very-happy", "Very happy", "😄", veryHappy, flags)}
-      ${renderBucket("happy-ish",  "Happy-ish", "🤞", happyIsh, flags)}
-      ${renderBucket("could-still", "Could still nail it", "🎯", couldStill, flags)}
-      ${renderBucket("not-happy",  "Not happy", "😬", notHappy, flags)}
+      ${renderBucket("very-happy",  "Very happy", "😄", veryHappy, flags, "Spot on — you've got the exact score right now.")}
+      ${renderBucket("could-still", "Could still nail it", "🎯", couldStill, flags, "Your exact score is still possible — full points on.")}
+      ${renderBucket("happy-ish",   "Right result at best", "👍", rightResult, flags, "Exact's gone, but you're on the right result.")}
+      ${renderBucket("not-happy",   "Possible but unlikely?", "🔄", notHappy, flags, "Exact's gone and the result would need to swing your way.")}
     </div>
   `;
 }
