@@ -674,9 +674,12 @@ function renderBucket(cls, title, emoji, players, flags, subtitle) {
 // as goals go in. Returns "" if the side hasn't scored, so it only appears
 // when relevant.
 function renderTeamScorers(m, side) {
-  const goals = (Array.isArray(m.events) ? m.events : []).filter(
-    (e) => e.kind === "goal" && e.side === side
-  );
+  // A goal counts for a team's tally as it appears on the scoreboard: regular
+  // and penalty goals under the scorer's own side, but an OWN goal counts for
+  // the OPPOSING team (it's their goal), so list it under that side instead.
+  const goals = (Array.isArray(m.events) ? m.events : [])
+    .filter((e) => e.kind === "goal" && (e.goalType === "OWN" ? e.side !== side : e.side === side))
+    .sort((a, b) => (a.minute || 0) - (b.minute || 0) || (a.injuryTime || 0) - (b.injuryTime || 0));
   if (!goals.length) return "";
   const items = goals.map((g) => {
     const tag = g.goalType === "PENALTY" ? " (pen.)" : g.goalType === "OWN" ? " (o.g.)" : "";
