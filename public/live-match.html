@@ -215,8 +215,15 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 0.75rem;
       padding: 0.7rem 1rem;
       border-bottom: 1px solid var(--line);
+    }
+    .lm-bucket-titles {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 0;
     }
     .lm-bucket-title {
       font-family: var(--font-display);
@@ -225,11 +232,22 @@
       letter-spacing: 0.16em;
       text-transform: uppercase;
     }
+    .lm-bucket-sub {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      color: var(--ink-mute);
+      line-height: 1.35;
+    }
     .lm-bucket-count {
       font-family: var(--font-mono);
       font-size: 0.72rem;
       letter-spacing: 0.04em;
       color: var(--ink-mute);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .lm-bucket.very-happy {
       border-color: var(--phosphor);
@@ -625,7 +643,7 @@ function bucketise(predictions, score_a, score_b) {
   return { veryHappy, couldStill, rightResult, notHappy };
 }
 
-function renderBucket(cls, title, emoji, players, flags) {
+function renderBucket(cls, title, emoji, players, flags, subtitle) {
   const rows = players.length > 0
     ? players.map(p => {
         const isMe = p.player_id === me.player_id;
@@ -638,9 +656,13 @@ function renderBucket(cls, title, emoji, players, flags) {
       }).join("")
     : `<div class="lm-bucket-empty">— no-one in this group —</div>`;
   const flagTag = flags ? `<span class="lm-bucket-flags">${flags}</span>` : "";
+  const subHTML = subtitle ? `<span class="lm-bucket-sub">${subtitle}</span>` : "";
   return `<div class="lm-bucket ${cls}">
     <div class="lm-bucket-header">
-      <span class="lm-bucket-title">${emoji} ${title}</span>
+      <div class="lm-bucket-titles">
+        <span class="lm-bucket-title">${emoji} ${title}</span>
+        ${subHTML}
+      </div>
       <span class="lm-bucket-count">${flagTag}${players.length} player${players.length === 1 ? "" : "s"}</span>
     </div>
     ${rows}
@@ -777,10 +799,10 @@ function renderLiveMatch(m, lastSyncAt, multi) {
       </div>
       ${renderTimeline(m)}
       ${renderStats(m)}
-      ${renderBucket("very-happy",  "Very happy", "😄", veryHappy, flags)}
-      ${renderBucket("could-still", "Could still nail it", "🎯", couldStill, flags)}
-      ${renderBucket("happy-ish",   "Right result at best", "👍", rightResult, flags)}
-      ${renderBucket("not-happy",   "Not happy", "😬", notHappy, flags)}
+      ${renderBucket("very-happy",  "Very happy", "😄", veryHappy, flags, "Spot on — you've got the exact score right now.")}
+      ${renderBucket("could-still", "Could still nail it", "🎯", couldStill, flags, "Your exact score is still possible — full points on.")}
+      ${renderBucket("happy-ish",   "Right result at best", "👍", rightResult, flags, "Exact's gone, but you're on the right result.")}
+      ${renderBucket("not-happy",   "Possible but unlikely?", "🔄", notHappy, flags, "Exact's gone and the result would need to swing your way.")}
     </div>
   `;
 }
