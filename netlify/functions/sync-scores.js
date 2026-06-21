@@ -39,6 +39,11 @@ const {
   detectLiveWindow,
   matchesNeedingDetail,
 } = require("./_match-events");
+const push = require("./_push"); // lazy web-push wrapper (safe to require)
+
+// Only notify for matches that finished recently — stops a backlog of old
+// finished matches from all firing at once the first time the feature is on.
+const NOTIFY_WINDOW_MS = 180 * 60 * 1000;
 
 // Per-match detail fetch (goals/bookings/subs/statistics). Tolerant: returns
 // null on any error or non-OK response so the score sync (which uses the list
@@ -443,6 +448,7 @@ exports.handler = async (event, context) => {
     const idxScoreB = fixtureHeaders.indexOf("score_b");
     const idxApiMatchId = fixtureHeaders.indexOf("api_match_id"); // optional
     const idxEventsJson = fixtureHeaders.indexOf("events_json");  // optional
+    const idxNotifiedAt = fixtureHeaders.indexOf("notified_at");  // optional (push)
 
     if (idxScoreA === -1 || idxScoreB === -1) {
       return respond(500, { ok: false, reason: "score columns missing" });
@@ -495,6 +501,7 @@ exports.handler = async (event, context) => {
     const fixtureNameUpdates = [];
     const fixtureWinnerUpdates = [];
     const matchInfoById = {}; // apiMatch.id → { fixtureId, sheetRowIdx, sheetRow }
+    const notifyCandidates = []; // matches that just finished & not yet notified
     let scoresChanged = false;
     let winnersChanged = false;
 
@@ -548,6 +555,28 @@ exports.handler = async (event, context) => {
       const status = apiMatch.status || "";
       const minute = apiMatch.minute || null;
       const injuryTime = apiMatch.injuryTime || null;
+
+      // ── Full-time notification candidate ───────────────────
+      // A match that has just FINISHED and hasn't been notified yet. Bounded
+      // to recently-finished so enabling the feature never floods old results.
+      if (
+        idxNotifiedAt !== -1 &&
+        status === "FINISHED" &&
+        apiHome != null && apiAway != null &&
+        !String(sheetRow.notified_at || "").trim()
+      ) {
+        const ko = new Date(sheetRow.kickoff_utc).getTime();
+        if (!isNaN(ko) && nowDate.getTime() - ko <= NOTIFY_WINDOW_MS) {
+          notifyCandidates.push({
+            rowNumber: sheetRowIdx,
+            fixture_id: sheetRow.fixture_id,
+            team_a: sheetRow.team_a,
+            team_b: sheetRow.team_b,
+            score_a: apiHome,
+            score_b: apiAway,
+          });
+        }
+      }
 
       if (
         (status === "LIVE" || status === "IN_PLAY" || status === "PAUSED") &&
@@ -900,6 +929,80 @@ exports.handler = async (event, context) => {
       }
     }
 
+    // ── Full-time notifications (web push) ─────────────────────────
+    // Entirely isolated in try/catch — a notification failure must NEVER
+    // affect the score sync. Only runs the minute a match newly finishes.
+    let notificationsSent = 0;
+    if (notifyCandidates.length > 0 && idxNotifiedAt !== -1) {
+      try {
+        const [freshPredRows, playerRows, subRows, gpRespRows] = await Promise.all([
+          getRange("predictions!A:Z"),
+          getRange("players!A:G").catch(() => []),
+          getRange("push_subscriptions!A:E").catch(() => []),
+          getRange("gp_responses!A:F").catch(() => []),
+        ]);
+        const freshPreds = toObjects(freshPredRows);
+        const allPlayers = toObjects(playerRows).filter((p) => p.player_id);
+        const subObjs = toObjects(subRows);
+
+        // Subscriptions grouped by player.
+        const subsByPlayer = {};
+        for (const s of subObjs) {
+          if (!s.player_id || !s.endpoint) continue;
+          (subsByPlayer[s.player_id] ||= []).push({
+            endpoint: s.endpoint,
+            keys: { p256dh: s.p256dh, auth: s.auth },
+          });
+        }
+
+        // Current league position: total points (match + general) per player,
+        // ranked high→low with ties sharing a rank — mirrors the leaderboard's
+        // primary sort, which is enough for a "you're now Nth of M" line.
+        const gpResp = toObjects(gpRespRows);
+        const totals = {};
+        for (const p of allPlayers) totals[p.player_id] = 0;
+        for (const pr of freshPreds) {
+          if (pr.player_id != null && pr.points_awarded !== "" && pr.points_awarded != null) {
+            totals[pr.player_id] = (totals[pr.player_id] || 0) + parseInt(pr.points_awarded || "0");
+          }
+        }
+        for (const r of gpResp) {
+          if (r.player_id != null && r.points_awarded !== "" && r.points_awarded != null) {
+            totals[r.player_id] = (totals[r.player_id] || 0) + parseInt(r.points_awarded || "0");
+          }
+        }
+        const ranked = Object.keys(totals).sort((a, b) => totals[b] - totals[a]);
+        const rankByPlayer = {};
+        let lastPts = null, lastRank = 0;
+        ranked.forEach((pid, i) => {
+          if (totals[pid] === lastPts) rankByPlayer[pid] = lastRank;
+          else { rankByPlayer[pid] = i + 1; lastRank = i + 1; lastPts = totals[pid]; }
+        });
+        const totalPlayers = allPlayers.length;
+
+        // Send only if VAPID is configured and at least one device is subscribed.
+        if (push.vapidConfigured() && subObjs.length > 0) {
+          const notes = [];
+          for (const c of notifyCandidates) {
+            const fp = freshPreds.filter((p) => p.fixture_id === c.fixture_id);
+            notes.push(...push.buildMatchNotifications(c, fp, rankByPlayer, totalPlayers, subsByPlayer));
+          }
+          const res = await push.sendAll(notes);
+          notificationsSent = res.sent;
+        }
+
+        // Mark each candidate notified regardless of send outcome, so the
+        // full-time event is processed exactly once.
+        for (const c of notifyCandidates) {
+          try {
+            await updateCell(`fixtures!${colLetter(idxNotifiedAt)}${c.rowNumber}`, new Date().toISOString());
+          } catch { /* ignore individual write errors */ }
+        }
+      } catch (e) {
+        console.warn("full-time notifications failed:", e.message);
+      }
+    }
+
     return respond(200, {
       ok: true,
       api_matches: apiMatches.length,
@@ -912,6 +1015,7 @@ exports.handler = async (event, context) => {
       gps_scored: gpsScored,
       live_now: liveSnapshot.length,
       state_written: stateWritten,
+      notifications_sent: notificationsSent,
       duration_ms: Date.now() - startedAt,
     });
   } catch (e) {

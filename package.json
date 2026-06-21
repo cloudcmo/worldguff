@@ -8,6 +8,7 @@
   "dependencies": {
     "googleapis": "^144.0.0",
     "jsonwebtoken": "^9.0.2",
-    "resend": "^6.12.4"
+    "resend": "^6.12.4",
+    "web-push": "^3.6.7"
   }
 }
