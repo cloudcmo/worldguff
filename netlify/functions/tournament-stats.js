@@ -7,6 +7,7 @@
 // when a match's events are written, so caching keeps Sheets reads down.
 
 const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
+const { computeScotland } = require("./_scotland");
 
 function parseEvents(json) {
   if (!json) return null;
@@ -36,13 +37,20 @@ exports.handler = async (event) => {
   // stats reflect goals/cards/own-goals happening right now, not just finished
   // games. (Same cache live-match.js / live-status.js read.)
   const liveEventsById = {};
+  const liveIds = new Set();
   if (stateRows && stateRows.length >= 2) {
     let snapshot = [];
     try { snapshot = JSON.parse((stateRows[1] || [])[1] || "[]"); } catch { snapshot = []; }
     for (const m of snapshot) {
-      if (m && m.fixture_id && Array.isArray(m.events)) liveEventsById[m.fixture_id] = m.events;
+      if (m && m.fixture_id) {
+        liveIds.add(m.fixture_id);
+        if (Array.isArray(m.events)) liveEventsById[m.fixture_id] = m.events;
+      }
     }
   }
+
+  // Scotland Party-ometer — derived from the fixtures we already have.
+  const scotland = computeScotland(fixtures, liveIds, new Date());
 
   const scorers = {};       // player → { player, team, flag, goals }
   const assists = {};       // player → { player, team, flag, assists }
@@ -126,6 +134,7 @@ exports.handler = async (event) => {
     offenders,
     red_cards: redCards,
     own_goals: ownGoalTeams,
+    scotland,
     total_goals: totalGoals,
     matches_with_data: matchesWithData,
   }, {
