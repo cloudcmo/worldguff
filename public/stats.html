@@ -136,7 +136,7 @@
       font-size: 0.86rem;
     }
     .stat-row:last-child { border-bottom: none; }
-    .stat-rank { width: 1.5rem; color: var(--ink-faint); font-weight: 700; flex-shrink: 0; text-align: right; }
+    .stat-rank { width: 2.1rem; color: var(--ink-faint); font-weight: 700; flex-shrink: 0; text-align: right; }
     .stat-flag { font-size: 1.05rem; flex-shrink: 0; }
     .stat-player { flex: 1; min-width: 0; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .stat-team { color: var(--ink-mute); font-size: 0.74rem; flex-shrink: 0; }
@@ -1351,14 +1351,21 @@ async function load() {
 // ── Golden Guff + Authority Non-Compliance (tournament-wide) ────────────
 function renderGoldenGuff(s) {
   if (!s.scorers || !s.scorers.length) return "";
-  const rows = s.scorers.map((p, i) => `
+  const rows = s.scorers.map((p) => {
+    // Standard competition ranking: everyone on the same goal tally shares a
+    // rank (1 + however many scored strictly more), shown as "N=" when tied.
+    const rank = s.scorers.filter(x => x.goals > p.goals).length + 1;
+    const tied = s.scorers.filter(x => x.goals === p.goals).length > 1;
+    const rankLabel = rank + (tied ? "=" : "");
+    return `
     <div class="stat-row">
-      <span class="stat-rank">${i + 1}</span>
+      <span class="stat-rank">${rankLabel}</span>
       <span class="stat-flag">${p.flag || "🏴"}</span>
       <span class="stat-player">${esc(p.player)}</span>
       <span class="stat-team">${esc(p.team)}</span>
       <span class="stat-num">${p.goals}</span>
-    </div>`).join("");
+    </div>`;
+  }).join("");
   const assists = (s.assists && s.assists.length)
     ? `<div class="stat-assists"><strong>Assists:</strong> ${s.assists.map(a => `${esc(a.player)} ${a.assists}`).join(" · ")}</div>`
     : "";
