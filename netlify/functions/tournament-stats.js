@@ -6,7 +6,7 @@
 // Public + CDN-cached: it's the same aggregate for everyone and changes only
 // when a match's events are written, so caching keeps Sheets reads down.
 
-const { getRange, toObjects, isTrue, respond } = require("./_sheets");
+const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
 
 function parseEvents(json) {
   if (!json) return null;
@@ -23,10 +23,10 @@ exports.handler = async (event) => {
 
   let fixtures, stateRows;
   try {
-    [fixtures, stateRows] = await Promise.all([
-      getRange("fixtures!A:Z").then((r) => toObjects(r).filter((f) => isTrue(f.live) && f.fixture_id)),
-      getRange("live_state!A:C").catch(() => []),
-    ]);
+    // One batched read for both ranges (counts as a single read request).
+    const [fixtureRows, sRows] = await getRanges(["fixtures!A:Z", "live_state!A:C"]);
+    fixtures = toObjects(fixtureRows).filter((f) => isTrue(f.live) && f.fixture_id);
+    stateRows = sRows;
   } catch (e) {
     return respond(500, { error: e.message });
   }

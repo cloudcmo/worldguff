@@ -1,4 +1,4 @@
-const { getRange, toObjects, isTrue, respond } = require("./_sheets");
+const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 
 // Pull the goal events out of a fixture's events_json (written by the live
@@ -38,7 +38,8 @@ exports.handler = async (event) => {
   const user = verifyToken(event.headers.authorization);
   if (!user) return respond(401, { error: "Not logged in" });
 
-  // Pull everything we need in parallel
+  // Pull everything we need in ONE batched read (counts as a single read
+  // request, vs 8 separate ones — important for the per-user read quota).
   const [
     playerRows,
     fixtureRows,
@@ -48,15 +49,15 @@ exports.handler = async (event) => {
     pollRows,
     pollResponseRows,
     stateRows,
-  ] = await Promise.all([
-    getRange("players!A:F"),
-    getRange("fixtures!A:Z"), // A:Z so the optional events_json column is included
-    getRange("predictions!A:G"),
-    getRange("general_predictions!A:H"),
-    getRange("gp_responses!A:F"),
-    getRange("polls!A:E"),
-    getRange("poll_responses!A:D"),
-    getRange("live_state!A:C").catch(() => []),
+  ] = await getRanges([
+    "players!A:F",
+    "fixtures!A:Z", // A:Z so the optional events_json column is included
+    "predictions!A:G",
+    "general_predictions!A:H",
+    "gp_responses!A:F",
+    "polls!A:E",
+    "poll_responses!A:D",
+    "live_state!A:C",
   ]);
 
   // Which fixtures are ACTUALLY in progress right now (from the sync cache).

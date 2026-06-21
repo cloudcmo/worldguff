@@ -35,7 +35,7 @@
 // just the next fixture if none are within 24h). next_match is the first
 // of these, kept for backwards compatibility.
 
-const { getRange, toObjects, isTrue, respond } = require("./_sheets");
+const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 const { getBroadcaster } = require("./_broadcasters");
 
@@ -49,12 +49,13 @@ exports.handler = async (event) => {
   if (!user) return respond(401, { error: "Not logged in" });
 
   try {
-    const [stateRows, fixtureRows, predRows, playerRows, broadcasterRows] = await Promise.all([
-      getRange("live_state!A:C").catch(() => []),
-      getRange("fixtures!A:L"),
-      getRange("predictions!A:G"),
-      getRange("players!A:F"),
-      getRange("broadcasters!A:B").catch(() => []),
+    // One batched read for all five ranges (counts as a single read request).
+    const [stateRows, fixtureRows, predRows, playerRows, broadcasterRows] = await getRanges([
+      "live_state!A:C",
+      "fixtures!A:L",
+      "predictions!A:G",
+      "players!A:F",
+      "broadcasters!A:B",
     ]);
     const broadcasterOverrides = toObjects(broadcasterRows).filter(r => r.slug_key && r.broadcaster);
 

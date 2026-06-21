@@ -429,8 +429,13 @@ function renderScorersBlock(m) {
     const min = g.minute == null ? "" : ` <span class="mf-scorers-min">${g.minute}${g.injuryTime ? "+" + g.injuryTime : ""}'</span>`;
     return `<div>⚽ ${esc(g.player)}${tag}${min}</div>`;
   };
-  const a = goals.filter((g) => g.side === "A").map(line).join("");
-  const b = goals.filter((g) => g.side === "B").map(line).join("");
+  // An own goal counts for the OPPOSING team on the scoreboard, so list it
+  // under that team's column (regular/penalty goals stay with the scorer's side).
+  const forSide = (side) => goals
+    .filter((g) => (g.goalType === "OWN" ? g.side !== side : g.side === side))
+    .sort((x, y) => (x.minute || 0) - (y.minute || 0) || (x.injuryTime || 0) - (y.injuryTime || 0));
+  const a = forSide("A").map(line).join("");
+  const b = forSide("B").map(line).join("");
   return `<div class="mf-scorers">
     <div class="mf-scorers-col a">${a}</div>
     <div></div>
