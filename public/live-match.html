@@ -246,6 +246,12 @@
       background: rgba(245, 165, 36, 0.05);
       border-bottom-color: var(--mustard);
     }
+    .lm-bucket.could-still { border-color: var(--lavender); }
+    .lm-bucket.could-still .lm-bucket-title { color: var(--lavender); }
+    .lm-bucket.could-still .lm-bucket-header {
+      background: rgba(184, 164, 240, 0.06);
+      border-bottom-color: var(--lavender);
+    }
     .lm-bucket.not-happy { border-color: var(--signal-red); }
     .lm-bucket.not-happy .lm-bucket-title { color: var(--signal-red); }
     .lm-bucket.not-happy .lm-bucket-header {
@@ -291,6 +297,10 @@
     .lm-bucket.happy-ish .lm-player-pred {
       color: var(--mustard);
       border-color: var(--mustard);
+    }
+    .lm-bucket.could-still .lm-player-pred {
+      color: var(--lavender);
+      border-color: var(--lavender);
     }
     .lm-bucket.not-happy .lm-player-pred {
       color: var(--signal-red);
@@ -586,13 +596,21 @@ function direction(a, b) {
 
 function bucketise(predictions, score_a, score_b) {
   const actualDir = direction(score_a, score_b);
-  const veryHappy = [], happyIsh = [], notHappy = [];
+  const veryHappy = [], happyIsh = [], couldStill = [], notHappy = [];
   for (const p of predictions) {
     if (p.pred_a === score_a && p.pred_b === score_b) {
+      // Exact match right now.
       veryHappy.push(p);
     } else if (direction(p.pred_a, p.pred_b) === actualDir) {
+      // Right result for the current score.
       happyIsh.push(p);
+    } else if (p.pred_a >= score_a && p.pred_b >= score_b) {
+      // Wrong result right now, BUT the exact score is still reachable —
+      // goals only ever go up, so an exact needs pred >= current on both
+      // sides. This group is big at kick-off and shrinks as goals go in.
+      couldStill.push(p);
     } else {
+      // Wrong result and the exact score can no longer happen.
       notHappy.push(p);
     }
   }
@@ -600,8 +618,9 @@ function bucketise(predictions, score_a, score_b) {
     (a.screen_name || "").toLowerCase().localeCompare((b.screen_name || "").toLowerCase());
   veryHappy.sort(sortFn);
   happyIsh.sort(sortFn);
+  couldStill.sort(sortFn);
   notHappy.sort(sortFn);
-  return { veryHappy, happyIsh, notHappy };
+  return { veryHappy, happyIsh, couldStill, notHappy };
 }
 
 function renderBucket(cls, title, emoji, players, flags) {
@@ -716,7 +735,7 @@ function renderStats(m) {
 }
 
 function renderLiveMatch(m, lastSyncAt, multi) {
-  const { veryHappy, happyIsh, notHappy } = bucketise(m.predictions, m.score_a, m.score_b);
+  const { veryHappy, happyIsh, couldStill, notHappy } = bucketise(m.predictions, m.score_a, m.score_b);
   const stage = m.stage ? `<div class="lm-score-stage">${esc(m.stage)}</div>` : "";
   const syncTime = formatTimeShort(lastSyncAt);
   const syncLabel = syncTime ? `Last sync ${esc(syncTime)}` : "";
@@ -758,6 +777,7 @@ function renderLiveMatch(m, lastSyncAt, multi) {
       ${renderStats(m)}
       ${renderBucket("very-happy", "Very happy", "😄", veryHappy, flags)}
       ${renderBucket("happy-ish",  "Happy-ish", "🤞", happyIsh, flags)}
+      ${renderBucket("could-still", "Could still nail it", "🎯", couldStill, flags)}
       ${renderBucket("not-happy",  "Not happy", "😬", notHappy, flags)}
     </div>
   `;
