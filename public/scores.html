@@ -97,6 +97,26 @@
       color: var(--vfd-orange);
     }
     .scores-inplay-when.scores-inplay-live { color: var(--signal-red); font-weight: 700; }
+
+    /* ── Notifications toggle ─────────────────────────────────────── */
+    .notify-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--mustard);
+      border-radius: var(--r-card);
+      padding: 0.85rem 1rem;
+      margin-bottom: 1rem;
+    }
+    .notify-card.on { border-left-color: var(--phosphor); }
+    .notify-text { font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink); line-height: 1.45; }
+    .notify-text strong { font-family: var(--font-display); letter-spacing: 0.04em; }
+    .notify-sub { color: var(--ink-mute); font-size: 0.78rem; }
+    .notify-text a { color: var(--mustard); }
+    .notify-btn { flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -127,6 +147,9 @@
       <div class="scores-summary-rank-of" id="scores-rank-of"></div>
     </div>
   </div>
+
+  <!-- Notifications toggle (rendered only when supported + enabled server-side) -->
+  <div id="notify-card"></div>
 
   <!-- Main content (sections appended here) -->
   <div id="main-content"><div class="spinner"></div></div>
@@ -816,7 +839,94 @@ function triggerGuffDownload(canvas) {
   a.click();
 }
 
+// ── Push notifications toggle ───────────────────────────────────────────
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
+
+let _pushConfig = null;
+
+async function initNotify() {
+  const card = document.getElementById("notify-card");
+  if (!card) return;
+  const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  if (!supported) {
+    // iOS only supports web push once the PWA is installed to the home screen.
+    card.innerHTML = `<div class="notify-card"><div class="notify-text"><strong>🔔 Match notifications</strong><br><span class="notify-sub">Add World Guff to your home screen to get full-time pings. <a href="/add-to-home">How →</a></span></div></div>`;
+    return;
+  }
+  try {
+    _pushConfig = await api("/push-subscribe");
+  } catch (e) { return; }
+  // Server hasn't been given VAPID keys yet — stay hidden rather than show a dud.
+  if (!_pushConfig || !_pushConfig.vapid_ready || !_pushConfig.public_key) return;
+  renderNotify(!!_pushConfig.subscribed);
+}
+
+function renderNotify(on) {
+  const card = document.getElementById("notify-card");
+  card.innerHTML = `
+    <div class="notify-card ${on ? "on" : ""}">
+      <div class="notify-text">
+        <strong>🔔 Full-time notifications</strong><br>
+        <span class="notify-sub">${on
+          ? "On — your points & league position land after each match."
+          : "Get your Guff points and league position the moment a match ends."}</span>
+      </div>
+      <button class="btn notify-btn" id="notify-btn">${on ? "Turn off" : "Turn on"}</button>
+    </div>`;
+  document.getElementById("notify-btn").onclick = on ? disableNotify : enableNotify;
+}
+
+async function enableNotify() {
+  const btn = document.getElementById("notify-btn");
+  btn.disabled = true; btn.textContent = "…";
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { toast("Notifications are blocked in your browser settings", "error"); renderNotify(false); return; }
+    const reg = await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(_pushConfig.public_key),
+      });
+    }
+    await api("/push-subscribe", { method: "POST", body: JSON.stringify({ subscription: sub.toJSON ? sub.toJSON() : sub }) });
+    toast("Notifications on 🔔");
+    renderNotify(true);
+  } catch (e) {
+    toast("Couldn't enable notifications: " + e.message, "error");
+    renderNotify(false);
+  }
+}
+
+async function disableNotify() {
+  const btn = document.getElementById("notify-btn");
+  btn.disabled = true; btn.textContent = "…";
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && (await reg.pushManager.getSubscription());
+    if (sub) {
+      await api("/push-subscribe", { method: "DELETE", body: JSON.stringify({ endpoint: sub.endpoint }) });
+      await sub.unsubscribe();
+    }
+    toast("Notifications off");
+    renderNotify(false);
+  } catch (e) {
+    toast("Couldn't turn off notifications: " + e.message, "error");
+    renderNotify(true);
+  }
+}
+
 load();
+initNotify();
 </script>
 </body>
 </html>

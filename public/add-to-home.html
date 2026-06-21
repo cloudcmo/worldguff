@@ -238,6 +238,86 @@
       transform: translateY(-1px);
     }
 
+    /* ── Section label ───────────────────────────────────────── */
+    .ath-section-label {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin: 0 0 0.85rem;
+    }
+
+    /* ── Benefit cards ───────────────────────────────────────── */
+    .ath-benefits {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      margin-bottom: 2rem;
+    }
+    .ath-benefit {
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 0.9rem 1.1rem;
+    }
+    .ath-benefit.notify {
+      border-left: 3px solid var(--mustard);
+      background:
+        linear-gradient(160deg, rgba(245, 165, 36, 0.08), transparent 60%),
+        var(--bg-panel);
+    }
+    .ath-benefit-icon { font-size: 1.4rem; line-height: 1; flex-shrink: 0; }
+    .ath-benefit-body { flex: 1; min-width: 0; }
+    .ath-benefit-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.92rem;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      margin-bottom: 0.25rem;
+    }
+    .ath-benefit-desc {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--ink-mute);
+      line-height: 1.5;
+    }
+
+    /* iOS-specific note about notifications needing the install */
+    .ath-ios-note {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-faint);
+      line-height: 1.5;
+      margin: 0.9rem 0 0;
+      padding-left: 0.6rem;
+      border-left: 2px solid var(--line);
+    }
+
+    /* ── Privacy note (GuffBot voice) ────────────────────────── */
+    .ath-privacy {
+      margin-top: 1.5rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 1rem 1.1rem;
+      display: flex;
+      gap: 0.75rem;
+    }
+    .ath-privacy-bot { font-size: 1.3rem; line-height: 1; flex-shrink: 0; }
+    .ath-privacy-text {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--ink-mute);
+      line-height: 1.55;
+    }
+    .ath-privacy-text strong { color: var(--ink); font-weight: 600; }
+
     .ath-tab-content { display: none; }
     .ath-tab-content.active { display: block; animation: fade-in 0.25s ease; }
     @keyframes fade-in {
@@ -256,10 +336,36 @@
 </header>
 
 <main class="ath-container">
-  <div class="ath-eyebrow">Mobile Setup</div>
-  <h1 class="ath-heading">Save <span class="accent">Guff</span> to your home screen</h1>
-  <p class="ath-intro">Takes about <strong>10 seconds</strong>. You'll never miss a kick-off again. No app store needed.</p>
+  <div class="ath-eyebrow">Home screen directive</div>
+  <h1 class="ath-heading">Get Guff <span class="accent">like an app</span></h1>
+  <p class="ath-intro">Ten seconds, one tap, no app store — Guff sits on your home screen like a proper app. And the moment a match ends, <strong>GuffBot pings you with your Guff points and your new league position</strong>. The verdict comes to you.</p>
 
+  <div class="ath-section-label">Why bother</div>
+  <div class="ath-benefits">
+    <div class="ath-benefit notify">
+      <div class="ath-benefit-icon">🔔</div>
+      <div class="ath-benefit-body">
+        <div class="ath-benefit-title">Full-time pings</div>
+        <div class="ath-benefit-desc">The whistle blows, GuffBot reports: how many Guff points you bagged, and exactly where you now stand in the table. No need to come looking — the judgement finds you.</div>
+      </div>
+    </div>
+    <div class="ath-benefit">
+      <div class="ath-benefit-icon">⚡</div>
+      <div class="ath-benefit-body">
+        <div class="ath-benefit-title">Opens like an app</div>
+        <div class="ath-benefit-desc">One tap from your home screen. No browser, no address bar, no app store, no faff.</div>
+      </div>
+    </div>
+    <div class="ath-benefit">
+      <div class="ath-benefit-icon">🎯</div>
+      <div class="ath-benefit-body">
+        <div class="ath-benefit-title">Never miss a kick-off</div>
+        <div class="ath-benefit-desc">It's right there on your screen. You have no excuse. GuffBot accepts none.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ath-section-label">How to add it</div>
   <div class="ath-tabs">
     <button class="ath-tab-btn active" id="tab-ios-btn" onclick="showTab('ios')">📱 iPhone</button>
     <button class="ath-tab-btn" id="tab-android-btn" onclick="showTab('android')">🤖 Android</button>
@@ -289,6 +395,7 @@
         </div>
       </div>
     </div>
+    <p class="ath-ios-note">📲 On iPhone, match notifications <strong>only</strong> work once Guff is on your home screen — so this step is what switches them on.</p>
   </div>
 
   <div class="ath-tab-content" id="tab-android">
@@ -318,9 +425,14 @@
   </div>
 
   <div class="ath-done">
-    <div class="ath-done-icon">🤖⚡</div>
+    <div class="ath-done-icon">🤖🔔</div>
     <div class="ath-done-title">That's it!</div>
-    <div class="ath-done-sub">World Guff on your home screen. Tap the icon, log in once, and you're sorted for the tournament.</div>
+    <div class="ath-done-sub">Guff's on your home screen. Open it, switch on full-time notifications in <strong>My Scores</strong>, and the verdicts will find you after every match.</div>
+  </div>
+
+  <div class="ath-privacy">
+    <div class="ath-privacy-bot">🤖</div>
+    <div class="ath-privacy-text">A word on surveillance. GuffBot's interest in you is <strong>strictly limited</strong>. Your notification permission is used for one thing only — telling you your Guff points and your league position after a match. Nothing tracked, nothing sold, nothing shared. GuffBot does not care what else you get up to. GuffBot has standards. And a tournament to run.</div>
   </div>
 
   <a class="ath-back" href="/predictions.html">← Back to my picks</a>
