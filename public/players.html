@@ -34,19 +34,15 @@
        Uses the lozenge motif from the homepage: subtle panel + mustard tab. */
     .favs-panel {
       position: relative;
-      background: var(--bg-panel);
-      border: 1px solid var(--line);
+      background:
+        linear-gradient(160deg, rgba(245, 165, 36, 0.12), rgba(245, 165, 36, 0.02) 55%),
+        var(--bg-panel-2, var(--bg-panel));
+      border: 1px solid var(--mustard);
       border-radius: var(--r-card);
-      padding: 1rem 1.1rem 1rem 1.6rem;
+      padding: 1.1rem 1.25rem 1.25rem;
       margin-bottom: 1.25rem;
+      box-shadow: 0 0 22px rgba(245, 165, 36, 0.12);
       overflow: hidden;
-    }
-    .favs-panel::before {
-      content: "";
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 10px;
-      background: var(--mustard);
     }
     .favs-header {
       display: flex;
@@ -102,6 +98,66 @@
     .favs-empty .accent {
       color: var(--mustard);
     }
+
+    /* ── Favourite cards (rank + points + form) ───────────────── */
+    .favs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.6rem;
+    }
+    .fav-card {
+      background: var(--bg-recess);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r-card);
+      padding: 0.7rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .fav-card-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .fav-card-name {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fav-card-name .star { color: var(--mustard); margin-right: 0.25em; }
+    .fav-card-rank {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--mustard);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .fav-card-rank.inactive { color: var(--ink-faint); font-weight: 400; }
+    .fav-card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .fav-card-pts {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-mute);
+    }
+    .fav-card-pts strong { color: var(--ink); font-weight: 700; }
+    .fav-form { display: inline-flex; gap: 0.15rem; }
+    .fav-form .fb { font-size: 0.85rem; line-height: 1; }
+    .fav-form .fb-r { color: var(--phosphor); font-weight: 700; }
+    .fav-form .fb-w { color: var(--signal-red); font-weight: 700; }
+    .fav-form .fb-n { color: var(--ink-faint); }
 
     /* Directory rows — leaner than leaderboard rows since there are no
        points / ranks to show. */
@@ -213,18 +269,47 @@ let MAX_FAVOURITES = 5;
 // list on every tap. Each star toggle updates state + sends to server.
 let allPlayers = [];        // [{player_id, screen_name, real_name, is_admin, is_favourite}]
 let myFavouriteCount = 0;   // derived from allPlayers but kept as a counter for the header
+let lbById = {};            // player_id → leaderboard entry {rank, points, form, ...}
 
 async function load() {
   const content = document.getElementById("main-content");
   try {
-    const data = await api("/players");
+    // /players for the directory + favourite flags; /leaderboard for each
+    // favourite's league position, points and form. Leaderboard is optional —
+    // if it fails we still render the directory, just without the stats.
+    const [data, lb] = await Promise.all([
+      api("/players"),
+      api("/leaderboard").catch(() => null),
+    ]);
     allPlayers = data.players || [];
     myFavouriteCount = data.my_favourites_count || 0;
     if (data.max_favourites) MAX_FAVOURITES = data.max_favourites;
+    lbById = {};
+    if (lb && Array.isArray(lb.leaderboard)) {
+      for (const p of lb.leaderboard) lbById[p.player_id] = p;
+    }
     render();
   } catch (e) {
     content.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>Couldn't load players: ${escHTML(e.message)}</p></div>`;
   }
+}
+
+function ordinal(n) {
+  if (!n) return "—";
+  const s = ["th", "st", "nd", "rd"], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+// Form guide icons, matching the leaderboard: 🎯 exact · ✓ result · ✗ wrong · · none
+function renderFavForm(form) {
+  if (!form || !form.length) return "";
+  const icons = form.map(f =>
+    f === "E" ? '<span class="fb" title="Exact score">🎯</span>' :
+    f === "R" ? '<span class="fb fb-r" title="Right result">✓</span>' :
+    f === "W" ? '<span class="fb fb-w" title="Wrong">✗</span>' :
+                '<span class="fb fb-n" title="No prediction">·</span>'
+  ).join("");
+  return `<span class="fav-form">${icons}</span>`;
 }
 
 function escHTML(s) {
@@ -243,15 +328,31 @@ function render() {
 
   const myFavs = allPlayers.filter(p => p.is_favourite);
 
-  // ── Favourites panel ──────────────────────────────────────────
+  // ── Favourites panel — a card per favourite with rank + form ──
   const favsChips = myFavs.length
-    ? `<div class="favs-list">${myFavs.map(p => `
-        <span class="fav-chip">
-          <span class="star">★</span>
-          ${formatPlayerNameHTML(p)}
-        </span>`).join("")}</div>`
+    ? `<div class="favs-grid">${myFavs.map(p => {
+        const lb = lbById[p.player_id];
+        let rankStr, rankCls = "";
+        if (!lb) { rankStr = "—"; rankCls = " inactive"; }
+        else if (lb.rank) { rankStr = ordinal(lb.rank); }
+        else { rankStr = "inactive"; rankCls = " inactive"; }
+        const ptsHTML = (lb && lb.points != null)
+          ? `<span class="fav-card-pts"><strong>${lb.points}</strong> pts</span>`
+          : `<span class="fav-card-pts">—</span>`;
+        const formHTML = lb ? renderFavForm(lb.form) : "";
+        return `<div class="fav-card">
+          <div class="fav-card-top">
+            <span class="fav-card-name"><span class="star">★</span>${formatPlayerNameHTML(p)}</span>
+            <span class="fav-card-rank${rankCls}">${rankStr}</span>
+          </div>
+          <div class="fav-card-bottom">
+            ${ptsHTML}
+            ${formHTML}
+          </div>
+        </div>`;
+      }).join("")}</div>`
     : `<div class="favs-empty">
-        No favourites yet. Tap a <span class="accent">★</span> below to pick up to ${MAX_FAVOURITES} players to follow closely.
+        No favourites yet. Tap a <span class="accent">★</span> below to pick up to ${MAX_FAVOURITES} players to follow — you'll see their league position and form here.
        </div>`;
 
   const favsHTML = `
