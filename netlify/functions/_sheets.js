@@ -31,12 +31,21 @@ async function getRange(range) {
 async function getRanges(ranges) {
   if (!ranges || !ranges.length) return [];
   const sheets = getSheets();
-  const res = await sheets.spreadsheets.values.batchGet({
-    spreadsheetId: SHEET_ID,
-    ranges,
-  });
-  const byRange = res.data.valueRanges || [];
-  return ranges.map((_, i) => (byRange[i] && byRange[i].values) || []);
+  try {
+    const res = await sheets.spreadsheets.values.batchGet({
+      spreadsheetId: SHEET_ID,
+      ranges,
+    });
+    const byRange = res.data.valueRanges || [];
+    return ranges.map((_, i) => (byRange[i] && byRange[i].values) || []);
+  } catch (e) {
+    // batchGet is all-or-nothing: if ANY range names a tab that doesn't exist
+    // (e.g. live_state before the first sync, or an optional tab missing on
+    // staging) the whole call 400s. Fall back to per-range reads so a single
+    // absent/optional tab yields [] instead of failing the whole endpoint.
+    // This costs more reads only in the degraded case; the happy path stays 1.
+    return Promise.all(ranges.map((r) => getRange(r).catch(() => [])));
+  }
 }
 
 async function appendRow(sheet, values) {
@@ -143,6 +152,7 @@ function respond(statusCode, body, extra = {}) {
 
 module.exports = {
   getRange,
+  getRanges,
   appendRow,
   updateCell,
   batchUpdate,
