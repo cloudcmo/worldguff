@@ -21,13 +21,27 @@ function parseEvents(json) {
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
-  let fixtures;
+  let fixtures, stateRows;
   try {
-    fixtures = toObjects(await getRange("fixtures!A:Z")).filter(
-      (f) => isTrue(f.live) && f.fixture_id
-    );
+    [fixtures, stateRows] = await Promise.all([
+      getRange("fixtures!A:Z").then((r) => toObjects(r).filter((f) => isTrue(f.live) && f.fixture_id)),
+      getRange("live_state!A:C").catch(() => []),
+    ]);
   } catch (e) {
     return respond(500, { error: e.message });
+  }
+
+  // Live matches keep their events in the live_state cache; events_json on the
+  // fixtures sheet is only written at full-time. Merge the live cache in so the
+  // stats reflect goals/cards/own-goals happening right now, not just finished
+  // games. (Same cache live-match.js / live-status.js read.)
+  const liveEventsById = {};
+  if (stateRows && stateRows.length >= 2) {
+    let snapshot = [];
+    try { snapshot = JSON.parse((stateRows[1] || [])[1] || "[]"); } catch { snapshot = []; }
+    for (const m of snapshot) {
+      if (m && m.fixture_id && Array.isArray(m.events)) liveEventsById[m.fixture_id] = m.events;
+    }
   }
 
   const scorers = {};       // player → { player, team, flag, goals }
@@ -40,7 +54,10 @@ exports.handler = async (event) => {
   let matchesWithData = 0;
 
   for (const f of fixtures) {
-    const events = parseEvents(f.events_json);
+    // Prefer the finished match's saved events; fall back to the live cache so
+    // an in-play match still contributes. (events_json is written at FT; until
+    // then the live game's events only exist in live_state.)
+    const events = parseEvents(f.events_json) || liveEventsById[f.fixture_id] || null;
     if (!events) continue;
     matchesWithData++;
     const teamFor = (side) => (side === "A" ? f.team_a : f.team_b);
@@ -112,7 +129,7 @@ exports.handler = async (event) => {
     total_goals: totalGoals,
     matches_with_data: matchesWithData,
   }, {
-    "Cache-Control": "public, max-age=120, s-maxage=300",
-    "Netlify-CDN-Cache-Control": "public, s-maxage=300",
+    "Cache-Control": "public, max-age=60, s-maxage=60",
+    "Netlify-CDN-Cache-Control": "public, s-maxage=60",
   });
 };
