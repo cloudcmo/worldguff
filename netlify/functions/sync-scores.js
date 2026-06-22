@@ -27,6 +27,7 @@ const {
   getRanges,
   toObjects,
   batchUpdate,
+  valuesBatchUpdate,
   appendRow,
   clearSheetData,
   updateCell,
@@ -160,8 +161,9 @@ async function scoreGeneralPredictions() {
   const pointsIdx = headers.indexOf("points_awarded");
   if (pointsIdx < 0 || gpResponseRows.length < 2) return 0;
 
-  const pointsCol = [];
-  let changed = 0;
+  // NOTE: colLetter here is 0-indexed (idx0=0 -> "A"), so pass pointsIdx as-is.
+  const col = colLetter(pointsIdx);
+  const data = [];
 
   for (let i = 1; i < gpResponseRows.length; i++) {
     const row = gpResponseRows[i] || [];
@@ -191,19 +193,20 @@ async function scoreGeneralPredictions() {
       pointsAwarded = isCorrect ? pointsAvailable : 0;
     }
 
-    if (String(obj.points_awarded ?? "") !== String(pointsAwarded)) changed++;
-    pointsCol.push([pointsAwarded]);
+    // Only write the cells that actually change — same reasoning as the match
+    // predictions write: never rewrite a whole column off a snapshot, so a
+    // concurrent answer amend can't be stale-reverted. (i is 0-based with the
+    // header at index 0, so the sheet row is i + 1.)
+    if (String(obj.points_awarded ?? "") !== String(pointsAwarded)) {
+      data.push({
+        range: `gp_responses!${col}${i + 1}`,
+        values: [[pointsAwarded]],
+      });
+    }
   }
 
-  if (pointsCol.length > 0) {
-    // NOTE: colLetter here is 0-indexed (idx0=0 -> "A"), so pass pointsIdx as-is.
-    const col = colLetter(pointsIdx);
-    await batchUpdate(
-      `gp_responses!${col}2:${col}${pointsCol.length + 1}`,
-      pointsCol
-    );
-  }
-  return changed;
+  if (data.length > 0) await valuesBatchUpdate(data);
+  return data.length;
 }
 
 function scoreOnePrediction(predA, predB, actA, actB, pointsResult, pointsExact) {
@@ -862,22 +865,24 @@ exports.handler = async (event, context) => {
         }
 
         if (changedByRow.size > 0) {
-          // Write the whole min..max slice of the points column in one request.
-          // Unchanged rows in the slice are re-written with their existing value
-          // (idempotent) so the single contiguous range stays correct.
-          const rowNums = [...changedByRow.keys()];
-          const minRow = Math.min(...rowNums);
-          const maxRow = Math.max(...rowNums);
-          const values = [];
-          for (let sheetRowNum = minRow; sheetRowNum <= maxRow; sheetRowNum++) {
-            if (changedByRow.has(sheetRowNum)) {
-              values.push([changedByRow.get(sheetRowNum)]);
-            } else {
-              const existing = predRows[sheetRowNum - 1];
-              values.push([existing && existing[idxPoints] != null ? existing[idxPoints] : ""]);
-            }
+          // Write ONLY the cells we actually computed, each as its own range,
+          // in a single batched request. We must NOT rewrite the whole
+          // min..max span: predictions are grouped by player, so one fixture's
+          // rows are scattered across nearly the entire sheet. Refilling the
+          // in-between rows from this run's start-of-run snapshot (`predRows`)
+          // could stale-overwrite — revert to blank — any cell that another
+          // concurrent write changed after the snapshot was read (an
+          // overlapping/retried run, a player amend which blanks the points
+          // cell in submit.js, or the admin recalc). Writing only the changed
+          // cells closes that whole class of races while staying one request.
+          const data = [];
+          for (const [sheetRowNum, pts] of changedByRow) {
+            data.push({
+              range: `predictions!${colPoints}${sheetRowNum}`,
+              values: [[pts]],
+            });
           }
-          await batchUpdate(`predictions!${colPoints}${minRow}:${colPoints}${maxRow}`, values);
+          await valuesBatchUpdate(data);
           predsRecalculated = changedByRow.size;
         }
       }

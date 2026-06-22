@@ -78,6 +78,25 @@ async function batchUpdate(range, values) {
   });
 }
 
+// Update many discrete, non-contiguous ranges in ONE write request. `data` is
+// an array of { range, values } objects (e.g. one single-cell range per row).
+// Unlike the (misleadingly named) single-range `batchUpdate` above, this uses
+// the real values.batchUpdate endpoint, so callers can write ONLY the exact
+// cells they computed — scattered anywhere in the sheet — without rewriting,
+// or stale-overwriting, the cells in between. Critical for the predictions
+// points column, whose rows for one fixture are spread across the whole sheet:
+// rewriting the min..max span from a start-of-run snapshot could revert a cell
+// another concurrent write had just changed. Still ONE write request against
+// the per-minute quota regardless of how many ranges it carries.
+async function valuesBatchUpdate(data) {
+  if (!data || !data.length) return;
+  const sheets = getSheets();
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId: SHEET_ID,
+    requestBody: { valueInputOption: "USER_ENTERED", data },
+  });
+}
+
 // Update a specific row (1-indexed, where row 1 is the header).
 async function updateRow(sheetName, rowNumber, values) {
   const sheets = getSheets();
@@ -156,6 +175,7 @@ module.exports = {
   appendRow,
   updateCell,
   batchUpdate,
+  valuesBatchUpdate,
   updateRow,
   clearSheetData,
   replaceSheetData,
