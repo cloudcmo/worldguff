@@ -739,7 +739,11 @@ async function testNotify(btn) {
   try {
     const res = await api("/push-subscribe", { method: "POST", body: JSON.stringify({ test: true }) });
     if (res && res.ok) toast("Test sent — check your notifications 🔔");
-    else toast("Test not delivered: " + ((res && res.reason) || JSON.stringify(res && res.result)), "error");
+    else {
+      const detail = (res && res.reason) || JSON.stringify(res && res.result);
+      const kp = res && res.key_pair ? ` [keys: ${res.key_pair}]` : "";
+      toast("Test not delivered: " + detail + kp, "error");
+    }
   } catch (e) {
     toast("Test failed: " + e.message, "error");
   } finally {

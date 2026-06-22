@@ -7,7 +7,7 @@
 
 const { getRange, toObjects, appendRow, replaceSheetData, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
-const { publicKey, vapidConfigured, sendAll } = require("./_push");
+const { publicKey, vapidConfigured, keyPairStatus, sendAll } = require("./_push");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
@@ -56,8 +56,8 @@ exports.handler = async (event) => {
     }));
     let result;
     try { result = await sendAll(notes); }
-    catch (e) { return respond(200, { ok: false, reason: "send threw: " + e.message }); }
-    return respond(200, { ok: result.sent > 0, result });
+    catch (e) { return respond(200, { ok: false, reason: "send threw: " + e.message, key_pair: keyPairStatus() }); }
+    return respond(200, { ok: result.sent > 0, result, key_pair: keyPairStatus() });
   }
 
   // ── POST: save a subscription ─────────────────────────────────────

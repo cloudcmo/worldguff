@@ -28,6 +28,26 @@ function publicKey() {
   return process.env.VAPID_PUBLIC_KEY || "";
 }
 
+// Diagnostic: derive the public key from the configured private key and compare
+// to VAPID_PUBLIC_KEY. "mismatched" → the env pair is broken (sends 403 forever,
+// re-subscribing won't help). "matched" → pair is fine, so a 403 means the
+// subscription was created under a different (rotated) public key → re-subscribe.
+function keyPairStatus() {
+  const pub = process.env.VAPID_PUBLIC_KEY || "";
+  const priv = process.env.VAPID_PRIVATE_KEY || "";
+  if (!pub || !priv) return "missing";
+  try {
+    const crypto = require("crypto");
+    const ecdh = crypto.createECDH("prime256v1");
+    ecdh.setPrivateKey(Buffer.from(priv.replace(/-/g, "+").replace(/_/g, "/"), "base64"));
+    const derived = ecdh.getPublicKey().toString("base64")
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return derived === pub ? "matched" : "mismatched";
+  } catch (e) {
+    return "error:" + e.message;
+  }
+}
+
 function ordinal(n) {
   if (!n) return "—";
   const s = ["th", "st", "nd", "rd"], v = n % 100;
@@ -112,4 +132,4 @@ async function sendAll(notifications) {
   return { sent, failed, stale, codes };
 }
 
-module.exports = { vapidConfigured, publicKey, buildMatchNotifications, sendAll, ordinal };
+module.exports = { vapidConfigured, publicKey, keyPairStatus, buildMatchNotifications, sendAll, ordinal };
