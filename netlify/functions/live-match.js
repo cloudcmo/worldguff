@@ -57,6 +57,20 @@ exports.handler = async (event) => {
       "players!A:F",
       "broadcasters!A:B",
     ]);
+
+    // The fixtures tab is never legitimately empty during the tournament, so an
+    // empty read means a transient Sheets failure (e.g. a read-quota spike that
+    // survived the retries in getRanges) — NOT "no games on". Don't answer with
+    // a confident standby that the CDN would then cache: return an uncacheable
+    // "unavailable" the client quietly ignores (it keeps showing whatever it has
+    // and retries). This is what stops a brief blip becoming a 10-minute outage.
+    if (!fixtureRows || fixtureRows.length === 0) {
+      return respond(200, { state: "unavailable" }, {
+        "Cache-Control": "no-store",
+        "Netlify-CDN-Cache-Control": "no-store",
+      });
+    }
+
     const broadcasterOverrides = toObjects(broadcasterRows).filter(r => r.slug_key && r.broadcaster);
 
     // Parse live_state cache (same shape live-status.js consumes)
@@ -201,12 +215,21 @@ exports.handler = async (event) => {
     return respond(200, {
       state: "standby",
     }, {
-      "Cache-Control": "public, max-age=300, s-maxage=600",
-      "Netlify-CDN-Cache-Control": "public, s-maxage=600",
+      // Short cache only. Standby is genuinely rare during a tournament, and a
+      // long edge cache here is exactly what let a transient blip pin "Stand
+      // down" for everyone. Keep it brief so a real state change shows promptly.
+      "Cache-Control": "public, max-age=30, s-maxage=30",
+      "Netlify-CDN-Cache-Control": "public, s-maxage=30",
     });
 
   } catch (e) {
+    // A read that failed even after retries lands here. Never let this be
+    // cached as a wrong answer, and the client treats a failure as "keep the
+    // current view and retry" — so the viewer sees no error.
     console.error("live-match failed", e);
-    return respond(500, { error: e.message });
+    return respond(503, { state: "unavailable" }, {
+      "Cache-Control": "no-store",
+      "Netlify-CDN-Cache-Control": "no-store",
+    });
   }
 };

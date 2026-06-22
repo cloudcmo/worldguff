@@ -22,29 +22,57 @@ async function getRange(range) {
   return res.data.values || [];
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Pull the HTTP status off a googleapis error, however it's shaped.
+function errStatus(e) {
+  return Number(e && (e.code || (e.response && e.response.status))) || 0;
+}
+
 // Fetch several ranges in ONE API call. Google counts a batchGet as a single
 // read request regardless of how many ranges it covers, so this is the cheap
 // way to load everything an endpoint needs without burning read quota (the
 // per-user 60 reads/min limit is shared across every visitor via the one
 // service account). Returns an array of value-arrays in the SAME order as the
 // `ranges` argument; a missing range yields [].
-async function getRanges(ranges) {
+async function getRanges(ranges, { retries = 3 } = {}) {
   if (!ranges || !ranges.length) return [];
   const sheets = getSheets();
-  try {
-    const res = await sheets.spreadsheets.values.batchGet({
-      spreadsheetId: SHEET_ID,
-      ranges,
-    });
-    const byRange = res.data.valueRanges || [];
-    return ranges.map((_, i) => (byRange[i] && byRange[i].values) || []);
-  } catch (e) {
-    // batchGet is all-or-nothing: if ANY range names a tab that doesn't exist
-    // (e.g. live_state before the first sync, or an optional tab missing on
-    // staging) the whole call 400s. Fall back to per-range reads so a single
-    // absent/optional tab yields [] instead of failing the whole endpoint.
-    // This costs more reads only in the degraded case; the happy path stays 1.
-    return Promise.all(ranges.map((r) => getRange(r).catch(() => [])));
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await sheets.spreadsheets.values.batchGet({
+        spreadsheetId: SHEET_ID,
+        ranges,
+      });
+      const byRange = res.data.valueRanges || [];
+      return ranges.map((_, i) => (byRange[i] && byRange[i].values) || []);
+    } catch (e) {
+      const status = errStatus(e);
+
+      // Transient: read-quota spike (429) or a Google hiccup (5xx). This is the
+      // kickoff "thundering herd" case — lots of viewers hit a cold edge cache
+      // in the same second. Back off briefly and retry so the blip is absorbed
+      // HERE instead of surfacing to viewers. Tiny waits, capped, so we never
+      // blow the function's time budget.
+      if ((status === 429 || (status >= 500 && status < 600)) && attempt < retries) {
+        await sleep(120 * (attempt + 1) + Math.floor(Math.random() * 80));
+        continue;
+      }
+
+      // 400 = a named tab doesn't exist (e.g. live_state before the first sync,
+      // or an optional tab missing on staging). batchGet is all-or-nothing, so
+      // fall back to per-range reads: an absent OPTIONAL tab yields [] while the
+      // others still load. Costs more reads only in this degraded case.
+      if (status === 400) {
+        return Promise.all(ranges.map((r) => getRange(r).catch(() => [])));
+      }
+
+      // Anything else (incl. a quota error that survived every retry): do NOT
+      // disguise it as empty data — that's what made a brief blip render as a
+      // confident "no fixtures". Throw, and let the caller serve an
+      // uncacheable "try again" instead of caching a wrong answer.
+      throw e;
+    }
   }
 }
 
