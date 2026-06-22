@@ -724,9 +724,32 @@ function renderNotify(containerId, on) {
           : "Get your Guff points and league position the moment a match ends."}</span>
       </div>
       <button class="btn notify-btn" id="${containerId}-btn">${on ? "Turn off" : "Turn on"}</button>
+      ${on ? `<button class="btn notify-test" id="${containerId}-test">Send a test</button>` : ""}
     </div>`;
   const btn = document.getElementById(containerId + "-btn");
   if (btn) btn.onclick = on ? () => disableNotify(containerId) : () => enableNotify(containerId);
+  const test = document.getElementById(containerId + "-test");
+  if (test) test.onclick = () => testNotify(test);
+}
+
+async function testNotify(btn) {
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = "…";
+  try {
+    const res = await api("/push-subscribe", { method: "POST", body: JSON.stringify({ test: true }) });
+    if (res && res.ok) toast("Test sent — check your notifications 🔔");
+    else {
+      const detail = (res && res.reason) || JSON.stringify(res && res.result);
+      const kp = res && res.key_pair ? ` [keys: ${res.key_pair}]` : "";
+      toast("Test not delivered: " + detail + kp, "error");
+    }
+  } catch (e) {
+    toast("Test failed: " + e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
 }
 
 async function enableNotify(containerId) {

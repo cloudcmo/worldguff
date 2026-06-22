@@ -7,7 +7,7 @@
 
 const { getRange, toObjects, appendRow, replaceSheetData, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
-const { publicKey, vapidConfigured } = require("./_push");
+const { publicKey, vapidConfigured, keyPairStatus, sendAll } = require("./_push");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
@@ -32,6 +32,33 @@ exports.handler = async (event) => {
   let body;
   try { body = JSON.parse(event.body || "{}"); }
   catch { return respond(400, { error: "Invalid JSON" }); }
+
+  // ── POST {test:true}: send a test push to this user's devices ─────
+  // Diagnostic — confirms the whole pipeline (VAPID keys, subscription,
+  // service worker) end to end and returns the raw send result so a
+  // misconfig is visible (e.g. codes:{403} = VAPID key mismatch).
+  if (event.httpMethod === "POST" && body.test) {
+    if (!vapidConfigured()) return respond(200, { ok: false, reason: "VAPID not configured" });
+    let rows;
+    try { rows = await getRange("push_subscriptions!A:E"); }
+    catch { return respond(500, { error: "push_subscriptions sheet missing" }); }
+    const mine = toObjects(rows).filter((s) => s.player_id === user.player_id && s.endpoint);
+    if (!mine.length) return respond(200, { ok: false, reason: "no subscriptions for this user" });
+    const payload = {
+      title: "World Guff test 🔔",
+      body: "If you can see this, full-time notifications are working.",
+      url: "/scores.html",
+      tag: "test",
+    };
+    const notes = mine.map((s) => ({
+      subscription: { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+      payload,
+    }));
+    let result;
+    try { result = await sendAll(notes); }
+    catch (e) { return respond(200, { ok: false, reason: "send threw: " + e.message, key_pair: keyPairStatus() }); }
+    return respond(200, { ok: result.sent > 0, result, key_pair: keyPairStatus() });
+  }
 
   // ── POST: save a subscription ─────────────────────────────────────
   if (event.httpMethod === "POST") {

@@ -984,7 +984,8 @@ exports.handler = async (event, context) => {
         const totalPlayers = allPlayers.length;
 
         // Send only if VAPID is configured and at least one device is subscribed.
-        if (push.vapidConfigured() && subObjs.length > 0) {
+        const vapidReady = push.vapidConfigured();
+        if (vapidReady && subObjs.length > 0) {
           const notes = [];
           for (const c of notifyCandidates) {
             const fp = freshPreds.filter((p) => p.fixture_id === c.fixture_id);
@@ -992,14 +993,38 @@ exports.handler = async (event, context) => {
           }
           const res = await push.sendAll(notes);
           notificationsSent = res.sent;
+          // Structured log so a misconfig is diagnosable from Netlify logs:
+          // notes=0 → join/prediction problem; failed with codes → push rejected
+          // (e.g. 403 = VAPID key mismatch, 410/404 = stale endpoint).
+          console.log("full-time push:", JSON.stringify({
+            candidates: notifyCandidates.length,
+            subs: subObjs.length,
+            notes: notes.length,
+            sent: res.sent,
+            failed: res.failed,
+            codes: res.codes,
+          }));
+        } else {
+          console.log("full-time push: not sending", JSON.stringify({
+            vapidReady, subs: subObjs.length, candidates: notifyCandidates.length,
+          }));
         }
 
-        // Mark each candidate notified regardless of send outcome, so the
-        // full-time event is processed exactly once.
-        for (const c of notifyCandidates) {
-          try {
-            await updateCell(`fixtures!${colLetter(idxNotifiedAt)}${c.rowNumber}`, new Date().toISOString());
-          } catch { /* ignore individual write errors */ }
+        // Consume the full-time event (stamp notified_at) ONLY once push is
+        // actually configured — i.e. we've had a real chance to send. If VAPID
+        // isn't set up, leave notified_at blank so these matches fire the moment
+        // it is, instead of being silently swallowed. A send *failure* throws to
+        // the catch below and also skips marking, so it retries next run too.
+        // (When VAPID is ready but nobody is subscribed there's genuinely
+        // nothing to send, so we still mark — re-checking would be pointless.)
+        if (vapidReady) {
+          for (const c of notifyCandidates) {
+            try {
+              await updateCell(`fixtures!${colLetter(idxNotifiedAt)}${c.rowNumber}`, new Date().toISOString());
+            } catch { /* ignore individual write errors */ }
+          }
+        } else {
+          console.warn("full-time notifications: VAPID not configured — leaving notified_at blank so matches re-fire once it is");
         }
       } catch (e) {
         console.warn("full-time notifications failed:", e.message);
@@ -1018,6 +1043,8 @@ exports.handler = async (event, context) => {
       gps_scored: gpsScored,
       live_now: liveSnapshot.length,
       state_written: stateWritten,
+      notify_column_present: idxNotifiedAt !== -1,
+      notify_candidates: notifyCandidates.length,
       notifications_sent: notificationsSent,
       duration_ms: Date.now() - startedAt,
     });
