@@ -45,6 +45,23 @@ exports.handler = async (event) => {
       broadcaster: getBroadcaster(m.team_a, m.team_b, broadcasterOverrides),
     }));
 
+    // An empty fixtures read means a transient Sheets failure, not "no games".
+    // Still serve the live banner from the live_state cache we already parsed
+    // (that's what the leaderboard banner needs), but mark it uncacheable so a
+    // blip can't get pinned at the edge, and skip the fixtures-derived extras
+    // this once rather than emit wrong (e.g. null) values as if final.
+    if (!fixtureRows || fixtureRows.length === 0) {
+      return respond(200, {
+        last_sync_at,
+        live,
+        last_finished: null,
+        next_upcoming: null,
+      }, {
+        "Cache-Control": "no-store",
+        "Netlify-CDN-Cache-Control": "no-store",
+      });
+    }
+
     // ── Find most recent finished + next upcoming from fixtures ──
     const fixtures = toObjects(fixtureRows).filter(
       (f) => isTrue(f.live) && f.fixture_id
@@ -102,7 +119,12 @@ exports.handler = async (event) => {
       "Netlify-CDN-Cache-Control": "public, s-maxage=60",
     });
   } catch (e) {
+    // Don't cache a failure, and don't surface an error the banner would show —
+    // the client keeps its current state and the next poll recovers.
     console.error("live-status failed", e);
-    return respond(500, { error: e.message });
+    return respond(503, { error: "unavailable" }, {
+      "Cache-Control": "no-store",
+      "Netlify-CDN-Cache-Control": "no-store",
+    });
   }
 };

@@ -582,6 +582,7 @@ const SCORE_POLL_MS = 30 * 1000;
 let stateTimer = null;
 let scoreTimer = null;
 let tickTimer = null;
+let retryTimer = null;         // pending soft-retry after a transient failure
 let currentData = null;        // last /live-match response
 let countdownTargetMs = null;
 
@@ -932,6 +933,21 @@ function stopAllTimers() {
   if (stateTimer) { clearInterval(stateTimer); stateTimer = null; }
   if (scoreTimer) { clearInterval(scoreTimer); scoreTimer = null; }
   if (tickTimer)  { clearInterval(tickTimer);  tickTimer = null;  }
+  if (retryTimer) { clearTimeout(retryTimer);  retryTimer = null; }
+}
+
+// A state load didn't return anything usable (network blip or a brief server
+// read-quota spike). We deliberately show NO error and DON'T disturb whatever's
+// on screen — we just try again. On a cold start there's nothing to keep yet,
+// so retry quickly until a real state arrives; once we have a view, the normal
+// poll timers already cover us.
+function scheduleSoftRetry() {
+  if (retryTimer) return;            // one pending retry is plenty
+  if (!currentData) {
+    retryTimer = setTimeout(() => { retryTimer = null; loadState(); }, 8000);
+  } else if (!stateTimer) {
+    stateTimer = setInterval(loadState, STATE_POLL_MS);
+  }
 }
 
 // ── Score polling (live state only) ─────────────────────────
@@ -991,9 +1007,12 @@ async function pollScores() {
       document.getElementById("lm-content").innerHTML = renderLive(currentData);
       initNotify("lm-notify"); // re-render the toggle after the in-place update
     }
-    if (anyMissing) {
-      // A match we're showing has dropped out of the live array — probably
-      // finished. Refresh state immediately to flip to countdown.
+    if (anyMissing && (liveStatus.live || []).length > 0) {
+      // A match we're showing dropped out of a HEALTHY live array — it really
+      // finished, so refresh state to flip to countdown. We require the array to
+      // be non-empty: an entirely empty live list during a blip must NOT trigger
+      // a reload (that would pile reads on exactly when the quota is tight). If
+      // everything genuinely ended at once, the 5-min state poll catches up.
       loadState();
     }
   } catch (e) {
@@ -1029,35 +1048,46 @@ function updateClock() {
 // ── State load (the slow poll) ──────────────────────────────
 async function loadState() {
   const content = document.getElementById("lm-content");
-  try {
-    const data = await api("/live-match");
-    currentData = data;
-    stopAllTimers();
-    countdownTargetMs = null;
 
-    if (data.state === "live") {
-      content.innerHTML = renderLive(data);
-      // Immediately refresh scores so the user sees the latest figures
-      // rather than whatever the 60s-cached /live-match returned.
-      pollScores();
-      scoreTimer = setInterval(pollScores, SCORE_POLL_MS);
-      stateTimer = setInterval(loadState, STATE_POLL_MS);
-    } else if (data.state === "countdown") {
-      content.innerHTML = renderCountdown(data);
-      countdownTargetMs = new Date(data.next_match.kickoff_utc).getTime();
-      tickTimer = setInterval(updateClock, 1000);
-      updateClock();
-      stateTimer = setInterval(loadState, STATE_POLL_MS);
-    } else {
-      content.innerHTML = renderStandby();
-      stateTimer = setInterval(loadState, STATE_POLL_MS);
-    }
-    initNotify("lm-notify"); // (re)render the notifications toggle if present
+  let data;
+  try {
+    data = await api("/live-match");
   } catch (e) {
-    content.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
-    stopAllTimers();
+    // Transient failure (network blip / brief read-quota spike). Keep the
+    // current view, show no error, just retry.
+    scheduleSoftRetry();
+    return;
+  }
+
+  // Server couldn't read cleanly and told us so. Same treatment — never replace
+  // a good view (or the initial spinner) with a stand-down off a momentary blip.
+  if (!data || data.state === "unavailable") {
+    scheduleSoftRetry();
+    return;
+  }
+
+  currentData = data;
+  stopAllTimers();
+  countdownTargetMs = null;
+
+  if (data.state === "live") {
+    content.innerHTML = renderLive(data);
+    // Immediately refresh scores so the user sees the latest figures
+    // rather than whatever the 60s-cached /live-match returned.
+    pollScores();
+    scoreTimer = setInterval(pollScores, SCORE_POLL_MS);
+    stateTimer = setInterval(loadState, STATE_POLL_MS);
+  } else if (data.state === "countdown") {
+    content.innerHTML = renderCountdown(data);
+    countdownTargetMs = new Date(data.next_match.kickoff_utc).getTime();
+    tickTimer = setInterval(updateClock, 1000);
+    updateClock();
+    stateTimer = setInterval(loadState, STATE_POLL_MS);
+  } else {
+    content.innerHTML = renderStandby();
     stateTimer = setInterval(loadState, STATE_POLL_MS);
   }
+  initNotify("lm-notify"); // (re)render the notifications toggle if present
 }
 
 document.addEventListener("visibilitychange", () => {
