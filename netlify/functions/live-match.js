@@ -91,12 +91,6 @@ exports.handler = async (event) => {
     }
 
     const fixtures = toObjects(fixtureRows).filter(f => isTrue(f.live) && f.fixture_id);
-    const predictions = toObjects(predRows);
-    const players = toObjects(playerRows);
-    const playersById = {};
-    for (const p of players) {
-      if (p.player_id) playersById[p.player_id] = p;
-    }
 
     const now = new Date();
 
@@ -123,6 +117,16 @@ exports.handler = async (event) => {
 
     // ── State: LIVE ───────────────────────────────────────────
     if (inWindow.length > 0) {
+      // Predictions are locked at kickoff, so they're only needed to build the
+      // buckets for an actually-live match. Parse them here rather than up front
+      // so countdown/standby responses (most of the day) skip the work — same
+      // single batched read, just a lighter response when nothing's in play.
+      const predictions = toObjects(predRows);
+      const playersById = {};
+      for (const p of toObjects(playerRows)) {
+        if (p.player_id) playersById[p.player_id] = p;
+      }
+
       const matches = inWindow.map(f => {
         const livePart = liveById[f.fixture_id] || {};
         const fixturePreds = predictions
