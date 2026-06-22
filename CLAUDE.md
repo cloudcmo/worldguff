@@ -19,6 +19,9 @@ One spreadsheet, multiple tabs:
 - `predictions` — all player predictions with `points_awarded`
 - `live_state` — single-row cache of currently-live matches (written by `sync-scores`)
 - `daily_guff_snapshots` — archive of daily match previews (4 cols: `guff_day_key`, `captured_at_utc`, `title`, `payload_json`)
+- `push_subscriptions` — web-push subscriptions, one row per device (`player_id`, `endpoint`, `p256dh`, `auth`, `created_at`)
+
+The `fixtures` tab also needs a **`notified_at`** column for full-time push notifications. It's optional in code (looked up by name; absent = feature silently off), but **without it no notification ever fires** — `sync-scores` produces zero notify candidates.
 
 Env vars for Sheets: `GOOGLE_CLIENT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SHEET_ID`.
 
@@ -40,6 +43,7 @@ Env vars for Sheets: `GOOGLE_CLIENT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SHEET_
 | `polls.js` | Pub polls feature |
 | `match-stats.js` | Per-match stats view |
 | `calendar.js` | Serves fixtures.ics iCal feed |
+| `push-subscribe.js` | GET config / POST save / DELETE remove a device's web-push subscription |
 
 ## Shared helpers (`netlify/functions/`)
 
@@ -47,6 +51,7 @@ Env vars for Sheets: `GOOGLE_CLIENT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SHEET_
 - `_auth.js` — `signToken` / `verifyToken`
 - `_email.js` — email sending via Resend
 - `_snapshot.js` — daily snapshot (also a scheduled function)
+- `_push.js` — web-push helpers (`vapidConfigured`, `publicKey`, `buildMatchNotifications`, `sendAll`). The `web-push` lib is required lazily, only on a real send.
 
 ## Frontend JS
 
@@ -75,6 +80,9 @@ JWT_SECRET
 FOOTBALL_DATA_API_KEY
 SYNC_COMPETITION_CODE   (defaults to WC)
 RESEND_API_KEY
+VAPID_PUBLIC_KEY        (web push — generate with `npx web-push generate-vapid-keys`)
+VAPID_PRIVATE_KEY       (web push)
+VAPID_SUBJECT           (optional — mailto: or https: contact, defaults to mailto:hello@guffbot.co.uk)
 ```
 
 ## Live scores
@@ -86,6 +94,22 @@ Upgrade to €12/mo "Free w/ Livescores" tier before tournament starts for real-
 ## GuffBot
 
 AI-generated daily match previews and commentary. Characterised as an authoritarian football pundit. Accessible at `/about.html` for full character description.
+
+## Full-time push notifications
+
+Opt-in web push that fires the moment a match finishes ("Full time: A 1–2 B — right result ✓ +N pts. You're now 3rd of 20."). Only players who predicted the match **and** have a subscribed device get one.
+
+- **Where it's built:** `_push.js` (helpers + send), `push-subscribe.js` (subscription CRUD), `sw.js` (service worker that shows the notification), `app.js` `initNotify()` (the toggle on `/scores.html`), and the full-time block in `sync-scores.js` (detects newly-FINISHED matches, sends, stamps `notified_at`).
+- **Three setup requirements — all must be present or it silently does nothing:**
+  1. `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` env vars in Netlify. If unset, the `/scores.html` toggle renders empty (no "Turn on" button) and nothing sends.
+  2. A `push_subscriptions` tab in the spreadsheet.
+  3. A `notified_at` column on the `fixtures` tab.
+- **Opt-in per device.** Users must tap "Turn on" on `/scores.html`. On iOS, web push only works for the installed PWA (add-to-home-screen) — the toggle prompts for this otherwise.
+- **Bounded to recently-finished matches:** `NOTIFY_WINDOW_MS` (180 min from kickoff) stops a backlog firing when the feature is first enabled. Knockout matches with extra time + penalties can finish near this edge.
+- **`notified_at` is only stamped once VAPID is configured** — so if push is misconfigured, matches re-fire once it's fixed rather than being silently consumed. To re-fire an already-stamped match, clear its `notified_at` cell (only re-fires if still inside the 180-min window).
+- **Diagnostics:**
+  - The "Turn on" card on `/scores.html` has a **"Send a test"** button (when subscribed) → `POST /push-subscribe {test:true}` pushes to your own devices and returns the raw send result. `codes:{403}` = VAPID key mismatch (re-subscribe needed); `no subscriptions for this user` = nothing saved.
+  - `sync-scores` logs a `full-time push: {...}` line each time a match finishes (`notes`, `sent`, `failed`, `codes`) and its JSON response includes `notify_column_present` / `notify_candidates` / `notifications_sent`.
 
 ## Notes / known issues
 
