@@ -680,7 +680,7 @@ if (document.readyState === "loading") {
 /* ─────────────────────────────────────────────────────────────────────────
    Push notifications toggle (shared by Live Match + My Scores).
 
-   initNotify(containerId) renders a "🔔 Full-time notifications" lozenge into
+   initNotify(containerId) renders a "🔔 Post-match notifications" lozenge into
    the given element. The server config is fetched once and cached, so it's
    cheap to call again after a page re-render (e.g. the live page re-rendering
    on each poll). Stays hidden until VAPID keys are configured server-side.
@@ -702,7 +702,7 @@ async function initNotify(containerId) {
   const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   if (!supported) {
     // iOS only allows web push for the installed PWA.
-    card.innerHTML = `<div class="notify-card"><div class="notify-text"><strong>🔔 Match notifications</strong><br><span class="notify-sub">Add World Guff to your home screen to get full-time pings. <a href="/add-to-home">How →</a></span></div></div>`;
+    card.innerHTML = `<div class="notify-card"><div class="notify-text"><strong>🔔 Post-match notifications</strong><br><span class="notify-sub">Add World Guff to your home screen to get post-match pings. <a href="/add-to-home">How →</a></span></div></div>`;
     return;
   }
   if (_pushCfg === undefined) {
@@ -718,13 +718,15 @@ function renderNotify(containerId, on) {
   card.innerHTML = `
     <div class="notify-card ${on ? "on" : ""}">
       <div class="notify-text">
-        <strong>🔔 Full-time notifications</strong><br>
+        <strong>🔔 Post-match notifications</strong><br>
         <span class="notify-sub">${on
           ? "On — your points & league position land after each match."
           : "Get your Guff points and league position the moment a match ends."}</span>
       </div>
-      <button class="btn notify-btn" id="${containerId}-btn">${on ? "Turn off" : "Turn on"}</button>
-      ${on ? `<button class="btn notify-test" id="${containerId}-test">Send a test</button>` : ""}
+      <div class="notify-actions">
+        <button class="btn notify-btn" id="${containerId}-btn">${on ? "Turn off" : "Turn on"}</button>
+        ${on ? `<button class="btn notify-test" id="${containerId}-test">Send a test</button>` : ""}
+      </div>
     </div>`;
   const btn = document.getElementById(containerId + "-btn");
   if (btn) btn.onclick = on ? () => disableNotify(containerId) : () => enableNotify(containerId);
