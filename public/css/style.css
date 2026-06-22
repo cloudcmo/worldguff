@@ -3063,3 +3063,12 @@ button.pred-status-error:hover {
 .notify-sub { color: var(--ink-mute); font-size: 0.78rem; }
 .notify-text a { color: var(--mustard); }
 .notify-btn { flex-shrink: 0; }
+.notify-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+/* On narrow screens the text + two buttons can't fit on one row, so the
+   "Send a test" button used to spill past the edge. Stack the card: text on
+   top, the buttons share a full-width row beneath. */
+@media (max-width: 480px) {
+  .notify-card { flex-direction: column; align-items: stretch; }
+  .notify-actions { width: 100%; }
+  .notify-actions .btn { flex: 1 1 0; }
+}
