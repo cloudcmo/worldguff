@@ -111,6 +111,22 @@ Opt-in web push that fires the moment a match finishes ("Full time: A 1–2 B �
   - The "Turn on" card on `/scores.html` has a **"Send a test"** button (when subscribed) → `POST /push-subscribe {test:true}` pushes to your own devices and returns the raw send result. `codes:{403}` = VAPID key mismatch (re-subscribe needed); `no subscriptions for this user` = nothing saved.
   - `sync-scores` logs a `full-time push: {...}` line each time a match finishes (`notes`, `sent`, `failed`, `codes`) and its JSON response includes `notify_column_present` / `notify_candidates` / `notifications_sent`.
 
+## Sheets read quota & the "Stand down" failure mode (read before touching live endpoints)
+
+**Symptom seen 22 Jun 2026:** the Live Match page showed "STAND DOWN — No fixtures in the queue" during a genuinely live match (France v Iraq), then recovered on its own ~10 min later.
+
+**Root cause:** Google Sheets allows **60 read requests/min per user**, and every visitor reads through the one service account, so the limit is shared across *everyone*. At kickoff a burst of viewers hit a cold CDN cache in the same second; each cold `live-match` + `live-status` load is an origin read, the herd blew past 60/min, and Google returned `429`s. `getRanges` was swallowing those `429`s into empty arrays (`[]`), so `live-match` saw zero fixtures and confidently returned `state:"standby"` — which was then **CDN-cached for 10 minutes** (`s-maxage=600`), pinning "Stand down" for all viewers long after the quota recovered. It was NOT a data problem (the fixture was `live=TRUE`, valid `kickoff_utc`, and present in the `live_state` cache) and NOT the football-data API (the live endpoints never call it).
+
+**Guards now in place — do not remove these without understanding why:**
+- `_sheets.js` `getRanges` **retries** `429`/`5xx` with a short randomised back-off (absorbs the kickoff herd), keeps the `400`→per-range fallback (a genuinely missing/optional tab), and on a persistent failure **throws instead of returning `[]`**. Never reintroduce "swallow a read error as empty data" — that's what disguised a blip as "no fixtures".
+- `live-match.js` / `live-status.js` treat an **empty `fixtures` read as transient** (the tab is never legitimately empty mid-tournament) and return an uncacheable `no-store` response, never a cacheable standby/empty. Standby cache is now `s-maxage=30`, not 600. Their `catch` returns `503 {state:"unavailable"}` with `no-store`.
+- `live-match.html` treats any failure or `state:"unavailable"` as **"keep the current view and soft-retry"** — it never renders an error or a false standby off one bad poll, and an empty `live-status` during a blip no longer triggers a state-reload storm.
+
+**Invariants to preserve:**
+- **A `batchGet` (one `getRanges` call) counts as ONE read request regardless of how many ranges it covers.** So trimming ranges out of a batch saves *zero* read quota — don't "optimise" reads by splitting one `batchGet` into several; that adds reads and enlarges the kickoff burst. (This is why `live-match` reads all five tabs in one call. Predictions/players are parsed only inside the live branch, but still fetched in that single read — a payload/compute tidy-up, not a quota change.)
+- Steady-state is already fine: CDN `s-maxage` throttles each live endpoint to ≤~1 origin read/min no matter how many viewers. The quota only bites on the **cold-cache burst**, which the retry/back-off covers. Keep both endpoints CDN-cached.
+- The live **score** path (sync-scores cron every ~1 min → `live_state` cache → `live-status` polled 30s) works well and is independent of `live-match`. Don't entangle them.
+
 ## Notes / known issues
 
 - Penalty shootout scores: `sync-scores` records the after-extra-time score (e.g. 1-1), not the shootout result. Correct for prediction scoring purposes.
