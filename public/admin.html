@@ -352,7 +352,7 @@
     </div>
     <div class="card-body">
       <p class="admin-note">
-        Fills in goalscorers, cards and stats for matches already played, writing them to the <strong>events_json</strong> column so they appear on MyScores and in the calendar feed. Dry run first to see how many need doing; the backfill then works through them in batches. Safe to re-run — it skips matches already done.
+        Fills in goalscorers, cards and stats for matches already played, writing them to the <strong>events_json</strong> column so they appear on Results and in the calendar feed. Dry run first to see how many need doing; the backfill then works through them in batches. Safe to re-run — it skips matches already done.
       </p>
       <div style="display:flex; gap:0.6rem; flex-wrap: wrap">
         <button class="btn" onclick="backfillEvents(true)" id="backfill-dry-btn">Dry run (preview)</button>
