@@ -1,4 +1,4 @@
-const { getRange, toObjects, respond } = require("./_sheets");
+const { getRanges, toObjects, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 const { getBroadcaster } = require("./_broadcasters");
 
@@ -8,14 +8,18 @@ exports.handler = async (event) => {
   const user = verifyToken(event.headers.authorization);
   if (!user) return respond(401, { error: "Not logged in" });
 
-  // Pull everything we need in parallel
-  const [fixtureRows, predRows, gpRows, gpResponseRows, broadcasterRows] = await Promise.all([
-    getRange("fixtures!A:Z"),
-    getRange("predictions!A:Z"),
-    getRange("general_predictions!A:H"),
-    getRange("gp_responses!A:F"),
-    getRange("broadcasters!A:B").catch(() => []),
-  ]);
+  // One batched read for everything (counts as a single read request, vs the
+  // five it used to cost — keeps this cheap now the live-match page also calls
+  // it to overlay the user's own pick). getRanges tolerates a missing optional
+  // tab (e.g. broadcasters) by yielding [] for it.
+  const [fixtureRows, predRows, gpRows, gpResponseRows, broadcasterRows] =
+    await getRanges([
+      "fixtures!A:Z",
+      "predictions!A:Z",
+      "general_predictions!A:H",
+      "gp_responses!A:F",
+      "broadcasters!A:B",
+    ]);
 
   const fixtures = toObjects(fixtureRows);
   const predictions = toObjects(predRows);
@@ -131,5 +135,9 @@ exports.handler = async (event) => {
     general_predictions: gpResult,
     total_points,
     name: user.screen_name || user.name || "",
+  }, {
+    // Per-user data — never share-cache it. A short private cache lets a quick
+    // reload (or the live-match overlay) reuse it without another read.
+    "Cache-Control": "private, max-age=15",
   });
 };
