@@ -154,6 +154,45 @@
       50%      { box-shadow: 0 0 0 6px rgba(255, 59, 72, 0); }
     }
 
+    /* ── "Your prediction" line (under the live score card) ──────────── */
+    .lm-your-pred {
+      margin: -0.7rem 0 1.4rem;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-mute);
+    }
+    .lm-your-pred strong {
+      font-family: var(--font-display);
+      font-weight: 900;
+      color: var(--vfd-orange, #ff9542);
+      letter-spacing: 0.06em;
+      margin-left: 0.4rem;
+    }
+    .lm-your-pred.is-empty { font-style: italic; }
+
+    /* ── "Your prediction" link (under each countdown card) ──────────── */
+    a.lm-cd-pred {
+      display: block;
+      margin-top: 0.9rem;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-mute);
+      text-decoration: none;
+    }
+    a.lm-cd-pred strong {
+      font-family: var(--font-display);
+      font-weight: 900;
+      color: var(--vfd-orange, #ff9542);
+      letter-spacing: 0.06em;
+      margin: 0 0.4rem;
+    }
+    a.lm-cd-pred .lm-cd-pred-cta { color: var(--mustard); white-space: nowrap; }
+    a.lm-cd-pred:hover .lm-cd-pred-cta { text-decoration: underline; }
+
     /* ── Match-event timeline ─────────────────────────────────── */
     .lm-timeline, .lm-stats {
       background: var(--bg-panel);
@@ -585,6 +624,29 @@ let tickTimer = null;
 let retryTimer = null;         // pending soft-retry after a transient failure
 let currentData = null;        // last /live-match response
 let countdownTargetMs = null;
+let myPredsByFixture = null;   // fixture_id -> {pred_a, pred_b} for the logged-in user
+
+// Load the user's own picks once (cheap, per-user, not share-cached) so the
+// countdown cards can show "Your prediction". Cached in memory; pass force to
+// refresh after the user may have edited picks (e.g. on returning to the tab).
+// Only called in the countdown state — never at kickoff — so it adds no load to
+// the live read path.
+async function ensureMyPreds(force) {
+  if (myPredsByFixture && !force) return myPredsByFixture;
+  try {
+    const data = await api("/my-predictions");
+    const map = {};
+    for (const f of (data.fixtures || [])) {
+      if (f.prediction && f.prediction.pred_a != null && f.prediction.pred_b != null) {
+        map[f.fixture_id] = { pred_a: f.prediction.pred_a, pred_b: f.prediction.pred_b };
+      }
+    }
+    myPredsByFixture = map;
+  } catch (e) {
+    myPredsByFixture = myPredsByFixture || {}; // never block the render on this
+  }
+  return myPredsByFixture;
+}
 
 function esc(s) {
   return String(s == null ? "" : s)
@@ -762,6 +824,16 @@ function renderStats(m) {
   return `<div class="lm-stats"><div class="lm-stats-head">Match stats</div>${rows}</div>`;
 }
 
+// The logged-in user's own pick for a live match (already in the payload, and
+// locked now the match has kicked off — so we show it, we don't link to edit).
+function renderMyPredLive(m) {
+  const mine = (m.predictions || []).find(p => p.player_id === me.player_id);
+  if (!mine || mine.pred_a == null || mine.pred_b == null || isNaN(mine.pred_a) || isNaN(mine.pred_b)) {
+    return `<div class="lm-your-pred is-empty">You didn't predict this match</div>`;
+  }
+  return `<div class="lm-your-pred">Your prediction<strong>${mine.pred_a}–${mine.pred_b}</strong></div>`;
+}
+
 function renderLiveMatch(m, lastSyncAt, multi) {
   const { veryHappy, couldStill, rightResult, notHappy } = bucketise(m.predictions, m.score_a, m.score_b);
   const stage = m.stage ? `<div class="lm-score-stage">${esc(m.stage)}</div>` : "";
@@ -801,6 +873,7 @@ function renderLiveMatch(m, lastSyncAt, multi) {
           ${syncLabel}
         </div>
       </div>
+      ${renderMyPredLive(m)}
       ${renderTimeline(m)}
       ${renderStats(m)}
       ${renderBucket("very-happy",  "Very happy", "😄", veryHappy, flags, "Spot on — you've got the exact score right now.")}
@@ -872,8 +945,20 @@ function countdownCard(f) {
       </div>
       <div class="lm-countdown-kickoff">Kick-off ${esc(koLabel)} UK</div>
       ${f.broadcaster ? `<div class="lm-countdown-broadcaster">${broadcasterBadge(f.broadcaster)}</div>` : ""}
+      ${renderMyPredCountdown(f)}
     </div>
   `;
+}
+
+// The user's own pick for an upcoming match, linking to the predict page so
+// they can change it. Reads the cached my-predictions overlay (loaded before
+// the countdown renders); "Make your prediction" when they've not picked yet.
+function renderMyPredCountdown(f) {
+  const p = (myPredsByFixture || {})[f.fixture_id];
+  if (p && p.pred_a != null && p.pred_b != null) {
+    return `<a class="lm-cd-pred" href="/predictions.html">Your prediction<strong>${p.pred_a}–${p.pred_b}</strong><span class="lm-cd-pred-cta">change ›</span></a>`;
+  }
+  return `<a class="lm-cd-pred is-empty" href="/predictions.html"><span class="lm-cd-pred-cta">Make your prediction ›</span></a>`;
 }
 
 const PQD_LOZENGE_HTML = `
@@ -1078,6 +1163,7 @@ async function loadState() {
     scoreTimer = setInterval(pollScores, SCORE_POLL_MS);
     stateTimer = setInterval(loadState, STATE_POLL_MS);
   } else if (data.state === "countdown") {
+    await ensureMyPreds();           // overlay the user's own picks on the cards
     content.innerHTML = renderCountdown(data);
     countdownTargetMs = new Date(data.next_match.kickoff_utc).getTime();
     tickTimer = setInterval(updateClock, 1000);
@@ -1092,6 +1178,7 @@ async function loadState() {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
+    myPredsByFixture = null;   // they may have just edited picks — refetch on next countdown render
     loadState();
   } else {
     stopAllTimers();

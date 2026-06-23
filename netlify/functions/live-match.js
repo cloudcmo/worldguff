@@ -194,6 +194,7 @@ exports.handler = async (event) => {
       const chosen = within24h.length ? within24h : [upcoming[0]];
 
       const mapMatch = (f) => ({
+        fixture_id: f.fixture_id, // public id, lets the client overlay the user's own pick
         team_a: f.team_a,
         team_b: f.team_b,
         flag_a: f.flag_a || "",
