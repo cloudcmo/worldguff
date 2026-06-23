@@ -154,44 +154,61 @@
       50%      { box-shadow: 0 0 0 6px rgba(255, 59, 72, 0); }
     }
 
-    /* ── "Your prediction" line (under the live score card) ──────────── */
-    .lm-your-pred {
-      margin: -0.7rem 0 1.4rem;
-      text-align: center;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      letter-spacing: 0.04em;
-      color: var(--ink-mute);
-    }
-    .lm-your-pred strong {
-      font-family: var(--font-display);
-      font-weight: 900;
-      color: var(--vfd-orange, #ff9542);
-      letter-spacing: 0.06em;
-      margin-left: 0.4rem;
-    }
-    .lm-your-pred.is-empty { font-style: italic; }
-
-    /* ── "Your prediction" link (under each countdown card) ──────────── */
+    /* ── "Your prediction" — prominent boxed line ─────────────────────
+       Live: a static lozenge under the score card. Countdown: the same
+       lozenge as a tappable link to the predict page (mustard-accented to
+       signal it's editable). Both made deliberately easy to spot. */
+    .lm-your-pred,
     a.lm-cd-pred {
-      display: block;
-      margin-top: 0.9rem;
-      text-align: center;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem 0.65rem;
+      max-width: 360px;
+      margin: 0 auto;
+      padding: 0.7rem 1rem;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
       font-family: var(--font-mono);
-      font-size: 0.78rem;
       letter-spacing: 0.04em;
-      color: var(--ink-mute);
+      color: var(--ink);
       text-decoration: none;
     }
+    .lm-yp-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--ink-mute);
+    }
+    .lm-your-pred strong,
     a.lm-cd-pred strong {
       font-family: var(--font-display);
       font-weight: 900;
+      font-size: 1.3rem;
       color: var(--vfd-orange, #ff9542);
       letter-spacing: 0.06em;
-      margin: 0 0.4rem;
+      text-shadow: 0 0 10px rgba(255, 149, 66, 0.35);
     }
-    a.lm-cd-pred .lm-cd-pred-cta { color: var(--mustard); white-space: nowrap; }
-    a.lm-cd-pred:hover .lm-cd-pred-cta { text-decoration: underline; }
+
+    /* Live placement: tuck just under the score card. */
+    .lm-your-pred { margin-top: -0.4rem; margin-bottom: 1.5rem; }
+    .lm-your-pred.is-empty .lm-yp-none { font-style: italic; color: var(--ink-mute); }
+
+    /* Countdown placement: tappable, mustard-accented "editable" cue. */
+    a.lm-cd-pred {
+      margin-top: 1.15rem;
+      border-color: var(--mustard);
+      box-shadow: 0 0 14px rgba(245, 165, 36, 0.10);
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    a.lm-cd-pred:hover {
+      background: rgba(245, 165, 36, 0.10);
+      box-shadow: 0 0 18px rgba(245, 165, 36, 0.20);
+    }
+    a.lm-cd-pred.is-empty { border-style: dashed; }
+    a.lm-cd-pred .lm-cd-pred-cta { color: var(--mustard); font-weight: 700; white-space: nowrap; }
 
     /* ── Match-event timeline ─────────────────────────────────── */
     .lm-timeline, .lm-stats {
@@ -829,9 +846,9 @@ function renderStats(m) {
 function renderMyPredLive(m) {
   const mine = (m.predictions || []).find(p => p.player_id === me.player_id);
   if (!mine || mine.pred_a == null || mine.pred_b == null || isNaN(mine.pred_a) || isNaN(mine.pred_b)) {
-    return `<div class="lm-your-pred is-empty">You didn't predict this match</div>`;
+    return `<div class="lm-your-pred is-empty"><span class="lm-yp-label">Your prediction</span><span class="lm-yp-none">no pick</span></div>`;
   }
-  return `<div class="lm-your-pred">Your prediction<strong>${mine.pred_a}–${mine.pred_b}</strong></div>`;
+  return `<div class="lm-your-pred"><span class="lm-yp-label">Your prediction</span><strong>${mine.pred_a}–${mine.pred_b}</strong></div>`;
 }
 
 function renderLiveMatch(m, lastSyncAt, multi) {
@@ -956,9 +973,9 @@ function countdownCard(f) {
 function renderMyPredCountdown(f) {
   const p = (myPredsByFixture || {})[f.fixture_id];
   if (p && p.pred_a != null && p.pred_b != null) {
-    return `<a class="lm-cd-pred" href="/predictions.html">Your prediction<strong>${p.pred_a}–${p.pred_b}</strong><span class="lm-cd-pred-cta">change ›</span></a>`;
+    return `<a class="lm-cd-pred" href="/predictions.html"><span class="lm-yp-label">Your current prediction</span><strong>${p.pred_a}–${p.pred_b}</strong><span class="lm-cd-pred-cta">change ›</span></a>`;
   }
-  return `<a class="lm-cd-pred is-empty" href="/predictions.html"><span class="lm-cd-pred-cta">Make your prediction ›</span></a>`;
+  return `<a class="lm-cd-pred is-empty" href="/predictions.html"><span class="lm-yp-label">No prediction yet</span><span class="lm-cd-pred-cta">tap to predict ›</span></a>`;
 }
 
 const PQD_LOZENGE_HTML = `
