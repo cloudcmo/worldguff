@@ -178,16 +178,27 @@
     .lb-delta.zero     { color: var(--ink-mute); opacity: 0.65; }
 
     /* ── Inactive table ──────────────────────────────────────── */
-    /* Players who haven't predicted in the last 5 matches drop here.
-       Greyed out so they read as "out of the running" while their
-       points stay on record. They rejoin the main board automatically
-       the moment they make a prediction again. */
-    .lb-inactive-card { margin-top: 1.25rem; opacity: 0.55; }
-    .lb-inactive-card .card-header h2 { color: var(--ink-mute); }
-    .lb-inactive-card .lb-row { filter: grayscale(1); }
-    .lb-inactive-card .lb-rank,
+    /* Players who haven't predicted in the last 5 matches (and have
+       nothing predicted ahead) drop here. Collapsed by default to keep
+       the board tidy; lightly de-emphasised rather than heavily greyed,
+       since their points stay on record. They rejoin the main board
+       automatically the moment they make a prediction again. */
+    .lb-inactive-card { margin-top: 1.25rem; opacity: 0.9; }
+    .lb-inactive-card .lb-rank { color: var(--ink-mute); }
     .lb-inactive-card .lb-name,
-    .lb-inactive-card .lb-pts { color: var(--ink-mute); }
+    .lb-inactive-card .lb-pts { color: var(--ink); }
+
+    /* Collapsible header — the card is a <details>, collapsed by default. */
+    .lb-inactive-summary { cursor: pointer; list-style: none; }
+    .lb-inactive-summary::-webkit-details-marker { display: none; }
+    .lb-inactive-right { display: inline-flex; align-items: center; gap: 0.55rem; }
+    .lb-inactive-chevron {
+      color: var(--ink-mute);
+      font-size: 0.95rem;
+      display: inline-block;
+      transition: transform 0.18s ease;
+    }
+    details.lb-inactive-card[open] .lb-inactive-chevron { transform: rotate(90deg); }
     .lb-inactive-note {
       font-family: var(--font-mono);
       font-size: 0.72rem;
@@ -523,14 +534,17 @@ async function loadLeaderboard() {
         </div>`;
       }).join("");
       inactiveCard = `
-        <div class="card lb-inactive-card">
-          <div class="card-header">
+        <details class="card lb-inactive-card">
+          <summary class="card-header lb-inactive-summary">
             <h2>💤 Inactive</h2>
-            <span class="stage-label">${inactive.length} not currently playing</span>
-          </div>
+            <span class="lb-inactive-right">
+              <span class="stage-label">${inactive.length} not currently playing</span>
+              <span class="lb-inactive-chevron" aria-hidden="true">›</span>
+            </span>
+          </summary>
           <p class="lb-inactive-blurb">No pick in the last 5 matches and nothing predicted ahead. Points are kept — make a prediction to rejoin the leaderboard.</p>
           <div style="padding:0">${inactiveRows}</div>
-        </div>`;
+        </details>`;
     }
 
     content.innerHTML = `
