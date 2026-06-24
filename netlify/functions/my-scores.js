@@ -23,6 +23,74 @@ function goalsFromEventsJson(jsonStr) {
   }
 }
 
+// Knockout-stage detection — mirrors sync-scores.js / submit.js so the pages
+// agree on which fixtures can carry a Penalty Lottery.
+function isKnockoutStage(stage) {
+  if (!stage) return false;
+  const s = String(stage).toLowerCase();
+  return (
+    s.startsWith("round of") ||
+    s.startsWith("quarter") ||
+    s.startsWith("semi") ||
+    s.startsWith("third") ||
+    s === "final"
+  );
+}
+
+// Build the Penalty Lottery breakdown for one finished knockout that went to
+// pens: who backed the winning side (+stake), who backed the loser (-stake),
+// and how many predicted the draw but sat the gamble out. Returns null when the
+// match didn't go to pens (so no lottery happened). meId highlights "you".
+function buildLottery(f, predictions, nameById, meId) {
+  if (!isKnockoutStage(f.stage)) return null;
+  if (String(f.went_to_pens || "").trim().toUpperCase() !== "TRUE") return null;
+  const winner = String(f.actual_winner || "").trim().toUpperCase();
+  if (winner !== "A" && winner !== "B") return null;
+
+  const stake = f.points_advance !== "" && f.points_advance != null
+    ? parseInt(f.points_advance) : 0;
+
+  const backed_winner = [];
+  const backed_loser = [];
+  let sat_out = 0;
+  let my = { in_lottery: false, pick: null, result: null };
+
+  for (const p of predictions) {
+    if (p.fixture_id !== f.fixture_id) continue;
+    if (p.pred_a === "" || p.pred_b === "") continue;
+    if (parseInt(p.pred_a) !== parseInt(p.pred_b)) continue; // draws only
+    const isMe = p.player_id === meId;
+    const pick = String(p.pred_advance || "").trim().toUpperCase();
+    const name = nameById[p.player_id] || "Someone";
+    if (pick === "A" || pick === "B") {
+      const won = pick === winner;
+      (won ? backed_winner : backed_loser).push({ name, is_me: isMe });
+      if (isMe) my = { in_lottery: true, pick, result: won ? "won" : "lost" };
+    } else {
+      sat_out++;
+      if (isMe) my = { in_lottery: true, pick: null, result: "sat" };
+    }
+  }
+
+  const sortByName = (a, b) => a.name.localeCompare(b.name);
+  backed_winner.sort(sortByName);
+  backed_loser.sort(sortByName);
+
+  return {
+    stake,
+    winner_side: winner,
+    winner_name: winner === "A" ? f.team_a : f.team_b,
+    winner_flag: (winner === "A" ? f.flag_a : f.flag_b) || "",
+    loser_name: winner === "A" ? f.team_b : f.team_a,
+    loser_flag: (winner === "A" ? f.flag_b : f.flag_a) || "",
+    backed_winner,
+    backed_loser,
+    gamblers: backed_winner.length + backed_loser.length,
+    sat_out,
+    my,
+  };
+}
+
 /**
  * GET /my-scores
  *
@@ -52,7 +120,7 @@ exports.handler = async (event) => {
   ] = await getRanges([
     "players!A:F",
     "fixtures!A:Z", // A:Z so the optional events_json column is included
-    "predictions!A:G",
+    "predictions!A:Z", // A:Z so pred_advance (Penalty Lottery pick) is included
     "general_predictions!A:H",
     "gp_responses!A:F",
     "polls!A:E",
@@ -166,6 +234,12 @@ exports.handler = async (event) => {
 
   const now = new Date();
 
+  // player_id → display name, for naming who backed what in the Penalty Lottery.
+  const nameById = {};
+  for (const p of players) {
+    if (p.player_id) nameById[p.player_id] = p.screen_name || p.real_name || "Someone";
+  }
+
   // ── Matches ─────────────────────────────────────────────────────────
   for (const f of fixtures) {
     const pred = myPreds.find((p) => p.fixture_id === f.fixture_id);
@@ -246,6 +320,7 @@ exports.handler = async (event) => {
         actual_b: actualB,
         points_awarded: points,
         verdict,
+        lottery: buildLottery(f, predictions, nameById, user.player_id),
         scorers: goalsFromEventsJson(f.events_json),
         // Use the latest of kickoff or "now" as the sort key:
         // resolution time isn't stored, but kickoff is monotonically before resolution.

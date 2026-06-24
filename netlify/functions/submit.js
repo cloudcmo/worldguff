@@ -63,19 +63,13 @@ exports.handler = async (event) => {
   const kickoff = new Date(fixture.kickoff_utc);
   if (new Date() >= kickoff) return respond(400, { error: "Predictions locked — match has started" });
 
-  // Knockout integrity: a draw prediction must carry a shootout winner, so we
-  // never store a knockout draw with no-one going through. (The UI enforces
-  // this too; this guards direct POSTs.)
-  if (isKnockoutStage(fixture.stage) && pa === pb && advance !== "A" && advance !== "B") {
-    return respond(400, { error: "Knockout draw needs a shootout winner (pred_advance)" });
-  }
-  // For a decisive knockout score, the winner is implied by the scoreline —
-  // override any mismatched pick so the stored value is always consistent.
-  if (isKnockoutStage(fixture.stage) && pa !== pb) {
-    advance = pa > pb ? "A" : "B";
-  }
-  // Non-knockout fixtures never store an advancement pick.
-  if (!isKnockoutStage(fixture.stage)) advance = "";
+  // Penalty Lottery: on a knockout DRAW prediction the shootout pick is an
+  // OPTIONAL, symmetric gamble — "A"/"B" to bet, or "" to sit it out. We no
+  // longer force a winner, so a player can store a draw and decline the bet.
+  // A decisive knockout score is settled in normal/extra time, so it never
+  // carries a gamble; group games never do either. In both those cases the
+  // pick is cleared, leaving the gamble only ever attached to a draw.
+  if (!isKnockoutStage(fixture.stage) || pa !== pb) advance = "";
 
   // Locate columns by header so we're immune to column-order changes.
   const predRows = await getRange("predictions!A:Z");

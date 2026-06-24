@@ -8,6 +8,62 @@
 
 const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
 const { computeScotland } = require("./_scotland");
+const { penaltyGamble } = require("./_scoring");
+
+// Knockout-stage detection — mirrors the other functions.
+function isKnockoutStage(stage) {
+  if (!stage) return false;
+  const s = String(stage).toLowerCase();
+  return (
+    s.startsWith("round of") ||
+    s.startsWith("quarter") ||
+    s.startsWith("semi") ||
+    s.startsWith("third") ||
+    s === "final"
+  );
+}
+
+// Net Penalty Lottery standings: each player's running +/- from shootout
+// gambles across every finished knockout that went to pens. Uses the shared
+// penaltyGamble so the totals match the scoreboard exactly. Only players who
+// actually placed a bet appear.
+function buildPenaltyLottery(fixtures, predictions, nameById) {
+  const tally = {}; // player_id → { name, net, won, lost, placed }
+  let shootouts = 0;
+  let total_gambles = 0;
+
+  for (const f of fixtures) {
+    if (!isKnockoutStage(f.stage)) continue;
+    if (String(f.went_to_pens || "").trim().toUpperCase() !== "TRUE") continue;
+    const winner = String(f.actual_winner || "").trim().toUpperCase();
+    if (winner !== "A" && winner !== "B") continue;
+    shootouts++;
+
+    for (const p of predictions) {
+      if (p.fixture_id !== f.fixture_id) continue;
+      if (p.pred_a === "" || p.pred_b === "") continue;
+      if (parseInt(p.pred_a) !== parseInt(p.pred_b)) continue; // draws only
+      const pick = String(p.pred_advance || "").trim().toUpperCase();
+      if (pick !== "A" && pick !== "B") continue;               // sat it out
+      total_gambles++;
+      const delta = penaltyGamble(
+        parseInt(p.pred_a), parseInt(p.pred_b), pick,
+        winner, f.went_to_pens, f.points_advance
+      );
+      const t = (tally[p.player_id] ||= {
+        name: nameById[p.player_id] || "Someone", net: 0, won: 0, lost: 0, placed: 0,
+      });
+      t.placed++;
+      t.net += delta;
+      if (pick === winner) t.won++; else t.lost++;
+    }
+  }
+
+  const leaderboard = Object.values(tally).sort(
+    (a, b) => b.net - a.net || b.won - a.won || a.name.localeCompare(b.name)
+  );
+  return { leaderboard, shootouts, total_gambles };
+}
 
 function parseEvents(json) {
   if (!json) return null;
@@ -22,12 +78,19 @@ function parseEvents(json) {
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
-  let fixtures, stateRows;
+  let fixtures, stateRows, predictionsRows, playersRows;
   try {
-    // One batched read for both ranges (counts as a single read request).
-    const [fixtureRows, sRows] = await getRanges(["fixtures!A:Z", "live_state!A:C"]);
+    // One batched read for all ranges (counts as a single read request).
+    const [fixtureRows, sRows, predRows, playerRows] = await getRanges([
+      "fixtures!A:Z",
+      "live_state!A:C",
+      "predictions!A:Z",
+      "players!A:F",
+    ]);
     fixtures = toObjects(fixtureRows).filter((f) => isTrue(f.live) && f.fixture_id);
     stateRows = sRows;
+    predictionsRows = predRows;
+    playersRows = playerRows;
   } catch (e) {
     return respond(500, { error: e.message });
   }
@@ -127,6 +190,15 @@ exports.handler = async (event) => {
     .map((g) => ({ ...g, scorers: g.scorers.sort((a, b) => (a.minute || 0) - (b.minute || 0)) }))
     .sort((a, b) => b.count - a.count || a.team.localeCompare(b.team));
 
+  // Penalty Lottery net standings (knockout shootout gambles).
+  const predictions = toObjects(predictionsRows || []);
+  const playersList = toObjects(playersRows || []);
+  const nameById = {};
+  for (const p of playersList) {
+    if (p.player_id) nameById[p.player_id] = p.screen_name || p.real_name || "Someone";
+  }
+  const penalty_lottery = buildPenaltyLottery(fixtures, predictions, nameById);
+
   return respond(200, {
     scorers: topScorers,
     assists: topAssists,
@@ -135,6 +207,7 @@ exports.handler = async (event) => {
     red_cards: redCards,
     own_goals: ownGoalTeams,
     scotland,
+    penalty_lottery,
     total_goals: totalGoals,
     matches_with_data: matchesWithData,
   }, {

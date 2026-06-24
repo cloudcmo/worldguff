@@ -63,6 +63,25 @@
       border-color: var(--phosphor);
       color: var(--phosphor);
     }
+    /* "Sit it out" — the safe, default option. Deliberately quieter than the
+       team buttons, and turns neutral (not phosphor) when selected so betting
+       on a team always looks like the more committal choice. */
+    .advance-btn.sit { max-width: 5.5rem; color: var(--ink-mute); }
+    .advance-btn.sit.selected {
+      background: rgba(139, 149, 179, 0.12);
+      border-color: var(--ink-mute);
+      color: var(--ink);
+    }
+    .advance-hint {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-faint);
+      text-align: center;
+      margin-top: 0.3rem;
+    }
+    .advance-hint .win { color: var(--phosphor); }
+    .advance-hint .lose { color: var(--signal-red); }
     .advance-locked {
       font-family: var(--font-mono);
       font-size: 0.74rem;
@@ -185,20 +204,20 @@ function isKnockoutFixtureId(fixture_id) {
   return !!(f && isKnockoutStage(f.stage));
 }
 
-// The side the player backs to advance, given their current score inputs.
-// Decisive score → implied from the scoreline. Draw → their explicit pick
-// (or null if they haven't picked yet). Returns "A", "B", or null.
+// The shootout gamble for a fixture, given its current score inputs. Only a
+// DRAW carries one. Returns "A"/"B" for a bet, or "NONE" for sitting it out
+// (the default). Returns null when the score isn't a draw (no gamble at all).
 function advanceForScores(fixture_id, a, b) {
   const na = parseInt(a), nb = parseInt(b);
   if (Number.isNaN(na) || Number.isNaN(nb)) return null;
-  if (na > nb) return "A";
-  if (nb > na) return "B";
-  return advancePicks.get(fixture_id) || null;
+  if (na !== nb) return null;                       // decisive → no gamble
+  return advancePicks.get(fixture_id) || "NONE";    // default: sit it out
 }
 
-// Rewrite the advancement picker for one fixture in place, based on the
+// Rewrite the Penalty Lottery picker for one fixture in place, based on the
 // current state of its score selects. Shown only for knockout fixtures and
-// only when both scores are filled and equal (a draw → penalties).
+// only when both scores are filled and equal (a draw → penalties). Offers a
+// symmetric gamble: back a team (±stake) or sit it out (0), default sit-out.
 function updateAdvanceLine(fixture_id) {
   const holder = document.querySelector(`.advance-pick[data-advance-for="${CSS.escape(fixture_id)}"]`);
   if (!holder) return;
@@ -210,26 +229,34 @@ function updateAdvanceLine(fixture_id) {
   const a = aEl ? aEl.value : "";
   const b = bEl ? bEl.value : "";
 
-  // Only a completed draw triggers the picker.
+  // Only a completed draw triggers the lottery.
   const isDraw = a !== "" && b !== "" && parseInt(a) === parseInt(b);
   if (!isDraw) { holder.innerHTML = ""; return; }
 
-  const picked = advancePicks.get(fixture_id) || null;
+  // Default selection is "sit it out" (NONE) — we never auto-back a team.
+  const picked = advancePicks.get(fixture_id) || "NONE";
   const codeFor = (name) => (typeof fifaCode === "function" ? fifaCode(name) : name);
-  const btn = (side, flag, name) =>
+  const teamBtn = (side, flag, name) =>
     `<button type="button" class="advance-btn${picked === side ? " selected" : ""}" data-advance-btn="${esc(fixture_id)}" data-advance-side="${side}">${flag || "🏴"} ${esc(codeFor(name))}</button>`;
+  const sitBtn =
+    `<button type="button" class="advance-btn sit${picked === "NONE" ? " selected" : ""}" data-advance-btn="${esc(fixture_id)}" data-advance-side="NONE">🙅 Sit out</button>`;
 
-  // Show the bonus on offer when we know it (points_advance comes through the
-  // /my-predictions payload). Falls back gracefully to no number if absent.
-  const bonus = parseInt(f.points_advance || "0", 10);
-  const bonusTag = bonus > 0 ? ` <span style="color:var(--phosphor)">+${bonus}</span>` : "";
+  // Stake comes live from the fixture's points_advance (through the
+  // /my-predictions payload), so whatever you set in the sheet is what shows.
+  const stake = parseInt(f.points_advance || "0", 10);
+  const stakeTag = stake > 0 ? ` <span style="color:var(--phosphor)">±${stake}</span>` : "";
+  const hint = stake > 0
+    ? `<div class="advance-hint"><span class="win">+${stake}</span> if you call it · <span class="lose">−${stake}</span> if you're wrong · 0 to sit out</div>`
+    : "";
 
   holder.innerHTML = `
-    <div class="advance-prompt">⚽ Penalties — who goes through?${bonusTag}</div>
+    <div class="advance-prompt">🎲 Penalty Lottery — who wins the shootout?${stakeTag}</div>
     <div class="advance-btns">
-      ${btn("A", f.flag_a, f.team_a)}
-      ${btn("B", f.flag_b, f.team_b)}
-    </div>`;
+      ${teamBtn("A", f.flag_a, f.team_a)}
+      ${teamBtn("B", f.flag_b, f.team_b)}
+      ${sitBtn}
+    </div>
+    ${hint}`;
 }
 
 // ── HTML escape for safe attribute values ─────────────────────────────
@@ -322,12 +349,24 @@ async function load() {
     allFixtures = predsData.fixtures;
     allPolls = pollsData.polls || [];
     allGps = predsData.general_predictions || [];
-    // Seed any previously-saved advancement picks so the draw picker shows
-    // the player's existing choice when the page reloads.
+    // Seed any previously-saved Penalty Lottery picks so the picker shows the
+    // player's existing choice on reload. A saved bet is "A"/"B"; a saved draw
+    // with a blank pick means they sat it out, so seed "NONE" to keep that
+    // selected (rather than re-defaulting and looking unset).
     advancePicks.clear();
     for (const f of allFixtures) {
-      const adv = f.prediction && f.prediction.pred_advance;
-      if (adv === "A" || adv === "B") advancePicks.set(f.fixture_id, adv);
+      const p = f.prediction;
+      if (!p) continue;
+      const adv = p.pred_advance;
+      if (adv === "A" || adv === "B") {
+        advancePicks.set(f.fixture_id, adv);
+      } else if (
+        isKnockoutStage(f.stage) &&
+        p.pred_a !== "" && p.pred_b !== "" &&
+        parseInt(p.pred_a) === parseInt(p.pred_b)
+      ) {
+        advancePicks.set(f.fixture_id, "NONE");
+      }
     }
     renderPoints(predsData);
     renderProgress(predsData.fixtures);
@@ -484,7 +523,7 @@ function renderKnockoutNote() {
     <div class="card knockout-note-card" style="border-left:3px solid var(--mustard);padding:0.9rem 1rem;margin-bottom:1rem">
       <div style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--mustard);font-weight:700;margin-bottom:0.35rem">⚠ Knockout rule</div>
       <div style="font-family:var(--font-display);font-size:0.95rem;color:var(--ink);line-height:1.4;margin-bottom:0.3rem">Predict the score at the final whistle — after extra time, before penalties.</div>
-      <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--ink-mute);line-height:1.5">If you think it'll go to penalties, predict a draw — then pick who wins the shootout. A match that's 1-1 after extra time is a 1-1 draw for World Guff, and your shootout pick earns a bonus if you back the side that goes through.</div>
+      <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--ink-mute);line-height:1.5">If you think it'll go to penalties, predict a draw (1-1 after extra time is a 1-1 draw for World Guff). That unlocks the optional <strong style="color:var(--ink)">🎲 Penalty Lottery</strong>: back a team to win the shootout and it's <span style="color:var(--phosphor)">+points</span> if you're right, <span style="color:var(--signal-red)">−points</span> if you're wrong — or sit it out for no risk. Your call.</div>
     </div>`;
 }
 
@@ -654,11 +693,16 @@ function renderFixture(f) {
   } else if (f.locked && hasPred) {
     const p = f.prediction;
     const badge = `<span class="pts-badge pts-pending">awaiting result</span>`;
-    // For a locked knockout draw prediction, surface who they backed on pens.
+    // For a locked knockout draw prediction, surface their Penalty Lottery
+    // call: who they backed on pens, or that they sat the gamble out.
     let advLine = "";
-    if (isKnockoutStage(f.stage) && p.pred_a === p.pred_b && (p.pred_advance === "A" || p.pred_advance === "B")) {
-      const name = p.pred_advance === "A" ? f.team_a : f.team_b;
-      advLine = `<div class="advance-locked"><strong>${esc(name)}</strong> on pens</div>`;
+    if (isKnockoutStage(f.stage) && p.pred_a === p.pred_b) {
+      if (p.pred_advance === "A" || p.pred_advance === "B") {
+        const name = p.pred_advance === "A" ? f.team_a : f.team_b;
+        advLine = `<div class="advance-locked">🎲 <strong>${esc(name)}</strong> on pens</div>`;
+      } else {
+        advLine = `<div class="advance-locked">🎲 sat out the lottery</div>`;
+      }
     }
     scoreSection = `<div class="pred-display">
       <span class="pred-score">${p.pred_a}–${p.pred_b}</span>${badge}
@@ -783,14 +827,9 @@ function schedulePredSave(fixture_id) {
     return;
   }
 
-  // Both values present. For a knockout DRAW, we also need an advancement
-  // pick before saving — otherwise we'd store a draw with no shootout winner.
-  if (isKnockoutFixtureId(fixture_id) && parseInt(a.value) === parseInt(b.value)) {
-    if (!advancePicks.get(fixture_id)) {
-      setRowStatus(fixture_id, "pending", "pick who goes through ↑");
-      return;
-    }
-  }
+  // A knockout DRAW no longer blocks on a pick: the Penalty Lottery is optional
+  // and defaults to "sit it out", so a draw with no bet is perfectly valid and
+  // saves straight away.
 
   // Both values present → show the user we've heard them and queue the save.
   setRowStatus(fixture_id, "pending", "saving…");
@@ -824,13 +863,13 @@ document.addEventListener("change", (e) => {
   schedulePredSave(fixture_id);
 });
 
-// Advancement picker buttons (knockout draw → who wins the shootout).
+// Penalty Lottery buttons (knockout draw → back a team on pens, or sit out).
 document.addEventListener("click", (e) => {
   const btn = e.target.closest(".advance-btn");
   if (!btn) return;
   const fixture_id = btn.getAttribute("data-advance-btn");
   const side = btn.getAttribute("data-advance-side");
-  if (!fixture_id || (side !== "A" && side !== "B")) return;
+  if (!fixture_id || (side !== "A" && side !== "B" && side !== "NONE")) return;
   advancePicks.set(fixture_id, side);
   updateAdvanceLine(fixture_id);   // reflect the selection
   schedulePredSave(fixture_id);    // commit it
@@ -847,16 +886,14 @@ async function submitPred(fixture_id) {
     return;
   }
 
-  // Knockout advancement. For a decisive score the winner is implied; for a
-  // draw we need the explicit pick. Block the save (gently) if a draw has no
-  // pick yet, so we never persist a knockout draw with no shootout winner.
+  // Penalty Lottery pick. Only a knockout DRAW carries one, and it's optional:
+  // "A"/"B" is a bet, "NONE" (the default) means sit it out. We send the pick
+  // only when it's an actual bet; a sit-out / decisive score sends nothing and
+  // submit.js stores "". No save is ever blocked on the pick now.
   let pred_advance;
   if (isKnockoutFixtureId(fixture_id)) {
-    pred_advance = advanceForScores(fixture_id, a, b);
-    if (!pred_advance) {
-      setRowStatus(fixture_id, "pending", "pick who goes through ↑");
-      return;
-    }
+    const pick = advanceForScores(fixture_id, a, b); // "A"/"B"/"NONE"/null
+    if (pick === "A" || pick === "B") pred_advance = pick;
   }
 
   inFlightSaves.add(fixture_id);
@@ -926,16 +963,12 @@ async function autoguessAll() {
   try {
     for (const f of remaining) {
       const { a, b } = realisticScore();
-      // Knockout fixtures need an advancement pick. Decisive → implied;
-      // a random draw → pick a side at random (it's a random guess anyway).
-      let pred_advance;
-      if (isKnockoutStage(f.stage)) {
-        pred_advance = a > b ? "A" : b > a ? "B" : (Math.random() < 0.5 ? "A" : "B");
-        if (a === b) advancePicks.set(f.fixture_id, pred_advance);
-      }
+      // Auto-guess never places a Penalty Lottery bet on the player's behalf —
+      // a random draw simply sits the gamble out (the safe, no-risk default).
+      // The player can open any auto-guessed draw and back a team if they want.
+      if (isKnockoutStage(f.stage) && a === b) advancePicks.set(f.fixture_id, "NONE");
       try {
         const body = { fixture_id: f.fixture_id, pred_a: a, pred_b: b };
-        if (pred_advance) body.pred_advance = pred_advance;
         await api("/submit", {
           method: "POST",
           body: JSON.stringify(body),
@@ -945,7 +978,7 @@ async function autoguessAll() {
         // re-render reflects the new state even if the Google Sheets read-back
         // hasn't caught up yet (append propagation can lag a second or two).
         const local = allFixtures.find(x => x.fixture_id === f.fixture_id);
-        if (local) local.prediction = { pred_a: a, pred_b: b, pred_advance: pred_advance || "" };
+        if (local) local.prediction = { pred_a: a, pred_b: b, pred_advance: "" };
       } catch { failCount++; }
     }
 

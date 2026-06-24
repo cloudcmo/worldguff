@@ -42,6 +42,7 @@ const {
   matchesNeedingDetail,
 } = require("./_match-events");
 const push = require("./_push"); // lazy web-push wrapper (safe to require)
+const { penaltyGamble } = require("./_scoring");
 
 // Only notify for matches that finished recently — stops a backlog of old
 // finished matches from all firing at once the first time the feature is on.
@@ -229,17 +230,8 @@ function isKnockoutStage(stage) {
   );
 }
 
-// Advancement bonus. Awarded when a knockout fixture has a decided winner
-// (actual_winner = "A"/"B") and the player's advancement pick matches it.
-// Returns 0 for group games (no points_advance) or unmatched picks.
-function advanceBonus(predAdvance, actualWinner, pointsAdvanceRaw) {
-  const aw = String(actualWinner || "");
-  const pa = String(predAdvance || "");
-  if ((aw !== "A" && aw !== "B") || (pa !== "A" && pa !== "B")) return 0;
-  const pts = parseInt(pointsAdvanceRaw || "0", 10);
-  if (!pts || isNaN(pts)) return 0;
-  return pa === aw ? pts : 0;
-}
+// penaltyGamble lives in ./_scoring (shared with score.js and the reporting
+// endpoints) so the gamble math has exactly one definition.
 
 // Extract the score that predictions should be judged against.
 //
@@ -849,14 +841,17 @@ exports.handler = async (event, context) => {
             pointsResult,
             pointsExact
           );
-          // Advancement bonus, folded into the same points_awarded cell.
+          // Penalty Lottery gamble, folded into the same points_awarded cell.
           const predAdvance = idxPredAdvance >= 0 ? row[idxPredAdvance] : "";
-          const bonus = advanceBonus(
+          const gamble = penaltyGamble(
+            predA,
+            predB,
             predAdvance,
             fixture.actual_winner,
+            fixture.went_to_pens,
             fixture.points_advance
           );
-          const newPoints = scorePts + bonus;
+          const newPoints = scorePts + gamble;
 
           const oldPoints = String(row[idxPoints] ?? "");
           if (oldPoints !== String(newPoints)) {
