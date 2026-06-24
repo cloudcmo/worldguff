@@ -88,6 +88,35 @@
     .mf-scorers-col.b { text-align: left; }
     .mf-scorers-min { color: var(--phosphor); font-weight: 700; }
 
+    /* ── Penalty Lottery breakdown (finished knockout that went to pens) ── */
+    .lottery-block {
+      margin-top: 0.7rem;
+      padding-top: 0.6rem;
+      border-top: 1px dashed var(--line);
+      font-family: var(--font-mono);
+    }
+    .lottery-head {
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      margin-bottom: 0.45rem;
+    }
+    .lot-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      font-size: 0.72rem;
+      line-height: 1.5;
+      margin-bottom: 0.25rem;
+    }
+    .lot-side { flex-shrink: 0; font-weight: 700; white-space: nowrap; }
+    .lot-delta { font-family: var(--font-display); font-weight: 900; }
+    .lot-won .lot-delta { color: var(--phosphor); }
+    .lot-lost .lot-delta { color: var(--signal-red); }
+    .lot-names { color: var(--ink-mute); }
+    .lot-me { color: var(--vfd-orange); font-weight: 700; }
+    .lot-sat { font-size: 0.7rem; color: var(--ink-faint); margin-top: 0.15rem; }
+
     /* ── In-progress (live) state on My Scores ───────────────────────── */
     .scores-inplay-livescore {
       font-family: var(--font-display);
@@ -351,6 +380,16 @@ function renderCompletedMatch(m) {
                       m.actual_b > m.actual_a ? m.team_b : "Draw";
   const isDraw = m.actual_a === m.actual_b;
 
+  // Points to show on the verdict card. Always render the sign FROM the value
+  // (never a hardcoded "+"), because a correct knockout draw that loses the
+  // Penalty Lottery has points_awarded = base − stake, which can be below the
+  // plain exact/result figure (and, if a stake ever exceeds the base, negative).
+  const fmtPts = (fallback) => {
+    const raw = m.points_awarded;
+    const v = (raw === "" || raw == null) ? fallback : parseInt(raw);
+    return (v >= 0 ? "+" : "") + v;
+  };
+
   let verdictBlock = "";
   if (m.verdict === "skipped") {
     verdictBlock = `<div class="verdict verdict-none">
@@ -363,7 +402,7 @@ function renderCompletedMatch(m) {
       <div class="verdict-row">
         <div class="verdict-pred-label">Your call</div>
         <div class="verdict-pred-score exact">${m.predicted_a}–${m.predicted_b}</div>
-        <div class="verdict-pts">+${m.points_awarded ?? m.points_exact}</div>
+        <div class="verdict-pts">${fmtPts(m.points_exact)}</div>
       </div>
       <div class="verdict-confetti">★ EXACT SCORE ★</div>
     </div>`;
@@ -372,7 +411,7 @@ function renderCompletedMatch(m) {
       <div class="verdict-row">
         <div class="verdict-pred-label">Your call</div>
         <div class="verdict-pred-score right">${m.predicted_a}–${m.predicted_b}</div>
-        <div class="verdict-pts">+${m.points_awarded ?? m.points_result}</div>
+        <div class="verdict-pts">${fmtPts(m.points_result)}</div>
       </div>
       <div class="verdict-note">✓ Right result</div>
     </div>`;
@@ -416,7 +455,37 @@ function renderCompletedMatch(m) {
         : `<div class="mf-winner">${esc(winnerFlag)} <strong>${esc(winnerLabel)}</strong> wins</div>`}
       ${renderScorersBlock(m)}
       ${verdictBlock}
+      ${renderLotteryBlock(m)}
     </div>`;
+}
+
+// Penalty Lottery breakdown for a finished knockout that went to pens: who
+// backed the winning side (+stake), who backed the loser (−stake), and how many
+// predicted the draw but sat the gamble out. "You" is highlighted. Empty unless
+// the match actually went to pens (m.lottery is null otherwise).
+function renderLotteryBlock(m) {
+  const L = m.lottery;
+  if (!L) return "";
+  const names = (arr) => arr
+    .map((p) => p.is_me ? `<span class="lot-me">${esc(p.name)} (you)</span>` : esc(p.name))
+    .join(", ");
+  const stake = L.stake || 0;
+  const winLine = L.backed_winner.length
+    ? `<div class="lot-row lot-won"><span class="lot-side">${esc(L.winner_flag)} ${esc(L.winner_name)} <span class="lot-delta">+${stake}</span></span><span class="lot-names">${names(L.backed_winner)}</span></div>`
+    : "";
+  const loseLine = L.backed_loser.length
+    ? `<div class="lot-row lot-lost"><span class="lot-side">${esc(L.loser_flag)} ${esc(L.loser_name)} <span class="lot-delta">−${stake}</span></span><span class="lot-names">${names(L.backed_loser)}</span></div>`
+    : "";
+  const satLine = L.sat_out
+    ? `<div class="lot-sat">🙅 ${L.sat_out} predicted the draw but sat it out</div>`
+    : "";
+  const empty = (!L.gamblers && !L.sat_out)
+    ? `<div class="lot-sat">No one called the draw.</div>`
+    : "";
+  return `<div class="lottery-block">
+    <div class="lottery-head">🎲 Penalty Lottery — ${esc(L.winner_flag)} <strong>${esc(L.winner_name)}</strong> won the shootout</div>
+    ${winLine}${loseLine}${satLine}${empty}
+  </div>`;
 }
 
 // Goalscorers under the final score, aligned left (team A) / right (team B)

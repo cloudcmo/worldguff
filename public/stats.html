@@ -1387,6 +1387,32 @@ function renderGoldenGuff(s) {
     </div>`;
 }
 
+function renderPenaltyLottery(s) {
+  const pl = s.penalty_lottery;
+  if (!pl || !pl.leaderboard || !pl.leaderboard.length) return "";
+  const rows = pl.leaderboard.map((p) => {
+    // Shared-rank by net (1 + however many are strictly higher), "N=" if tied.
+    const rank = pl.leaderboard.filter((x) => x.net > p.net).length + 1;
+    const tied = pl.leaderboard.filter((x) => x.net === p.net).length > 1;
+    const rankLabel = rank + (tied ? "=" : "");
+    const netStr = (p.net > 0 ? "+" : "") + p.net;
+    const color = p.net > 0 ? "var(--phosphor)" : p.net < 0 ? "var(--signal-red)" : "var(--ink-mute)";
+    return `
+    <div class="stat-row">
+      <span class="stat-rank">${rankLabel}</span>
+      <span class="stat-player">${esc(p.name)}</span>
+      <span class="stat-team">${p.won}W · ${p.lost}L</span>
+      <span class="stat-num" style="color:${color}">${netStr}</span>
+    </div>`;
+  }).join("");
+  const plural = pl.shootouts !== 1 ? "s" : "";
+  return `
+    <div class="stat-card">
+      <div class="stat-card-head"><h2>🎲 Penalty Lottery</h2><span class="sub">Net from shootout gambles · ${pl.total_gambles} placed over ${pl.shootouts} shootout${plural}</span></div>
+      ${rows}
+    </div>`;
+}
+
 function renderAuthority(s) {
   if (!s.cards_by_team || !s.cards_by_team.length) return "";
   const teamRows = s.cards_by_team.slice(0, 14).map(t => `
@@ -1518,7 +1544,7 @@ async function loadTournamentStats() {
     const s = await api("/tournament-stats");
     const scotHtml = renderScotland(s.scotland);
     if (!s.matches_with_data && !scotHtml) return; // nothing to show yet
-    el.innerHTML = scotHtml + (s.matches_with_data ? renderGoldenGuff(s) + renderAuthority(s) + renderOwnGoals(s) : "");
+    el.innerHTML = scotHtml + (s.matches_with_data ? renderGoldenGuff(s) + renderAuthority(s) + renderOwnGoals(s) + renderPenaltyLottery(s) : "");
     initScotlandGauge(s.scotland);
   } catch (e) {
     /* supplementary — stay silent if it fails */

@@ -5,6 +5,7 @@ const {
   respond,
 } = require("./_sheets");
 const { verifyToken } = require("./_auth");
+const { penaltyGamble } = require("./_scoring");
 
 function getResult(a, b) {
   if (a > b) return "H";
@@ -12,19 +13,8 @@ function getResult(a, b) {
   return "D";
 }
 
-// Advancement bonus. Awarded when a knockout fixture has a decided winner
-// (actual_winner = "A"/"B") and the player's advancement pick matches it.
-// Returns 0 for group games (no points_advance) or unmatched picks. Kept
-// identical to the same helper in sync-scores.js so the manual recalc and
-// the automatic sync score advancement the same way.
-function advanceBonus(predAdvance, actualWinner, pointsAdvanceRaw) {
-  const aw = String(actualWinner || "");
-  const pa = String(predAdvance || "");
-  if ((aw !== "A" && aw !== "B") || (pa !== "A" && pa !== "B")) return 0;
-  const pts = parseInt(pointsAdvanceRaw || "0", 10);
-  if (!pts || isNaN(pts)) return 0;
-  return pa === aw ? pts : 0;
-}
+// penaltyGamble lives in ./_scoring (shared with sync-scores.js and the
+// reporting endpoints) so the gamble math has exactly one definition.
 
 // Normalise a string for comparison: trim, lowercase, collapse whitespace
 function normalise(s) {
@@ -100,13 +90,19 @@ exports.handler = async (event) => {
         scorePts = 0;
       }
 
-      // Advancement bonus (knockouts), folded into the same points cell.
-      const bonus = advanceBonus(
+      // Penalty Lottery (knockouts), folded into the same points cell. Can be
+      // negative (a lost gamble), but only ever subtracts from points the player
+      // already banked for correctly calling the draw, so a match total can't go
+      // below zero.
+      const gamble = penaltyGamble(
+        predA,
+        predB,
         obj.pred_advance,
         fixture.actual_winner,
+        fixture.went_to_pens,
         fixture.points_advance
       );
-      pointsAwarded = scorePts + bonus;
+      pointsAwarded = scorePts + gamble;
     }
 
     if (predPointsIdx >= 0) {
