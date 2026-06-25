@@ -128,7 +128,13 @@
       border-left: 4px solid var(--line-strong);
     }
     .cond.met    { border-left-color: var(--phosphor); background: linear-gradient(90deg, rgba(108,240,138,0.06), var(--bg-panel) 40%); }
-    .cond.missed { border-left-color: var(--signal-red); opacity: 0.82; }
+    .cond.missed {
+      border-left-color: var(--signal-red);
+      border-color: rgba(255,59,72,0.4);
+      background: linear-gradient(90deg, rgba(255,59,72,0.14), rgba(255,59,72,0.04) 55%, var(--bg-panel));
+    }
+    .cond.missed .cond-title { color: #ffb3b9; }
+    .cond.missed .mrow { border-color: rgba(255,59,72,0.22); }
     .cond.live   { border-left-color: var(--vfd-orange); }
     .cond.pending{ border-left-color: var(--line-strong); }
 
@@ -307,16 +313,21 @@ const CONDS = [
 
 const ALL_FIDS = [...new Set(CONDS.flatMap(c => c.subs.map(s => s.fid)))];
 
-// Match-finished heuristic: a group game is "done" this long after kickoff,
-// provided a score has actually arrived. Until then it's live/awaiting, so a
-// data lag never flips a condition to a false MISSED.
-const FT_MS = 140 * 60 * 1000;
+// Whether a match is FINISHED is decided the same way the rest of the app
+// decides it: the `live_state` cache (via /api/live-status) is the source of
+// truth for what's in play RIGHT NOW. A fixture that has a score but is no
+// longer in that live set has finished. We keep two small wall-clock guards:
+//   • MIN_FT_MS — never call a match "finished" sooner than this after kickoff,
+//     so the brief gap between kickoff and the first score sync can't flip a
+//     just-started match to finished.
+//   • FALLBACK_MS — only used if /api/live-status itself is unavailable, so the
+//     page still resolves finished matches without the live feed.
+const MIN_FT_MS  = 100 * 60 * 1000; // no group game is over before ~100 wall-min
+const FALLBACK_MS = 130 * 60 * 1000;
 
 function norm(s){ return (s||"").toString().toLowerCase()
   .normalize("NFD").replace(/[̀-ͯ]/g,"")
   .replace(/ç/g,"c"); }
-
-function flagEmoji(){ /* placeholder kept simple */ return ""; }
 
 // Given a fixture row and a team needle, return that team's goals (gf) and the
 // opponent's (ga), plus display info. Scores null until a result exists.
@@ -330,22 +341,34 @@ function teamScores(fx, needle){
   return { gf, ga, hasScore: sa != null && sb != null };
 }
 
-function fxStatus(fx){
+// liveState = { set: Set(fixture_id currently live), ok: bool fetch succeeded }
+function fxStatus(fx, liveState){
   const ko = Date.parse(fx.kickoff_utc);
   const now = Date.now();
   const hasScore = fx.score_a != null && fx.score_a !== "" && fx.score_b != null && fx.score_b !== "";
+
+  // In play right now per the live feed → always live, regardless of clock.
+  if (liveState.set.has(fx.fixture_id)) return "live";
+
+  if (hasScore) {
+    // Scored but not in the live set. If the live feed is trustworthy, that
+    // means it has finished — but never before MIN_FT_MS as a safety floor.
+    // If the feed was unavailable, fall back to a longer wall-clock window.
+    const floor = liveState.ok ? MIN_FT_MS : FALLBACK_MS;
+    return now >= ko + floor ? "finished" : "live";
+  }
+
   if (now < ko) return "pending";
-  if (now >= ko + FT_MS && hasScore) return "finished";
-  return "live"; // in play, or just kicked, or awaiting final data
+  return "live"; // started, no score yet, awaiting the first sync
 }
 
 function esc2(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
-function render(map){
+function render(map, liveState){
   const subStatus = (sub) => {
     const fx = map[sub.fid];
     if (!fx) return { state: "pending", ok: false, fx: null };
-    const st = fxStatus(fx);
+    const st = fxStatus(fx, liveState);
     const g = teamScores(fx, sub.team);
     // Provisional / final test uses current goals (treat missing as 0 only
     // when the match has actually started and a score exists).
@@ -467,10 +490,23 @@ function mcguffbotLine(s){
 let timer;
 async function load(){
   try {
-    const data = await api("/fixtures"); // public endpoint, no auth needed
+    // Fixtures = scores + kickoffs for all 11 matches. live-status = the
+    // authoritative "in play right now" set (by fixture_id). live-status is
+    // allowed to fail (503 during a blip) without breaking the page.
+    const [data, liveData] = await Promise.all([
+      api("/fixtures"),                       // public endpoint, no auth needed
+      api("/live-status").catch(() => null),  // tolerate a transient failure
+    ]);
     const map = {};
     (data.fixtures || []).forEach(f => { if (ALL_FIDS.includes(f.fixture_id)) map[f.fixture_id] = f; });
-    render(map);
+
+    const liveState = { set: new Set(), ok: false };
+    if (liveData && Array.isArray(liveData.live)) {
+      liveState.ok = true; // we got a valid snapshot (even an empty one = nothing live)
+      liveData.live.forEach(m => { if (m && m.fixture_id) liveState.set.add(m.fixture_id); });
+    }
+
+    render(map, liveState);
   } catch (e) {
     document.getElementById("scot-content").innerHTML =
       `<div class="scot-fail">📡 McGuffBot lost the signal (${esc2(e.message)}).<br>He's furious. Try ↻ Refresh in a moment.</div>`;
