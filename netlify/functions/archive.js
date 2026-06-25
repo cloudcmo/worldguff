@@ -97,11 +97,12 @@ async function listArticles() {
       // For the listing we don't need to reassemble the full payload —
       // the standfirst is derived from match counts which we can surface
       // from the title/date. Avoids fetching A:Z just for the list.
+      const dayKey = normaliseDayKey(r.guff_day_key); // ISO key, never a date-typed value
       return {
-        slug: `daily-guff-${r.guff_day_key}`,
+        slug: `daily-guff-${dayKey}`,
         type: "daily-guff",
-        title: r.title || `Daily Guff: ${r.guff_day_key}`,
-        date: r.guff_day_key, // YYYY-MM-DD, used for sort + display
+        title: r.title || `Daily Guff: ${dayKey}`,
+        date: dayKey, // YYYY-MM-DD, used for sort + display
         captured_at: r.captured_at_utc || "",
         standfirst: "Daily edition",
         hero: null, // snapshots use a generated placeholder card
@@ -125,16 +126,36 @@ async function listArticles() {
   return all;
 }
 
-// Reassemble a chunked snapshot row into its payload JSON string.
-// Columns: A=guff_day_key, B=captured_at_utc, C=title, D=chunk_count,
-//          E=payload_1, F=payload_2, ... (see _snapshot.js)
-function reassemblePayload(row) {
-  const chunkCount = parseInt(row.chunk_count || "1", 10);
+// Snapshot column layout (see _snapshot.js):
+//   0=guff_day_key  1=captured_at_utc  2=title  3=chunk_count
+//   4=payload_1  5=payload_2  6=payload_3  7=payload_4 ...
+const SNAP_META_COLS = 4;
+
+// Reassemble a chunked snapshot row into its payload JSON string, reading the
+// payload chunks BY COLUMN POSITION rather than by header name.
+//
+// Why position, not name: _snapshot.js writes chunks by position, but the
+// sheet header row only names payload_1..payload_3. A busy guff day needs 4+
+// chunks, and a header-name read (toObjects) silently drops every column with
+// no matching header — truncating the JSON so it fails to parse ("Article not
+// found"). Reading by position is independent of how many payload_* headers
+// happen to exist, so it handles any chunk count with no sheet maintenance.
+function reassemblePayloadFromRaw(rawRow) {
+  const chunkCount = parseInt(rawRow[3] || "1", 10) || 1;
   let json = "";
-  for (let i = 1; i <= chunkCount; i++) {
-    json += (row[`payload_${i}`] || "");
+  for (let i = 0; i < chunkCount; i++) {
+    const cell = rawRow[SNAP_META_COLS + i];
+    if (cell != null) json += String(cell);
   }
   return json;
+}
+
+// The guff_day_key cell can come back as a plain "YYYY-MM-DD" string or, if the
+// cell is date-typed, as an ISO datetime. Normalise to the YYYY-MM-DD key.
+function normaliseDayKey(v) {
+  const s = String(v == null ? "" : v).trim();
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : s;
 }
 
 async function getArticle(slug) {
@@ -142,14 +163,17 @@ async function getArticle(slug) {
   const snapMatch = slug.match(/^daily-guff-(\d{4}-\d{2}-\d{2})$/);
   if (snapMatch) {
     const guffDayKey = snapMatch[1];
-    // Read far enough to cover all payload chunks (max 22 cols → A:Z)
+    // Read far enough to cover all payload chunks (max 22 cols → A:Z).
+    // Work on the RAW rows (array-of-arrays), not toObjects, so trailing
+    // unnamed payload columns survive — see reassemblePayloadFromRaw.
     const raw = await getRange(`${SNAPSHOTS_SHEET}!A:Z`);
-    const rows = toObjects(raw);
-    const row = rows.find((r) => r.guff_day_key === guffDayKey);
+    if (!raw || raw.length < 2) return null;
+    const dataRows = raw.slice(1); // drop header row
+    const row = dataRows.find((r) => normaliseDayKey(r[0]) === guffDayKey);
     if (!row) return null;
     let payload = null;
     try {
-      const json = reassemblePayload(row);
+      const json = reassemblePayloadFromRaw(row);
       payload = json ? JSON.parse(json) : null;
     } catch (e) {
       console.error("Failed to parse snapshot payload for", guffDayKey, e);
@@ -158,9 +182,9 @@ async function getArticle(slug) {
     return {
       slug,
       type: "daily-guff",
-      title: row.title,
-      date: row.guff_day_key,
-      captured_at: row.captured_at_utc,
+      title: row[2],
+      date: guffDayKey,
+      captured_at: row[1],
       payload, // the full /daily-guff response, re-rendered client-side
     };
   }

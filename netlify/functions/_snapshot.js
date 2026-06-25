@@ -26,9 +26,13 @@
 // ── ONE-TIME SETUP ───────────────────────────────────────────────
 // Set row 1 of the `daily_guff_snapshots` tab to exactly these headers:
 //   guff_day_key | captured_at_utc | title | chunk_count | payload_1 | payload_2 | payload_3
-// (payload_1..3 are enough for now; the code writes/reads by position, so
-//  extra chunks beyond the listed headers still work — the headers are
-//  just for human legibility.)
+// The headers are for human legibility only and need NOT be extended as the
+// payload grows: both the write (here) and the read (archive.js) address the
+// payload columns BY POSITION, starting at column E (index 4) and running for
+// `chunk_count` columns. Extra chunks beyond payload_3 therefore work with no
+// header maintenance. (Historical note: archive.js once reassembled by header
+// NAME via toObjects, which silently dropped any chunk past payload_3 and
+// truncated the JSON the moment a day needed 4+ chunks — fixed 25 Jun 2026.)
 
 const { getRange, appendRow, updateRow, respond } = require("./_sheets");
 
