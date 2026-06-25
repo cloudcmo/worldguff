@@ -146,6 +146,7 @@ function buildNav() {
         { href: "/stats.html",       name: "stats",       label: "📊 Stats" },
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/players.html",     name: "players",     label: "⭐ Favourites" },
+        { href: "/scotland.html",    name: "scotland",    label: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland" },
         { href: "/archive.html",     name: "archive",     label: "📚 Archive" },
         // Mobile menu only — a prompt to install the PWA + enable notifications.
         { href: "/add-to-home.html", name: "add-to-home", label: "📲 Get the app", mobileOnly: true },
@@ -156,6 +157,7 @@ function buildNav() {
       ]
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
+        { href: "/scotland.html",    name: "scotland",    label: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland" },
         { href: "/archive.html",     name: "archive",     label: "📚 Archive" },
         { href: "/login.html",       name: "login",       label: "Login" },
         { href: "https://worldguff.teemill.com/", label: "👕 T-shirts", mobileLabel: "👕 World Guff T-shirts", external: true },
