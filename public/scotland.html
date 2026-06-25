@@ -40,53 +40,58 @@
         linear-gradient(to bottom right, transparent calc(50% - 5px), #cfe6ff calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px)),
         linear-gradient(to bottom left, transparent calc(50% - 5px), #cfe6ff calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px));
     }
-    .scot-kicker-row {
+    /* Two-column hero: text on the left, big McGuffBot mascot on the right. */
+    .scot-hero-inner {
       position: relative;
-      display: flex; align-items: center; gap: 0.6rem;
-      margin-bottom: 0.55rem;
+      display: flex; align-items: center; gap: 1.5rem;
     }
-    /* Small McGuffBot mascot. The portrait is a full head-and-shoulders with a
-       wordmark on top; background-size/position zoom the circle onto the face +
-       tartan scarf and crop the wordmark out. Tuned to the supplied image —
-       nudge the 50% / 68% if a future portrait reframes the face. */
-    .scot-mcg-avatar {
+    .scot-hero-text { flex: 1; min-width: 0; }
+
+    /* Big McGuffBot mascot. The portrait is a head-and-shoulders with a wordmark
+       on top; background-size/position frame the box on his face + tartan scarf
+       and crop the wordmark out. Nudge the 50% / 82% if a future portrait
+       reframes him. */
+    .scot-hero-mascot {
       position: relative;
-      flex-shrink: 0; width: 46px; height: 46px; border-radius: 50%;
+      flex-shrink: 0;
+      width: clamp(118px, 30vw, 168px);
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
       background-image: url('/img/mcguffbot.png');
-      background-size: 180%;
-      background-position: 50% 68%;
+      background-size: 150%;
+      background-position: 50% 82%;
       background-repeat: no-repeat;
       background-color: #14233f;
-      border: 1.5px solid var(--mustard);
-      box-shadow: 0 0 0 3px rgba(10,14,26,0.6), 0 2px 8px rgba(0,0,0,0.4);
+      border: 2px solid var(--mustard);
+      box-shadow: 0 0 0 4px rgba(10,14,26,0.6), 0 4px 16px rgba(0,0,0,0.45);
       transition: border-color .45s ease, filter .45s ease, box-shadow .45s ease;
     }
     /* Mood reactions — driven by render() from Scotland's live situation.
        To use real drawn expressions later, point each class's background-image
        at a variant PNG instead of (or as well as) the filter treatment. */
-    .scot-mcg-avatar.mood-gemmill  { border-color: var(--phosphor); filter: saturate(1.15) brightness(1.05); box-shadow: 0 0 0 3px rgba(10,14,26,0.6), 0 0 16px rgba(108,240,138,0.6); }
-    .scot-mcg-avatar.mood-buzzing  { border-color: var(--phosphor); }
-    .scot-mcg-avatar.mood-hopeful  { border-color: var(--mustard); }
-    .scot-mcg-avatar.mood-watchful { border-color: var(--line-strong); }
-    .scot-mcg-avatar.mood-sweating { border-color: var(--vfd-orange); filter: saturate(0.78); }
-    .scot-mcg-avatar.mood-doom     { border-color: var(--signal-red); filter: grayscale(0.7) brightness(0.82); box-shadow: 0 0 0 3px rgba(10,14,26,0.6), 0 0 13px rgba(255,59,72,0.45); }
-    /* The wee mood pip in the corner */
+    .scot-hero-mascot.mood-gemmill  { border-color: var(--phosphor); filter: saturate(1.15) brightness(1.05); box-shadow: 0 0 0 4px rgba(10,14,26,0.6), 0 0 22px rgba(108,240,138,0.6); }
+    .scot-hero-mascot.mood-buzzing  { border-color: var(--phosphor); }
+    .scot-hero-mascot.mood-hopeful  { border-color: var(--mustard); }
+    .scot-hero-mascot.mood-watchful { border-color: var(--line-strong); }
+    .scot-hero-mascot.mood-sweating { border-color: var(--vfd-orange); filter: saturate(0.78); }
+    .scot-hero-mascot.mood-doom     { border-color: var(--signal-red); filter: grayscale(0.7) brightness(0.82); box-shadow: 0 0 0 4px rgba(10,14,26,0.6), 0 0 18px rgba(255,59,72,0.45); }
+    /* The mood pip in the corner */
     .scot-mcg-mood {
-      position: absolute; right: -4px; bottom: -4px;
-      width: 21px; height: 21px; border-radius: 50%;
-      background: var(--bg-deep); border: 1px solid var(--line-strong);
-      display: grid; place-items: center; font-size: 11px; line-height: 1;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+      position: absolute; right: -6px; bottom: -6px;
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--bg-deep); border: 1.5px solid var(--line-strong);
+      display: grid; place-items: center; font-size: 16px; line-height: 1;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.55);
     }
     .scot-kicker {
       font-family: var(--font-mono);
       font-size: 0.66rem; letter-spacing: 0.22em; text-transform: uppercase;
-      color: var(--ink-mute); line-height: 1.3;
+      color: var(--ink-mute); line-height: 1.3; margin-bottom: 0.55rem;
     }
     .scot-title {
       position: relative;
       font-family: var(--font-display); font-weight: 900;
-      font-size: clamp(2.1rem, 8vw, 3.4rem); line-height: 0.95;
+      font-size: clamp(2rem, 7vw, 3.1rem); line-height: 0.95;
       color: var(--mustard); letter-spacing: 0.01em;
       text-shadow: 0 2px 0 rgba(0,0,0,0.4);
       margin: 0;
@@ -95,6 +100,11 @@
       position: relative;
       margin-top: 0.55rem; font-family: var(--font-mono);
       font-size: 0.82rem; color: var(--ink); opacity: 0.85; line-height: 1.5;
+    }
+    /* On narrow screens stack: mascot on top, centred, still nice and big. */
+    @media (max-width: 560px) {
+      .scot-hero-inner { flex-direction: column-reverse; align-items: stretch; gap: 1.1rem; }
+      .scot-hero-mascot { width: 132px; align-self: center; }
     }
 
     /* ── Scoreboard counter ───────────────────────────────────────────── */
@@ -222,12 +232,16 @@
 
     <section class="scot-hero">
       <div class="scot-saltire-bg"></div>
-      <div class="scot-kicker-row">
-        <span class="scot-mcg-avatar mood-watchful" id="scot-mcg" role="img" aria-label="McGuffBot"><span class="scot-mcg-mood" id="scot-mcg-mood" aria-hidden="true">😐</span></span>
-        <div class="scot-kicker">Group C · Final reckoning · McGuffBot Survival Unit</div>
+      <div class="scot-hero-inner">
+        <div class="scot-hero-text">
+          <div class="scot-kicker">Group C · Final reckoning · McGuffBot Survival Unit</div>
+          <h1 class="scot-title">FOUR WEE<br>MIRACLES</h1>
+          <p class="scot-sub">Scotland's last-32 fate is in other hands now. Nine results are in play across the final group games — McGuffBot needs any <strong>four</strong> to land.</p>
+        </div>
+        <div class="scot-hero-mascot mood-watchful" id="scot-mcg" role="img" aria-label="McGuffBot">
+          <span class="scot-mcg-mood" id="scot-mcg-mood" aria-hidden="true">😐</span>
+        </div>
       </div>
-      <h1 class="scot-title">WE NEED<br>ANY 4…</h1>
-      <p class="scot-sub">Scotland's last-32 hopes now rest on other people's results. Nine wee miracles are in play across the final group games — and we only need <strong>four</strong> of them to land. McGuffBot is watching every one. He does not sleep. He does not blink. He has a flag.</p>
     </section>
 
     <div id="scot-content">
