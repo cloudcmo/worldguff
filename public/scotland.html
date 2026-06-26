@@ -216,6 +216,38 @@
       line-height: 1.5; margin: 1.2rem 0 0.5rem; text-align: center;
     }
     .scot-loading, .scot-fail { text-align: center; padding: 3rem 1rem; color: var(--ink-mute); font-family: var(--font-mono); font-size: 0.85rem; }
+
+    /* ── Members-only: "what you lot reckoned" GP breakdowns ──── */
+    .gp-wrap { margin: 1.75rem 0 0.5rem; }
+    .gp-section-head { font-family: var(--font-display); font-weight: 900; font-size: 0.95rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); margin: 0 0 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--line); }
+    .gp-card { background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--r-card); margin-bottom: 1.25rem; overflow: hidden; }
+    .gp-card-head { padding: 0.85rem 1rem; border-bottom: 1px solid var(--line); }
+    .gp-card-head h2 { font-family: var(--font-display); font-weight: 900; font-size: 0.88rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; color: var(--ink); }
+    .gp-card-head .gp-sub { display: block; margin-top: 0.3rem; font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-mute); line-height: 1.4; }
+    .gp-body { padding: 0.75rem 1rem 1rem; }
+    .gp-round { margin-bottom: 0.85rem; }
+    .gp-round:last-child { margin-bottom: 0; }
+    .gp-round-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.3rem; }
+    .gp-round-label { font-family: var(--font-mono); font-weight: 700; font-size: 0.82rem; color: var(--ink); }
+    .gp-round-label.correct { color: var(--phosphor); }
+    .gp-round-count { font-family: var(--font-display); font-weight: 900; font-size: 0.9rem; color: var(--vfd-orange); flex-shrink: 0; }
+    .gp-round-track { height: 8px; background: var(--bg-recess); border-radius: 4px; overflow: hidden; margin-bottom: 0.35rem; }
+    .gp-round-fill { height: 100%; background: var(--mustard); border-radius: 4px; }
+    .gp-round-fill.correct { background: var(--phosphor); }
+    .gp-names { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .gp-name { font-family: var(--font-mono); font-size: 0.72rem; padding: 0.12rem 0.45rem; background: var(--bg-recess); border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink-mute); }
+    .gp-empty-round { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-faint); }
+    .gp-opt { padding: 0.6rem 0; border-bottom: 1px dashed var(--line); }
+    .gp-opt:last-child { border-bottom: none; }
+    .gp-opt-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.4rem; }
+    .gp-opt-answer { font-family: var(--font-display); font-weight: 800; font-size: 0.84rem; letter-spacing: 0.02em; color: var(--ink); }
+    .gp-opt-answer.referee { color: var(--mustard); }
+    .gp-opt-count { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-mute); flex-shrink: 0; }
+    .gp-bespoke { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
+    .gp-bespoke h3 { font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin: 0 0 0.5rem; }
+    .gp-bespoke-row { font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-mute); padding: 0.25rem 0; line-height: 1.5; }
+    .gp-bespoke-row .who { color: var(--ink); font-weight: 700; }
+    .gp-bespoke-row .said { color: var(--mustard); }
   </style>
 </head>
 <body>
@@ -252,6 +284,9 @@
       <span class="scot-updated" id="scot-updated"></span>
       <button class="scot-refresh" id="scot-refresh">↻ Refresh</button>
     </div>
+
+    <!-- Members-only "what you lot reckoned" breakdown (populated by JS) -->
+    <section id="gp-breakdown" class="gp-wrap" hidden></section>
 
     <p class="scot-foot-note">
       McGuffBot reads results live from the World Guff fixtures feed and updates on his own every minute.<br>
@@ -557,6 +592,87 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) { clearInterval(timer); }
   else { load(); timer = setInterval(load, 60000); }
 });
+
+// ── Members-only: "what you lot reckoned" (general predictions) ─────────
+// The Scotland page is public; this breakdown only loads for logged-in
+// players (the endpoint is auth-gated). The two questions are auto-detected
+// by wording — pin a gp_id below to override if the matcher ever misses.
+const GP_ROUND_ID = "";     // round-exit question
+const GP_SCOTSMAN_ID = "";  // "Scotsman in the second round" question
+
+function gpPickRound(qs) {
+  if (GP_ROUND_ID) return qs.find(q => q.gp_id === GP_ROUND_ID);
+  return qs.find(q =>
+    q.answer_type === "choice" &&
+    /scot(land|s)/i.test(q.question) &&
+    /(go(ing)? out|knock|out in|exit|reach|how far|stage|round)/i.test(q.question));
+}
+function gpPickScotsman(qs) {
+  if (GP_SCOTSMAN_ID) return qs.find(q => q.gp_id === GP_SCOTSMAN_ID);
+  return qs.find(q => /scotsman/i.test(q.question));
+}
+
+function gpRenderRoundChart(q) {
+  const opts = q.groups.filter(g => g.is_option);
+  if (!opts.length) return "";
+  const max = Math.max(1, ...opts.map(g => g.count));
+  const rows = opts.map(g => {
+    const correct = q.correct_answer && g.answer === q.correct_answer;
+    const w = Math.round(g.count / max * 100);
+    const names = g.names.length
+      ? `<div class="gp-names">${g.names.map(n => `<span class="gp-name">${esc2(n.screen_name)}</span>`).join("")}</div>`
+      : `<div class="gp-empty-round">— nobody</div>`;
+    return `
+      <div class="gp-round">
+        <div class="gp-round-top"><span class="gp-round-label${correct ? " correct" : ""}">${esc2(g.answer)}${correct ? " ✓" : ""}</span><span class="gp-round-count">${g.count}</span></div>
+        <div class="gp-round-track"><div class="gp-round-fill${correct ? " correct" : ""}" style="width:${w}%"></div></div>
+        ${names}
+      </div>`;
+  }).join("");
+  return `
+    <div class="gp-card">
+      <div class="gp-card-head"><h2>🏴 Where you had Scotland going out</h2><span class="gp-sub">${esc2(q.question)} · ${q.total} answered</span></div>
+      <div class="gp-body">${rows}</div>
+    </div>`;
+}
+
+function gpRenderBreakdown(q, title) {
+  const named = q.groups.filter(g => g.count > 0 && (g.is_option || g.count >= 2));
+  const bespoke = q.groups.filter(g => g.count === 1 && !g.is_option);
+  const isRef = a => /referee|the ref\b/i.test(a);
+  const rows = named.map(g => `
+    <div class="gp-opt">
+      <div class="gp-opt-top"><span class="gp-opt-answer${isRef(g.answer) ? " referee" : ""}">${esc2(g.answer)}</span><span class="gp-opt-count">${g.count} ${g.count === 1 ? "vote" : "votes"}</span></div>
+      <div class="gp-names">${g.names.map(n => `<span class="gp-name">${esc2(n.screen_name)}</span>`).join("")}</div>
+    </div>`).join("");
+  const bespokeHtml = bespoke.length
+    ? `<div class="gp-bespoke"><h3>Bespoke write-ins</h3>${bespoke.map(g => `<div class="gp-bespoke-row"><span class="who">${esc2(g.names[0].screen_name)}</span> — <span class="said">“${esc2(g.answer)}”</span></div>`).join("")}</div>`
+    : "";
+  if (!rows && !bespokeHtml) return "";
+  return `
+    <div class="gp-card">
+      <div class="gp-card-head"><h2>${esc2(title)}</h2><span class="gp-sub">${esc2(q.question)} · ${q.total} answered</span></div>
+      <div class="gp-body">${rows}${bespokeHtml}</div>
+    </div>`;
+}
+
+async function loadGpBreakdown() {
+  if (!getToken()) return; // members only — public visitors don't see names
+  let d;
+  try { d = await api("/gp-results"); } catch (e) { return; }
+  const qs = (d && d.questions) || [];
+  const roundQ = gpPickRound(qs);
+  const scotsmanQ = gpPickScotsman(qs);
+  let html = "";
+  if (roundQ) html += gpRenderRoundChart(roundQ);
+  if (scotsmanQ) html += gpRenderBreakdown(scotsmanQ, "A Scotsman in the second round");
+  if (!html) return;
+  const el = document.getElementById("gp-breakdown");
+  if (!el) return;
+  el.innerHTML = `<div class="gp-section-head">What you lot reckoned</div>${html}`;
+  el.hidden = false;
+}
+loadGpBreakdown();
 </script>
 </body>
 </html>
