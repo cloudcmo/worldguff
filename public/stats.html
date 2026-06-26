@@ -893,6 +893,67 @@
       .guff-item-num { font-size: 1.3rem; }
       .rivals-grid { grid-template-columns: 1fr; }
     }
+    /* ── Persons of Interest: collapsed mini league table ─────── */
+    .poi{background:linear-gradient(160deg,rgba(245,165,36,.12),rgba(245,165,36,.02) 55%),var(--bg-panel-2);border:1px solid var(--mustard);border-radius:var(--r-card);margin-bottom:1.5rem;box-shadow:0 0 22px rgba(245,165,36,.10);overflow:hidden;}
+    .poi-head{display:flex;align-items:center;gap:.6rem;padding:.85rem 1rem;cursor:pointer;user-select:none;}
+    .poi-head h2{font-family:var(--font-display);font-weight:900;font-size:.9rem;letter-spacing:.1em;text-transform:uppercase;margin:0;flex:1;color:var(--ink);}
+    .poi-summary{font-family:var(--font-mono);font-size:.72rem;color:var(--mustard);white-space:nowrap;}
+    .poi-chev{color:var(--ink-mute);font-size:.8rem;transition:transform .2s ease;}
+    .poi.open .poi-chev{transform:rotate(90deg);}
+    .poi-table{display:none;border-top:1px solid var(--line);}
+    .poi.open .poi-table{display:block;}
+    .poi-row{display:flex;align-items:center;gap:.6rem;padding:.5rem 1rem;border-bottom:1px dashed var(--line);font-family:var(--font-mono);font-size:.86rem;}
+    .poi-row:last-child{border-bottom:none;}
+    .poi-row.you{background:rgba(245,165,36,.14);}
+    .poi-pos{width:2.2rem;text-align:right;color:var(--ink-faint);font-weight:700;flex-shrink:0;}
+    .poi-row.you .poi-pos{color:var(--mustard);}
+    .poi-name{flex:1;min-width:0;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .poi-name .tag{color:var(--ink-faint);font-weight:400;font-size:.72rem;}
+    .poi-pts{flex-shrink:0;font-family:var(--font-display);font-weight:900;font-size:.95rem;color:var(--vfd-orange);min-width:2.6rem;text-align:right;}
+    .poi-move{flex-shrink:0;width:2.9rem;text-align:right;font-weight:700;font-size:.82rem;font-family:var(--font-mono);}
+    .mv-up{color:var(--phosphor);}.mv-down{color:var(--signal-red);}.mv-flat{color:var(--ink-faint);}
+    .poi-foot{padding:.5rem 1rem .7rem;font-family:var(--font-mono);font-size:.68rem;color:var(--ink-mute);}
+
+    /* ── Section rule divider ─────────────────────────────────── */
+    .section-rule{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin:1.75rem 0 .9rem;border-top:1px solid var(--line);padding-top:.7rem;}
+
+    /* ── Guff Numbers cards (wog / pi / sl) ───────────────────── */
+    .gn-card{background:var(--bg-panel);border:1px solid var(--line);border-radius:var(--r-card);margin-bottom:1.25rem;overflow:hidden;}
+    .gn-head{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;padding:.85rem 1rem;border-bottom:1px solid var(--line);}
+    .gn-head h2{font-family:var(--font-display);font-weight:900;font-size:.9rem;letter-spacing:.1em;text-transform:uppercase;margin:0;color:var(--ink);}
+    .gn-head .sub{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.04em;color:var(--ink-mute);white-space:nowrap;}
+    .gn-body{padding:.5rem 1rem 1rem;}
+
+    /* Wisdom of the Guff — stacked split bars */
+    .wog-legend{display:flex;gap:1rem;font-size:.64rem;color:var(--ink-mute);text-transform:uppercase;letter-spacing:.06em;padding:.5rem 0 .8rem;flex-wrap:wrap;}
+    .wog-legend span{display:inline-flex;align-items:center;gap:.3rem;}
+    .wog-sw{width:.7rem;height:.7rem;border-radius:2px;display:inline-block;}
+    .wog-sw.h{background:var(--mustard);}.wog-sw.d{background:var(--line-strong);}.wog-sw.a{background:var(--lavender);}
+    .wog-item{margin-bottom:.95rem;}.wog-item:last-child{margin-bottom:.2rem;}
+    .wog-label{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;margin-bottom:.35rem;}
+    .wog-label .res{color:var(--ink);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .wog-label .out{color:var(--ink-mute);font-size:.72rem;white-space:nowrap;flex-shrink:0;}
+    .wog-bar{display:flex;height:20px;border-radius:var(--r-tight);overflow:hidden;border:1px solid var(--line);}
+    .wog-seg{display:flex;align-items:center;justify-content:center;font-size:.64rem;color:var(--bg-deep);font-weight:700;min-width:0;overflow:hidden;font-family:var(--font-mono);}
+    .wog-seg.h{background:var(--mustard);}.wog-seg.d{background:var(--line-strong);color:var(--ink);}.wog-seg.a{background:var(--lavender);}
+    .wog-seg.won{box-shadow:inset 0 0 0 2px var(--phosphor);}
+
+    /* Predictability Index — hit-rate bars */
+    .pi-row{margin-bottom:.7rem;}.pi-row:last-child{margin-bottom:.2rem;}
+    .pi-top{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;margin-bottom:.25rem;}
+    .pi-top .match{color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .pi-top .pct{font-family:var(--font-display);font-weight:900;flex-shrink:0;}
+    .pi-tag{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);margin-left:.5rem;}
+    .pi-track{height:8px;background:var(--bg-recess);border-radius:4px;overflow:hidden;}
+    .pi-fill{height:100%;border-radius:4px;}
+
+    /* Snakes & Ladders */
+    .sl-row{display:flex;align-items:center;gap:.7rem;padding:.55rem 0;border-bottom:1px dashed var(--line);font-size:.86rem;}
+    .sl-row:last-child{border-bottom:none;}
+    .sl-icon{font-size:1.2rem;flex-shrink:0;}
+    .sl-name{flex:1;color:var(--ink);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .sl-move{font-weight:700;font-size:.82rem;font-family:var(--font-mono);flex-shrink:0;}
+    .sl-new{color:var(--ink-mute);font-size:.74rem;flex-shrink:0;}
   </style>
 </head>
 <body>
@@ -1014,7 +1075,7 @@ function buildYesterdayItems(d, standings) {
     used.add(callers[0]);
     add(
       `Shock: ${m.team_a} ${m.score_a}–${m.score_b} ${m.team_b}`,
-      `${m.consensus_pct}% of the field backed ${esc(m.consensus_label)}. ${callerLine} GuffBot records the result without comment.`
+      `${m.consensus_pct}% of the field backed ${esc(m.consensus_label)}. ${callerLine}`
     );
   }
 
@@ -1029,7 +1090,7 @@ function buildYesterdayItems(d, standings) {
       : s.rank_now ? `Holds at ${ordinal(s.rank_now)}.` : "";
     add(
       `${s.name}'s day`,
-      `<strong>${s.points_today}</strong> points — the best return of the day. ${moveStr} GuffBot notes the performance with grudging approval.`
+      `<strong>${s.points_today}</strong> points — the best return of the day. ${moveStr}`
     );
   }
 
@@ -1046,22 +1107,22 @@ function buildYesterdayItems(d, standings) {
       if (gap === 0 && R) {
         add(
           `Deadlock at the top`,
-          `<strong>${esc(L.screen_name)}</strong> and <strong>${esc(R.screen_name)}</strong> are tied on ${L.points} points. GuffBot cannot decide who to be irritated by.`
+          `<strong>${esc(L.screen_name)}</strong> and <strong>${esc(R.screen_name)}</strong> are tied on ${L.points} points.`
         );
       } else if (gap >= 10) {
         add(
           `${esc(L.screen_name)} pulling away`,
-          `The lead is now <strong>${gap} points</strong>. ${R ? `<strong>${esc(R.screen_name)}</strong> is the nearest challenger.` : ""} GuffBot notes the gap is becoming structural.`
+          `The lead is now <strong>${gap} points</strong>. ${R ? `<strong>${esc(R.screen_name)}</strong> is the nearest challenger.` : ""}`
         );
       } else if (gap <= 3 && R) {
         add(
           `${esc(R.screen_name)} closing in`,
-          `Just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> separates <strong>${esc(L.screen_name)}</strong> from <strong>${esc(R.screen_name)}</strong>. The title race is entirely alive. GuffBot is interested.`
+          `Just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> separates <strong>${esc(L.screen_name)}</strong> from <strong>${esc(R.screen_name)}</strong>. The title race is entirely alive.`
         );
       } else {
         add(
           `The table`,
-          `<strong>${esc(L.screen_name)}</strong> leads by ${gap}. ${top5.length >= 5 ? `Five Guffers are within <strong>${spread5}</strong> points of the top.` : ""} GuffBot recommends paying attention.`
+          `<strong>${esc(L.screen_name)}</strong> leads by ${gap}. ${top5.length >= 5 ? `Five Guffers are within <strong>${spread5}</strong> points of the top.` : ""}`
         );
       }
     }
@@ -1080,7 +1141,7 @@ function buildYesterdayItems(d, standings) {
         const scoreStr = match ? ` — ${esc(match.team_a)} ${match.score_a}–${match.score_b} ${esc(match.team_b)}` : "";
         add(
           `One bullseye`,
-          `<strong>${esc(topBullseye)}</strong>${rankStr} was the only Guffer to nail an exact score${scoreStr}. GuffBot recommends a moment of appreciation.`
+          `<strong>${esc(topBullseye)}</strong>${rankStr} was the only Guffer to nail an exact score${scoreStr}.`
         );
       } else {
         const others = allBullseyes.filter(n => n !== topBullseye);
@@ -1091,7 +1152,7 @@ function buildYesterdayItems(d, standings) {
           : ` and ${others.length} others`;
         add(
           `${allBullseyes.length} exact scores`,
-          `<strong>${esc(topBullseye)}</strong>${rankStr}${otherStr} called the exact score${allBullseyes.length !== 1 ? " yesterday" : ""}. GuffBot approves of precision.`
+          `<strong>${esc(topBullseye)}</strong>${rankStr}${otherStr} called the exact score${allBullseyes.length !== 1 ? " yesterday" : ""}.`
         );
       }
     }
@@ -1102,7 +1163,7 @@ function buildYesterdayItems(d, standings) {
   if (hardest && hardest.missed_pct >= 60 && items.length < 5) {
     add(
       `The one nobody got`,
-      `${esc(hardest.team_a)} ${hardest.score_a}–${hardest.score_b} ${esc(hardest.team_b)}. ${hardest.missed_pct}% of predictions missed the result entirely. GuffBot declines to elaborate.`
+      `${esc(hardest.team_a)} ${hardest.score_a}–${hardest.score_b} ${esc(hardest.team_b)}. ${hardest.missed_pct}% of predictions missed the result entirely.`
     );
   }
 
@@ -1114,7 +1175,7 @@ function buildYesterdayItems(d, standings) {
       : "Nobody called the score.";
     add(
       `${m.total_goals} goals`,
-      `${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)} delivered the day's most eventful ninety minutes. ${exactStr} GuffBot was not disappointed.`
+      `${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)} delivered the day's most eventful ninety minutes. ${exactStr}`
     );
   }
 
@@ -1122,7 +1183,7 @@ function buildYesterdayItems(d, standings) {
   if (d.zero_count > 0 && items.length < 5) {
     add(
       `${d.zero_count} Guffer${d.zero_count !== 1 ? "s" : ""} blanked`,
-      `${d.zero_count === 1 ? "One Guffer" : `${d.zero_count} Guffers`} predicted every match and scored nothing. GuffBot records this without satisfaction.`
+      `${d.zero_count === 1 ? "One Guffer" : `${d.zero_count} Guffers`} predicted every match and scored nothing.`
     );
   }
 
@@ -1156,7 +1217,7 @@ function buildTodayItems(d, standings) {
     }
     add(
       `The match that splits the room`,
-      `${esc(m.team_a)} v ${esc(m.team_b)}: ${counts.H} backing ${esc(m.team_a)}, ${counts.D} draw, ${counts.A} backing ${esc(m.team_b)}.${rivalLine} GuffBot finds no consensus to approve of.`
+      `${esc(m.team_a)} v ${esc(m.team_b)}: ${counts.H} backing ${esc(m.team_a)}, ${counts.D} draw, ${counts.A} backing ${esc(m.team_b)}.${rivalLine}`
     );
   }
 
@@ -1179,14 +1240,14 @@ function buildTodayItems(d, standings) {
         const { match: m, pred: lp, pickTeam } = contra;
         add(
           `${esc(leaderName)} backs the underdog`,
-          `The current leader has <strong>${esc(pickTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — against the crowd, who favour <strong>${esc(m.consensus_label)}</strong>. GuffBot notes the courage. GuffBot does not endorse it.`
+          `The current leader has <strong>${esc(pickTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — against the crowd, who favour <strong>${esc(m.consensus_label)}</strong>.`
         );
       } else {
         const scoreLines = leaderPicks.slice(0, 2)
           .map(p => `${esc(p.pickTeam || "a draw")} (${p.pred.pred_a}–${p.pred.pred_b})`).join(" and ");
         add(
           `What ${esc(leaderName)} needs`,
-          `The leader is backing ${scoreLines}. A clean sweep today extends the gap. A bad day hands the chasers an opening. GuffBot is watching.`
+          `The leader is backing ${scoreLines}. A clean sweep today extends the gap. A bad day hands the chasers an opening.`
         );
       }
     }
@@ -1197,10 +1258,10 @@ function buildTodayItems(d, standings) {
     const m = d.banker;
     usedMatches.add(m.fixture_id);
     const caveat = m.consensus_pct >= 85
-      ? "GuffBot notes this level of consensus is statistically precarious."
+      ? "A consensus this heavy is rarely as safe as it looks."
       : m.consensus_pct >= 70
-      ? "GuffBot notes that confidence is not the same as accuracy."
-      : "GuffBot records the collective wisdom without endorsing it.";
+      ? "Confidence is not the same as accuracy."
+      : "A soft majority, no more.";
     add(
       `The banker`,
       `<strong>${m.consensus_pct}%</strong> of Guffers are backing ${esc(m.consensus_label)} in ${esc(m.team_a)} v ${esc(m.team_b)}. ${caveat} Kick-off: ${esc(m.kickoff_time)}.`
@@ -1212,8 +1273,8 @@ function buildTodayItems(d, standings) {
   if (dps.length > 0 && items.length < 5) {
     const dp = dps[0];
     const submittedLine = dp.coverage_pct < 100
-      ? `${100 - dp.coverage_pct}% of Guffers have not submitted. GuffBot notes the window is closing.`
-      : "All predictions are in. GuffBot approves.";
+      ? `${100 - dp.coverage_pct}% of Guffers have not submitted. The window is closing.`
+      : "All predictions are in.";
     add(
       `Double points: ${esc(dp.team_a)} v ${esc(dp.team_b)}`,
       `This fixture carries <strong>double points</strong>. ${submittedLine}`
@@ -1227,7 +1288,7 @@ function buildTodayItems(d, standings) {
     const matchWord = d.matches.length === 1 ? "match" : `${d.matches.length} matches`;
     add(
       `What's at stake`,
-      `${matchWord.charAt(0).toUpperCase() + matchWord.slice(1)} today, ${gap <= 5 ? `with just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> between ${esc(L.screen_name)} and ${esc(standings.runner_up ? standings.runner_up.screen_name : "second place")}. This can move quickly.` : `with <strong>${esc(L.screen_name)}</strong> leading by ${gap}. Results today will either entrench the lead or open it up.`} GuffBot is watching.`
+      `${matchWord.charAt(0).toUpperCase() + matchWord.slice(1)} today, ${gap <= 5 ? `with just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> between ${esc(L.screen_name)} and ${esc(standings.runner_up ? standings.runner_up.screen_name : "second place")}. This can move quickly.` : `with <strong>${esc(L.screen_name)}</strong> leading by ${gap}. Results today will either entrench the lead or open it up.`}`
     );
   }
 
@@ -1252,7 +1313,7 @@ function buildTodayItems(d, standings) {
         usedPlayers.add(r.screen_name);
         add(
           `${esc(r.screen_name)}'s gamble`,
-          `<strong>${esc(r.screen_name)}</strong> (${ordinal(r.rank)}) has backed <strong>${esc(oppTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — going against ${m.result_pct[dominant]}% of the field. GuffBot notes the move. Kick-off decides.`
+          `<strong>${esc(r.screen_name)}</strong> (${ordinal(r.rank)}) has backed <strong>${esc(oppTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — going against ${m.result_pct[dominant]}% of the field. Kick-off decides.`
         );
         break;
       }
@@ -1308,6 +1369,119 @@ function renderRivalsDay(rivals) {
     </div>`;
 }
 
+// ── Persons of Interest: collapsed mini league table ───────────────────
+function moveCell(change) {
+  if (change > 0) return `<span class="poi-move mv-up">▲${change}</span>`;
+  if (change < 0) return `<span class="poi-move mv-down">▼${Math.abs(change)}</span>`;
+  return `<span class="poi-move mv-flat">–</span>`;
+}
+function renderFavouritesTable(rows) {
+  if (!rows || rows.length < 2) return "";
+  const you = rows.find(r => r.is_you);
+  const others = rows.filter(r => !r.is_you).length;
+  const summary = `${you && you.rank ? "You: " + ordinal(you.rank) : "You"} · tracking ${others}`;
+  const body = rows.map(r => {
+    const tag = r.is_you
+      ? ` <span class="tag">(you)</span>`
+      : (r.real_name ? ` <span class="tag">${esc(r.real_name)}</span>` : "");
+    return `
+    <div class="poi-row${r.is_you ? " you" : ""}">
+      <span class="poi-pos">${r.rank || "—"}</span>
+      <span class="poi-name">${esc(r.screen_name)}${tag}</span>
+      <span class="poi-pts">${r.total_points}</span>
+      ${moveCell(r.rank_change)}
+    </div>`;
+  }).join("");
+  return `
+    <div class="poi open" id="poi">
+      <div class="poi-head" onclick="document.getElementById('poi').classList.toggle('open')">
+        <h2>⭐ Persons of Interest</h2>
+        <span class="poi-summary">${esc(summary)}</span>
+        <span class="poi-chev">▸</span>
+      </div>
+      <div class="poi-table">
+        ${body}
+        <div class="poi-foot">Position · points · places moved since yesterday. Tap to collapse.</div>
+      </div>
+    </div>`;
+}
+
+// ── Wisdom of the Guff: how the field split, per result ─────────────────
+function renderWisdomOfGuff(matches) {
+  const items = (matches || []).filter(m => m.total_preds > 0 && m.result_counts);
+  if (!items.length) return "";
+  const seg = (cls, p, won) => p > 0
+    ? `<div class="wog-seg ${cls}${won ? " won" : ""}" style="width:${p}%">${p >= 12 ? p : ""}</div>`
+    : "";
+  const body = items.map(m => {
+    const c = m.result_counts;
+    const t = (c.H || 0) + (c.D || 0) + (c.A || 0);
+    const ph = t ? Math.round(c.H / t * 100) : 0;
+    const pd = t ? Math.round(c.D / t * 100) : 0;
+    const pa = t ? Math.max(0, 100 - ph - pd) : 0;
+    const r = m.actual_result;
+    const outLabel = r === "H" ? `${esc(m.team_a)} won` : r === "A" ? `${esc(m.team_b)} won` : "drawn";
+    const top = Math.max(ph, pd, pa);
+    const fieldRight = (r === "H" && ph === top) || (r === "A" && pa === top) || (r === "D" && pd === top);
+    return `
+      <div class="wog-item">
+        <div class="wog-label"><span class="res">${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)}</span><span class="out">${fieldRight ? "field on it" : "field wrong"} · ${outLabel}</span></div>
+        <div class="wog-bar">${seg("h", ph, r === "H")}${seg("d", pd, r === "D")}${seg("a", pa, r === "A")}</div>
+      </div>`;
+  }).join("");
+  return `
+    <div class="gn-card">
+      <div class="gn-head"><h2>🧠 Wisdom of the Guff</h2><span class="sub">How the field split · per result</span></div>
+      <div class="gn-body">
+        <div class="wog-legend"><span><i class="wog-sw h"></i>Home</span><span><i class="wog-sw d"></i>Draw</span><span><i class="wog-sw a"></i>Away</span><span style="margin-left:auto;color:var(--phosphor)">▣ result</span></div>
+        ${body}
+      </div>
+    </div>`;
+}
+
+// ── Predictability Index: share of the field who called the result ──────
+function renderPredictability(matches) {
+  const items = (matches || []).filter(m => m.total_preds >= 3)
+    .map(m => ({ m, hit: Math.min(100, (m.exact_pct || 0) + (m.result_pct || 0)) }))
+    .sort((a, b) => b.hit - a.hit);
+  if (items.length < 2) return "";
+  const n = items.length;
+  const body = items.map((it, i) => {
+    const m = it.m, hit = it.hit;
+    const tag = i === 0 ? `<span class="pi-tag">banker</span>` : i === n - 1 ? `<span class="pi-tag">banana skin</span>` : "";
+    const color = hit >= 70 ? "var(--phosphor)" : hit >= 40 ? "var(--mustard)" : "var(--signal-red)";
+    return `
+      <div class="pi-row">
+        <div class="pi-top"><span class="match">${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)}${tag}</span><span class="pct" style="color:${color}">${hit}%</span></div>
+        <div class="pi-track"><div class="pi-fill" style="width:${hit}%;background:${color}"></div></div>
+      </div>`;
+  }).join("");
+  return `
+    <div class="gn-card">
+      <div class="gn-head"><h2>🎯 Predictability Index</h2><span class="sub">Share who called the result</span></div>
+      <div class="gn-body">${body}</div>
+    </div>`;
+}
+
+// ── Snakes & Ladders: biggest climb and fall of the day ─────────────────
+function renderSnakesLadders(d) {
+  const c = d.top_climber, f = d.top_faller;
+  const rows = [];
+  if (c && c.delta > 0) {
+    rows.push(`<div class="sl-row"><span class="sl-icon">🪜</span><span class="sl-name">${esc(c.name)}</span><span class="sl-move mv-up">▲ ${c.delta} place${c.delta !== 1 ? "s" : ""}</span><span class="sl-new">→ ${c.rank_now ? ordinal(c.rank_now) : "—"}</span></div>`);
+  }
+  if (f && f.delta < 0) {
+    const dn = Math.abs(f.delta);
+    rows.push(`<div class="sl-row"><span class="sl-icon">🐍</span><span class="sl-name">${esc(f.name)}</span><span class="sl-move mv-down">▼ ${dn} place${dn !== 1 ? "s" : ""}</span><span class="sl-new">→ ${f.rank_now ? ordinal(f.rank_now) : "—"}</span></div>`);
+  }
+  if (!rows.length) return "";
+  return `
+    <div class="gn-card">
+      <div class="gn-head"><h2>🎲 Snakes &amp; Ladders</h2><span class="sub">Biggest climb &amp; fall</span></div>
+      <div class="gn-body">${rows.join("")}</div>
+    </div>`;
+}
+
 // ── Main render ────────────────────────────────────────────────────────
 async function load() {
   const content = document.getElementById("content");
@@ -1329,13 +1503,20 @@ async function load() {
 
     let html = "";
 
+    // Persons of Interest — pinned at the top: you + your favourites,
+    // sorted by current rank. The unique-to-Guff content leads the page.
+    if (data.favourites_table && data.favourites_table.length > 1) {
+      html += renderFavouritesTable(data.favourites_table);
+    }
+
     if (data.yesterday) {
       const d = data.yesterday;
       const items = buildYesterdayItems(d, standings).slice(0, 4); // 3–5 tight bullets
       const strip = renderScoresStrip(d.matches);
-      const rivalsHtml = (data.your_rivals_day && data.your_rivals_day.length)
-        ? renderRivalsDay(data.your_rivals_day) : "";
-      html += renderGuffSection(d.heading, d.label, strip, items, rivalsHtml);
+      html += renderGuffSection(d.heading, d.label, strip, items, "");
+      // Guff Numbers — charts derived from the field's own predictions.
+      const charts = renderWisdomOfGuff(d.matches) + renderPredictability(d.matches) + renderSnakesLadders(d);
+      if (charts) html += `<div class="section-rule">The Guff Numbers</div>${charts}`;
     }
 
     if (data.upcoming) {
