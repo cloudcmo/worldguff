@@ -423,6 +423,7 @@ exports.handler = async (event) => {
   // ── YESTERDAY: build match recaps & movement table ────────────────
   let yesterday = null;
   let yourRivalsDay = null;
+  let favouritesTable = null;
 
   if (yesterdayKey) {
     const dayMatches = completedByDate[yesterdayKey].sort(
@@ -517,6 +518,7 @@ exports.handler = async (event) => {
           dominantResult === "H" ? f.team_a :
           dominantResult === "A" ? f.team_b :
           "Draw",
+        result_counts: counts,
         total_goals: actualA + actualB,
       };
     });
@@ -679,6 +681,35 @@ exports.handler = async (event) => {
             };
           })
           .filter(Boolean);
+
+        // Combined mini league table: you + favourites, sorted by current
+        // rank. Reuses the maps already built above; purely additive.
+        const youPlayer = playerById[user.player_id];
+        const youRow = {
+          is_you: true,
+          player_id: user.player_id,
+          screen_name: youPlayer ? youPlayer.screen_name : "You",
+          real_name: youPlayer ? (youPlayer.real_name || "") : "",
+          rank: yourRankNow || null,
+          total_points: playerPointsMap[user.player_id] || 0,
+          rank_change: (yourRankBefore || 0) - (yourRankNow || 0),
+          points_yesterday: yourPoints,
+          bullseyes_yesterday: yourBullseyes,
+        };
+        const rivalRows = yourRivalsDay.map((r) => ({
+          is_you: false,
+          player_id: r.player_id,
+          screen_name: r.screen_name,
+          real_name: r.real_name,
+          rank: r.rank_now,
+          total_points: playerPointsMap[r.player_id] || 0,
+          rank_change: r.rank_change,
+          points_yesterday: r.points_yesterday,
+          bullseyes_yesterday: r.bullseyes_yesterday,
+        }));
+        favouritesTable = [youRow, ...rivalRows].sort(
+          (a, b) => (a.rank || 9999) - (b.rank || 9999)
+        );
       }
     }
   }
@@ -851,6 +882,7 @@ exports.handler = async (event) => {
     yesterday,
     upcoming,
     your_rivals_day: yourRivalsDay,
+    favourites_table: favouritesTable,
     standings_context: standingsContext,
     has_anything: !!(yesterday || upcoming),
   });
