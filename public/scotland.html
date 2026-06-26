@@ -298,7 +298,10 @@
 
 <script src="/js/app.js"></script>
 <script>
-buildNav(); // public page — shareable, no login required
+// Members-only page: the whole Scotland page (commandments + the "what you
+// lot reckoned" breakdowns) is for logged-in players only.
+const user = requireAuth();
+buildNav();
 
 // ── The nine commandments, mapped to real fixtures ─────────────────────
 // Each condition is one or more (fixture, outcome) sub-tests, combined with
