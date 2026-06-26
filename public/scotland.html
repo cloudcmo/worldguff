@@ -600,19 +600,22 @@ document.addEventListener("visibilitychange", () => {
 // The Scotland page is public; this breakdown only loads for logged-in
 // players (the endpoint is auth-gated). The two questions are auto-detected
 // by wording — pin a gp_id below to override if the matcher ever misses.
-const GP_ROUND_ID = "";     // round-exit question
-const GP_SCOTSMAN_ID = "";  // "Scotsman in the second round" question
+// The round-exit prediction lives in general_predictions (gp004); the
+// "Scotsman in the second round" question is a Poll (p06, separate tab).
+// Both are pinned by id, with a wording fallback if the ids ever change.
+const GP_ROUND_ID = "gp004";    // "How far will Scotland get" (general prediction)
+const POLL_SCOTSMAN_ID = "p06"; // "...Scotsman in the second round..." (poll)
 
 function gpPickRound(qs) {
-  if (GP_ROUND_ID) return qs.find(q => q.gp_id === GP_ROUND_ID);
+  if (GP_ROUND_ID) { const m = qs.find(q => q.gp_id === GP_ROUND_ID); if (m) return m; }
   return qs.find(q =>
     q.answer_type === "choice" &&
     /scot(land|s)/i.test(q.question) &&
     /(go(ing)? out|knock|out in|exit|reach|how far|stage|round)/i.test(q.question));
 }
-function gpPickScotsman(qs) {
-  if (GP_SCOTSMAN_ID) return qs.find(q => q.gp_id === GP_SCOTSMAN_ID);
-  return qs.find(q => /scotsman/i.test(q.question));
+function pollPickScotsman(polls) {
+  if (POLL_SCOTSMAN_ID) { const m = polls.find(p => p.poll_id === POLL_SCOTSMAN_ID); if (m) return m; }
+  return polls.find(p => /scotsman/i.test(p.question));
 }
 
 function gpRenderRoundChart(q) {
@@ -660,15 +663,18 @@ function gpRenderBreakdown(q, title) {
 }
 
 async function loadGpBreakdown() {
-  if (!getToken()) return; // members only — public visitors don't see names
-  let d;
-  try { d = await api("/gp-results"); } catch (e) { return; }
-  const qs = (d && d.questions) || [];
-  const roundQ = gpPickRound(qs);
-  const scotsmanQ = gpPickScotsman(qs);
+  if (!getToken()) return; // members only — page is gated anyway
+  // Round-exit prediction comes from general_predictions; the Scotsman
+  // question is a poll — fetch both, tolerate either failing.
+  const [gp, pl] = await Promise.all([
+    api("/gp-results").catch(() => null),
+    api("/poll-results").catch(() => null),
+  ]);
+  const roundQ = gp && gp.questions ? gpPickRound(gp.questions) : null;
+  const scotsmanPoll = pl && pl.polls ? pollPickScotsman(pl.polls) : null;
   let html = "";
   if (roundQ) html += gpRenderRoundChart(roundQ);
-  if (scotsmanQ) html += gpRenderBreakdown(scotsmanQ, "A Scotsman in the second round");
+  if (scotsmanPoll) html += gpRenderBreakdown(scotsmanPoll, "A Scotsman in the second round");
   if (!html) return;
   const el = document.getElementById("gp-breakdown");
   if (!el) return;
