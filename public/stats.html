@@ -1014,7 +1014,7 @@ function buildYesterdayItems(d, standings) {
     used.add(callers[0]);
     add(
       `Shock: ${m.team_a} ${m.score_a}–${m.score_b} ${m.team_b}`,
-      `${m.consensus_pct}% of the field backed ${esc(m.consensus_label)}. ${callerLine} GuffBot records the result without comment.`
+      `${m.consensus_pct}% of the field backed ${esc(m.consensus_label)}. ${callerLine}`
     );
   }
 
@@ -1029,7 +1029,7 @@ function buildYesterdayItems(d, standings) {
       : s.rank_now ? `Holds at ${ordinal(s.rank_now)}.` : "";
     add(
       `${s.name}'s day`,
-      `<strong>${s.points_today}</strong> points — the best return of the day. ${moveStr} GuffBot notes the performance with grudging approval.`
+      `<strong>${s.points_today}</strong> points — the best return of the day. ${moveStr}`
     );
   }
 
@@ -1046,22 +1046,22 @@ function buildYesterdayItems(d, standings) {
       if (gap === 0 && R) {
         add(
           `Deadlock at the top`,
-          `<strong>${esc(L.screen_name)}</strong> and <strong>${esc(R.screen_name)}</strong> are tied on ${L.points} points. GuffBot cannot decide who to be irritated by.`
+          `<strong>${esc(L.screen_name)}</strong> and <strong>${esc(R.screen_name)}</strong> are tied on ${L.points} points.`
         );
       } else if (gap >= 10) {
         add(
           `${esc(L.screen_name)} pulling away`,
-          `The lead is now <strong>${gap} points</strong>. ${R ? `<strong>${esc(R.screen_name)}</strong> is the nearest challenger.` : ""} GuffBot notes the gap is becoming structural.`
+          `The lead is now <strong>${gap} points</strong>. ${R ? `<strong>${esc(R.screen_name)}</strong> is the nearest challenger.` : ""}`
         );
       } else if (gap <= 3 && R) {
         add(
           `${esc(R.screen_name)} closing in`,
-          `Just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> separates <strong>${esc(L.screen_name)}</strong> from <strong>${esc(R.screen_name)}</strong>. The title race is entirely alive. GuffBot is interested.`
+          `Just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> separates <strong>${esc(L.screen_name)}</strong> from <strong>${esc(R.screen_name)}</strong>. The title race is entirely alive.`
         );
       } else {
         add(
           `The table`,
-          `<strong>${esc(L.screen_name)}</strong> leads by ${gap}. ${top5.length >= 5 ? `Five Guffers are within <strong>${spread5}</strong> points of the top.` : ""} GuffBot recommends paying attention.`
+          `<strong>${esc(L.screen_name)}</strong> leads by ${gap}. ${top5.length >= 5 ? `Five Guffers are within <strong>${spread5}</strong> points of the top.` : ""}`
         );
       }
     }
@@ -1080,7 +1080,7 @@ function buildYesterdayItems(d, standings) {
         const scoreStr = match ? ` — ${esc(match.team_a)} ${match.score_a}–${match.score_b} ${esc(match.team_b)}` : "";
         add(
           `One bullseye`,
-          `<strong>${esc(topBullseye)}</strong>${rankStr} was the only Guffer to nail an exact score${scoreStr}. GuffBot recommends a moment of appreciation.`
+          `<strong>${esc(topBullseye)}</strong>${rankStr} was the only Guffer to nail an exact score${scoreStr}.`
         );
       } else {
         const others = allBullseyes.filter(n => n !== topBullseye);
@@ -1091,7 +1091,7 @@ function buildYesterdayItems(d, standings) {
           : ` and ${others.length} others`;
         add(
           `${allBullseyes.length} exact scores`,
-          `<strong>${esc(topBullseye)}</strong>${rankStr}${otherStr} called the exact score${allBullseyes.length !== 1 ? " yesterday" : ""}. GuffBot approves of precision.`
+          `<strong>${esc(topBullseye)}</strong>${rankStr}${otherStr} called the exact score${allBullseyes.length !== 1 ? " yesterday" : ""}.`
         );
       }
     }
@@ -1102,7 +1102,7 @@ function buildYesterdayItems(d, standings) {
   if (hardest && hardest.missed_pct >= 60 && items.length < 5) {
     add(
       `The one nobody got`,
-      `${esc(hardest.team_a)} ${hardest.score_a}–${hardest.score_b} ${esc(hardest.team_b)}. ${hardest.missed_pct}% of predictions missed the result entirely. GuffBot declines to elaborate.`
+      `${esc(hardest.team_a)} ${hardest.score_a}–${hardest.score_b} ${esc(hardest.team_b)}. ${hardest.missed_pct}% of predictions missed the result entirely.`
     );
   }
 
@@ -1114,7 +1114,7 @@ function buildYesterdayItems(d, standings) {
       : "Nobody called the score.";
     add(
       `${m.total_goals} goals`,
-      `${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)} delivered the day's most eventful ninety minutes. ${exactStr} GuffBot was not disappointed.`
+      `${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)} delivered the day's most eventful ninety minutes. ${exactStr}`
     );
   }
 
@@ -1122,7 +1122,7 @@ function buildYesterdayItems(d, standings) {
   if (d.zero_count > 0 && items.length < 5) {
     add(
       `${d.zero_count} Guffer${d.zero_count !== 1 ? "s" : ""} blanked`,
-      `${d.zero_count === 1 ? "One Guffer" : `${d.zero_count} Guffers`} predicted every match and scored nothing. GuffBot records this without satisfaction.`
+      `${d.zero_count === 1 ? "One Guffer" : `${d.zero_count} Guffers`} predicted every match and scored nothing.`
     );
   }
 
@@ -1156,7 +1156,7 @@ function buildTodayItems(d, standings) {
     }
     add(
       `The match that splits the room`,
-      `${esc(m.team_a)} v ${esc(m.team_b)}: ${counts.H} backing ${esc(m.team_a)}, ${counts.D} draw, ${counts.A} backing ${esc(m.team_b)}.${rivalLine} GuffBot finds no consensus to approve of.`
+      `${esc(m.team_a)} v ${esc(m.team_b)}: ${counts.H} backing ${esc(m.team_a)}, ${counts.D} draw, ${counts.A} backing ${esc(m.team_b)}.${rivalLine}`
     );
   }
 
@@ -1179,14 +1179,14 @@ function buildTodayItems(d, standings) {
         const { match: m, pred: lp, pickTeam } = contra;
         add(
           `${esc(leaderName)} backs the underdog`,
-          `The current leader has <strong>${esc(pickTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — against the crowd, who favour <strong>${esc(m.consensus_label)}</strong>. GuffBot notes the courage. GuffBot does not endorse it.`
+          `The current leader has <strong>${esc(pickTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — against the crowd, who favour <strong>${esc(m.consensus_label)}</strong>.`
         );
       } else {
         const scoreLines = leaderPicks.slice(0, 2)
           .map(p => `${esc(p.pickTeam || "a draw")} (${p.pred.pred_a}–${p.pred.pred_b})`).join(" and ");
         add(
           `What ${esc(leaderName)} needs`,
-          `The leader is backing ${scoreLines}. A clean sweep today extends the gap. A bad day hands the chasers an opening. GuffBot is watching.`
+          `The leader is backing ${scoreLines}. A clean sweep today extends the gap. A bad day hands the chasers an opening.`
         );
       }
     }
@@ -1197,10 +1197,10 @@ function buildTodayItems(d, standings) {
     const m = d.banker;
     usedMatches.add(m.fixture_id);
     const caveat = m.consensus_pct >= 85
-      ? "GuffBot notes this level of consensus is statistically precarious."
+      ? "A consensus this heavy is rarely as safe as it looks."
       : m.consensus_pct >= 70
-      ? "GuffBot notes that confidence is not the same as accuracy."
-      : "GuffBot records the collective wisdom without endorsing it.";
+      ? "Confidence is not the same as accuracy."
+      : "A soft majority, no more.";
     add(
       `The banker`,
       `<strong>${m.consensus_pct}%</strong> of Guffers are backing ${esc(m.consensus_label)} in ${esc(m.team_a)} v ${esc(m.team_b)}. ${caveat} Kick-off: ${esc(m.kickoff_time)}.`
@@ -1212,8 +1212,8 @@ function buildTodayItems(d, standings) {
   if (dps.length > 0 && items.length < 5) {
     const dp = dps[0];
     const submittedLine = dp.coverage_pct < 100
-      ? `${100 - dp.coverage_pct}% of Guffers have not submitted. GuffBot notes the window is closing.`
-      : "All predictions are in. GuffBot approves.";
+      ? `${100 - dp.coverage_pct}% of Guffers have not submitted. The window is closing.`
+      : "All predictions are in.";
     add(
       `Double points: ${esc(dp.team_a)} v ${esc(dp.team_b)}`,
       `This fixture carries <strong>double points</strong>. ${submittedLine}`
@@ -1227,7 +1227,7 @@ function buildTodayItems(d, standings) {
     const matchWord = d.matches.length === 1 ? "match" : `${d.matches.length} matches`;
     add(
       `What's at stake`,
-      `${matchWord.charAt(0).toUpperCase() + matchWord.slice(1)} today, ${gap <= 5 ? `with just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> between ${esc(L.screen_name)} and ${esc(standings.runner_up ? standings.runner_up.screen_name : "second place")}. This can move quickly.` : `with <strong>${esc(L.screen_name)}</strong> leading by ${gap}. Results today will either entrench the lead or open it up.`} GuffBot is watching.`
+      `${matchWord.charAt(0).toUpperCase() + matchWord.slice(1)} today, ${gap <= 5 ? `with just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> between ${esc(L.screen_name)} and ${esc(standings.runner_up ? standings.runner_up.screen_name : "second place")}. This can move quickly.` : `with <strong>${esc(L.screen_name)}</strong> leading by ${gap}. Results today will either entrench the lead or open it up.`}`
     );
   }
 
@@ -1252,7 +1252,7 @@ function buildTodayItems(d, standings) {
         usedPlayers.add(r.screen_name);
         add(
           `${esc(r.screen_name)}'s gamble`,
-          `<strong>${esc(r.screen_name)}</strong> (${ordinal(r.rank)}) has backed <strong>${esc(oppTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — going against ${m.result_pct[dominant]}% of the field. GuffBot notes the move. Kick-off decides.`
+          `<strong>${esc(r.screen_name)}</strong> (${ordinal(r.rank)}) has backed <strong>${esc(oppTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — going against ${m.result_pct[dominant]}% of the field. Kick-off decides.`
         );
         break;
       }
