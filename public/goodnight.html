@@ -30,6 +30,7 @@
     .entry-body p{font-family:var(--font-mono);font-size:.94rem;line-height:1.65;color:var(--ink);margin:0 0 1rem;}
     .entry-body p:last-child{margin-bottom:0;}
     .entry-body strong{color:var(--ink);font-weight:700;}
+    .entry-body .guffer{color:var(--phosphor);font-weight:600;}
     .entry-body em{font-style:italic;color:var(--ink);}
     .entry-body h2,.entry-body h3{font-family:var(--font-display);font-weight:700;color:var(--ink);font-size:1.05rem;letter-spacing:.02em;margin:1.4rem 0 .6rem;}
     .entry-body blockquote{border-left:3px solid var(--mustard);margin:1rem 0;padding:.2rem 0 .2rem .9rem;color:var(--ink-mute);}
@@ -68,6 +69,7 @@
       s = s.replace(/`([^`]+)`/g,"<code>$1</code>");
       s = s.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
       s = s.replace(/\*([^*]+)\*/g,"<em>$1</em>");
+      s = s.replace(/\{\{([^}]+)\}\}/g,'<span class="guffer">$1</span>'); // guffer names
       return s;
     }
     function renderMarkdown(md){
