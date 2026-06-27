@@ -3072,3 +3072,26 @@ button.pred-status-error:hover {
   .notify-actions { width: 100%; }
   .notify-actions .btn { flex: 1 1 0; }
 }
+/* Close (×) tucks the off-state card down to the foot of the page. */
+.notify-card { position: relative; }
+.notify-close {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.4rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--ink-faint);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  border-radius: var(--r-tight);
+}
+.notify-close:hover { color: var(--ink); background: var(--bg-recess); }
+/* Tucked at the foot of the page: quieter, with a little breathing room above. */
+.notify-card.is-tucked { opacity: 0.9; margin-top: 1.25rem; }

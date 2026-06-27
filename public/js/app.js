@@ -697,28 +697,65 @@ function _urlBase64ToUint8Array(base64String) {
 }
 
 let _pushCfg = undefined; // undefined = not fetched, null = fetch failed
+let _notifySlots = null;  // { topId, bottomId } — remembered for re-placement
 
-async function initNotify(containerId) {
-  const card = document.getElementById(containerId);
-  if (!card) return;
+// Per-device flag: the user tucked the (off) card away to the page foot.
+function notifyDismissed() {
+  try { return localStorage.getItem("wg_notify_demoted") === "1"; } catch (e) { return false; }
+}
+function setNotifyDismissed(v) {
+  try { v ? localStorage.setItem("wg_notify_demoted", "1") : localStorage.removeItem("wg_notify_demoted"); } catch (e) {}
+}
+
+// initNotify(topId, bottomId): renders the "🔔 Post-match notifications"
+// lozenge. It only sits in the prominent top slot while notifications are OFF
+// and the user hasn't tucked it away; once ON (or tucked) it drops to the
+// bottom slot. Passing a single id keeps the old single-slot behaviour.
+async function initNotify(topId, bottomId) {
+  bottomId = bottomId || topId;
+  _notifySlots = { topId, bottomId };
+  const topEl = document.getElementById(topId);
+  const botEl = bottomId === topId ? topEl : document.getElementById(bottomId);
+  if (!topEl && !botEl) return;
+  const clearBoth = () => { if (topEl) topEl.innerHTML = ""; if (botEl && botEl !== topEl) botEl.innerHTML = ""; };
+
   const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   if (!supported) {
-    // iOS only allows web push for the installed PWA.
-    card.innerHTML = `<div class="notify-card"><div class="notify-text"><strong>🔔 Post-match notifications</strong><br><span class="notify-sub">Add World Guff to your home screen to get post-match pings. <a href="/add-to-home">How →</a></span></div></div>`;
+    // iOS only allows web push for the installed PWA. Show the hint in the top
+    // slot (informational, not a live toggle); clear the bottom.
+    if (botEl && botEl !== topEl) botEl.innerHTML = "";
+    if (topEl) topEl.innerHTML = `<div class="notify-card"><div class="notify-text"><strong>🔔 Post-match notifications</strong><br><span class="notify-sub">Add World Guff to your home screen to get post-match pings. <a href="/add-to-home">How →</a></span></div></div>`;
     return;
   }
   if (_pushCfg === undefined) {
     try { _pushCfg = await api("/push-subscribe"); } catch (e) { _pushCfg = null; }
   }
-  if (!_pushCfg || !_pushCfg.vapid_ready || !_pushCfg.public_key) { card.innerHTML = ""; return; }
-  renderNotify(containerId, !!_pushCfg.subscribed);
+  if (!_pushCfg || !_pushCfg.vapid_ready || !_pushCfg.public_key) { clearBoth(); return; }
+  placeNotify(!!_pushCfg.subscribed);
 }
 
-function renderNotify(containerId, on) {
+// Decide which slot the card belongs in and render it there, clearing the
+// other. Bottom when ON or tucked away; top (prominent) otherwise.
+function placeNotify(on) {
+  if (!_notifySlots) return;
+  const { topId, bottomId } = _notifySlots;
+  const atBottom = on || notifyDismissed();
+  const targetId = atBottom ? bottomId : topId;
+  const otherId = atBottom ? topId : bottomId;
+  if (otherId !== targetId) {
+    const other = document.getElementById(otherId);
+    if (other) other.innerHTML = "";
+  }
+  renderNotify(targetId, on, atBottom);
+}
+
+function renderNotify(containerId, on, atBottom) {
   const card = document.getElementById(containerId);
   if (!card) return;
+  // The × (tuck away) only shows when the card is OFF and still prominent.
+  const showClose = !on && !atBottom;
   card.innerHTML = `
-    <div class="notify-card ${on ? "on" : ""}">
+    <div class="notify-card ${on ? "on" : ""}${atBottom ? " is-tucked" : ""}">
       <div class="notify-text">
         <strong>🔔 Post-match notifications</strong><br>
         <span class="notify-sub">${on
@@ -729,11 +766,14 @@ function renderNotify(containerId, on) {
         <button class="btn notify-btn" id="${containerId}-btn">${on ? "Turn off" : "Turn on"}</button>
         ${on ? `<button class="btn notify-test" id="${containerId}-test">Send a test</button>` : ""}
       </div>
+      ${showClose ? `<button class="notify-close" id="${containerId}-close" aria-label="Move to bottom of page" title="Tuck away">×</button>` : ""}
     </div>`;
   const btn = document.getElementById(containerId + "-btn");
   if (btn) btn.onclick = on ? () => disableNotify(containerId) : () => enableNotify(containerId);
   const test = document.getElementById(containerId + "-test");
   if (test) test.onclick = () => testNotify(test);
+  const close = document.getElementById(containerId + "-close");
+  if (close) close.onclick = () => { setNotifyDismissed(true); placeNotify(on); };
 }
 
 async function testNotify(btn) {
@@ -761,7 +801,7 @@ async function enableNotify(containerId) {
   if (btn) { btn.disabled = true; btn.textContent = "…"; }
   try {
     const perm = await Notification.requestPermission();
-    if (perm !== "granted") { toast("Notifications are blocked in your browser settings", "error"); renderNotify(containerId, false); return; }
+    if (perm !== "granted") { toast("Notifications are blocked in your browser settings", "error"); placeNotify(false); return; }
     const reg = await navigator.serviceWorker.register("/sw.js");
     await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
@@ -774,10 +814,10 @@ async function enableNotify(containerId) {
     await api("/push-subscribe", { method: "POST", body: JSON.stringify({ subscription: sub.toJSON ? sub.toJSON() : sub }) });
     if (_pushCfg) _pushCfg.subscribed = true;
     toast("Notifications on 🔔");
-    renderNotify(containerId, true);
+    placeNotify(true);  // drops the card to the bottom slot
   } catch (e) {
     toast("Couldn't enable notifications: " + e.message, "error");
-    renderNotify(containerId, false);
+    placeNotify(false);
   }
 }
 
@@ -793,9 +833,9 @@ async function disableNotify(containerId) {
     }
     if (_pushCfg) _pushCfg.subscribed = false;
     toast("Notifications off");
-    renderNotify(containerId, false);
+    placeNotify(false);  // back up to the top slot unless tucked away
   } catch (e) {
     toast("Couldn't turn off notifications: " + e.message, "error");
-    renderNotify(containerId, true);
+    placeNotify(true);
   }
 }
