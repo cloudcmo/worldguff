@@ -77,6 +77,7 @@
     }
     .article-body p { margin: 0 0 16px; }
     .article-body a { color: #b16b3c; }
+    .article-body .guffer { color: var(--phosphor); font-weight: 600; }
     .article-body img { max-width: 100%; height: auto; border-radius: 4px; margin: 16px 0; }
     .article-body blockquote {
       border-left: 3px solid #e8a73c;
@@ -315,6 +316,8 @@
       // Bold then italic (bold first so it doesn't get eaten by italics)
       s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
       s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      // Guffer names: {{Name}} → coloured span
+      s = s.replace(/\{\{([^}]+)\}\}/g, '<span class="guffer">$1</span>');
       return s;
     }
 
