@@ -402,6 +402,17 @@ exports.handler = async (event) => {
     }
   }
 
+  // ── Adaptive caching ────────────────────────────────────────────────
+  // The board only moves while a match is live (or just after, as points are
+  // written). Cache long when nothing's on, short during/near a match, and
+  // always serve the edge copy instantly via stale-while-revalidate so a cold
+  // cache never makes the visitor wait on a Google Sheets read.
+  const liveOrSoon = inPlay.length > 0 ||
+    liveFixturesAll.some((f) => {
+      const ko = Date.parse(f.kickoff_utc);
+      return !isNaN(ko) && ko > nowMs && ko < nowMs + 5400000; // within 90 min
+    });
+  const ttl = liveOrSoon ? 30 : 600;
   return respond(
     200,
     {
@@ -413,8 +424,8 @@ exports.handler = async (event) => {
       game_day_match_count: gameDayMatchCount,
     },
     {
-      "Cache-Control": "public, max-age=30, s-maxage=60",
-      "Netlify-CDN-Cache-Control": "public, s-maxage=60",
+      "Cache-Control": `public, max-age=${liveOrSoon ? 15 : 120}, s-maxage=${ttl}, stale-while-revalidate=600`,
+      "Netlify-CDN-Cache-Control": `public, s-maxage=${ttl}, stale-while-revalidate=600`,
     }
   );
 };

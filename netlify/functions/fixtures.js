@@ -45,5 +45,22 @@ exports.handler = async (event) => {
     byStage[f.stage].push(f);
   }
 
-  return respond(200, { fixtures: live, by_stage: byStage });
+  // ── Adaptive caching ────────────────────────────────────────────────
+  // Fixture data only changes while a match is in play (scores) or when the
+  // schedule shifts. So cache long when nothing's on, short during/near a
+  // match, and always serve the edge copy instantly via stale-while-
+  // revalidate (the user never waits on a cold Google Sheets read).
+  const nowMs = now.getTime();
+  const liveOrSoon = fixtures.some((f) => {
+    const ko = Date.parse(f.kickoff_utc);
+    if (isNaN(ko)) return false;
+    const hasFinal = f.score_a !== "" && f.score_b !== "";
+    return (!hasFinal && ko <= nowMs && ko > nowMs - 9000000) // in play (≤2.5h since KO)
+        || (ko > nowMs && ko < nowMs + 5400000);              // kicks off within 90 min
+  });
+  const ttl = liveOrSoon ? 30 : 600;
+  return respond(200, { fixtures: live, by_stage: byStage }, {
+    "Cache-Control": `public, max-age=${liveOrSoon ? 15 : 120}, s-maxage=${ttl}, stale-while-revalidate=600`,
+    "Netlify-CDN-Cache-Control": `public, s-maxage=${ttl}, stale-while-revalidate=600`,
+  });
 };
