@@ -28,9 +28,19 @@
   status = 200
 
 [[redirects]]
-  from = "/archive"
-  to = "/archive.html"
+  from = "/goodnight"
+  to = "/goodnight.html"
   status = 200
+
+[[redirects]]
+  from = "/archive"
+  to = "/goodnight.html"
+  status = 301
+
+[[redirects]]
+  from = "/archive.html"
+  to = "/goodnight.html"
+  status = 301
 
 [[redirects]]
   from = "/add-to-home"
@@ -50,8 +60,9 @@
 [functions]
   included_files = ["articles/**"]
 
-[functions."_snapshot"]
-  schedule = "0 6 * * *"
+# Daily Guff snapshots retired — "Goodnight" replaces the old archive, so no
+# new daily editions are generated. The _snapshot function stays deployable for
+# manual/backfill use, but no longer runs on a schedule.
 
 [functions."sync-scores"]
   schedule = "* * * * *"

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Goodnight · World Guff</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .gn-wrap{max-width:640px;margin:0 auto;padding:0 1rem 4rem;}
+    .gn-masthead{border-bottom:2px solid var(--line);padding:1.5rem 0 1.1rem;margin-bottom:.5rem;}
+    .gn-title{font-family:var(--font-display);font-weight:900;font-size:clamp(2.2rem,8vw,2.8rem);letter-spacing:.14em;text-transform:uppercase;margin:0;color:var(--ink);}
+    .gn-title .moon{color:var(--mustard);}
+    .gn-tagline{font-family:var(--font-mono);font-size:.84rem;line-height:1.55;color:var(--ink-mute);margin-top:.7rem;}
+    .gn-loading,.gn-empty{font-family:var(--font-mono);color:var(--ink-mute);text-align:center;padding:3rem 1rem;}
+
+    .entry{padding:2rem 0 1.6rem;border-bottom:1px solid var(--line);}
+    .entry:last-child{border-bottom:none;}
+    .entry-eyebrow{display:flex;align-items:center;gap:.55rem;font-family:var(--font-mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:.55rem;}
+    .entry-eyebrow .dot{color:var(--signal-red);}
+    .entry-eyebrow .dot.retro{color:var(--lavender);}
+    .entry-head{display:flex;align-items:center;gap:.7rem;margin:0 0 .25rem;}
+    .entry-flag{font-size:2rem;line-height:1;}
+    .entry-title{font-family:var(--font-display);font-weight:900;font-size:1.5rem;letter-spacing:.03em;color:var(--ink);margin:0;}
+    .entry-link{margin-left:auto;font-family:var(--font-mono);font-size:.7rem;color:var(--ink-faint);text-decoration:none;border:1px solid var(--line);border-radius:var(--r-pill);padding:.2rem .6rem;flex-shrink:0;}
+    .entry-link:hover{color:var(--ink);border-color:var(--line-strong);}
+    .entry-standfirst{font-family:var(--font-mono);font-size:.84rem;color:var(--ink-mute);font-style:italic;margin:.2rem 0 0;}
+
+    .entry-body{margin-top:1rem;}
+    .entry-body p{font-family:var(--font-mono);font-size:.94rem;line-height:1.65;color:var(--ink);margin:0 0 1rem;}
+    .entry-body p:last-child{margin-bottom:0;}
+    .entry-body strong{color:var(--ink);font-weight:700;}
+    .entry-body em{font-style:italic;color:var(--ink);}
+    .entry-body h2,.entry-body h3{font-family:var(--font-display);font-weight:700;color:var(--ink);font-size:1.05rem;letter-spacing:.02em;margin:1.4rem 0 .6rem;}
+    .entry-body blockquote{border-left:3px solid var(--mustard);margin:1rem 0;padding:.2rem 0 .2rem .9rem;color:var(--ink-mute);}
+    .entry-body a{color:var(--mustard);}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
+      <nav id="nav-links" class="nav-links"></nav>
+      <div id="nav-user"></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="gn-wrap">
+      <div class="gn-masthead">
+        <h1 class="gn-title">Good<span class="moon">night</span></h1>
+        <p class="gn-tagline">World Guff's roll of the fallen. As each nation goes out, we mark their tournament — and, more to the point, whether you lot saw it coming. Newest at the top.</p>
+      </div>
+      <div id="entries"><div class="gn-loading">Loading the fallen…</div></div>
+    </div>
+  </main>
+
+  <script src="/js/app.js"></script>
+  <script>
+    buildNav(); // public, shareable
+
+    // Minimal markdown → HTML (mirrors article.html). Escape first, then transform.
+    function escapeHtml(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+    function inline(s){
+      s = escapeHtml(s);
+      s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,'<img alt="$1" src="$2">');
+      s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,'<a href="$2">$1</a>');
+      s = s.replace(/`([^`]+)`/g,"<code>$1</code>");
+      s = s.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+      s = s.replace(/\*([^*]+)\*/g,"<em>$1</em>");
+      return s;
+    }
+    function renderMarkdown(md){
+      const blocks = (md||"").replace(/\r\n/g,"\n").split(/\n{2,}/);
+      const out = [];
+      for(let block of blocks){
+        block = block.trim();
+        if(!block) continue;
+        const h = block.match(/^(#{1,3})\s+(.*)$/);
+        if(h){ out.push(`<h${h[1].length+1}>${inline(h[2])}</h${h[1].length+1}>`); continue; }
+        if(block.startsWith("> ")){
+          const inner = block.split("\n").map(l=>l.replace(/^>\s?/,"")).join(" ");
+          out.push(`<blockquote>${inline(inner)}</blockquote>`); continue;
+        }
+        out.push(`<p>${inline(block.replace(/\n/g," "))}</p>`);
+      }
+      return out.join("\n");
+    }
+
+    function fmtDate(d){
+      if(!d) return "";
+      return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+    }
+
+    function entryHtml(a, markdown){
+      const retro = a.type === "retrospective";
+      const eyebrow = retro ? "Retrospective" : "Goodnight";
+      const flag = a.flag ? `<span class="entry-flag">${a.flag}</span>` : (retro ? `<span class="entry-flag">🏆</span>` : "");
+      const standfirst = a.standfirst ? `<p class="entry-standfirst">${escapeHtml(a.standfirst)}</p>` : "";
+      return `
+        <article class="entry" id="${a.slug}">
+          <div class="entry-eyebrow"><span class="dot${retro?" retro":""}">●</span> ${eyebrow} · ${fmtDate(a.date)}</div>
+          <div class="entry-head">
+            ${flag}
+            <h2 class="entry-title">${escapeHtml(a.title)}</h2>
+            <a class="entry-link" href="#${a.slug}" title="Link to this entry">🔗</a>
+          </div>
+          ${standfirst}
+          <div class="entry-body">${renderMarkdown(markdown)}</div>
+        </article>`;
+    }
+
+    async function load(){
+      const root = document.getElementById("entries");
+      try {
+        const listRes = await fetch("/api/archive");
+        if(!listRes.ok) throw new Error("list");
+        const { articles } = await listRes.json();
+
+        // Goodnight = team send-offs + the retrospective(s). The old daily
+        // snapshots are deliberately excluded.
+        const entries = (articles||[])
+          .filter(a => a.type === "goodnight" || a.type === "retrospective")
+          .sort((a,b) => (b.date||"").localeCompare(a.date||""));
+
+        if(!entries.length){ root.innerHTML = `<div class="gn-empty">Nobody's gone out yet. Lucky them.</div>`; return; }
+
+        // Fetch each body in parallel, preserving order.
+        const bodies = await Promise.all(entries.map(a =>
+          fetch(`/api/archive?slug=${encodeURIComponent(a.slug)}`)
+            .then(r => r.ok ? r.json() : null)
+            .then(d => (d && d.markdown) || "")
+            .catch(() => "")
+        ));
+
+        root.innerHTML = entries.map((a,i) => entryHtml(a, bodies[i])).join("");
+
+        // If the URL carries an anchor, jump to it now the content exists.
+        if(location.hash){
+          const el = document.getElementById(location.hash.slice(1));
+          if(el) el.scrollIntoView();
+        }
+      } catch(e){
+        root.innerHTML = `<div class="gn-empty">Couldn't load Goodnight. Try again in a moment.</div>`;
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

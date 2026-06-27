@@ -1,5 +1,13 @@
 [
   {
+    "slug": "goodnight-haiti",
+    "type": "goodnight",
+    "flag": "🇭🇹",
+    "title": "Goodnight, Haiti",
+    "date": "2026-06-24",
+    "standfirst": "Three played, three lost — and only one of you saw any of it coming."
+  },
+  {
     "slug": "welcome-to-the-archive",
     "type": "article",
     "title": "Welcome to the Archive",
