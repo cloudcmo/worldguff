@@ -521,6 +521,14 @@ exports.handler = async (event) => {
     };
   }
 
+  // Personalised → private (browser-only) cache. Your scores only change
+  // while a match is live, so cache short during/near a match, longer when
+  // nothing's on; serve stale instantly so a refresh never waits on Sheets.
+  const nowMs = Date.now();
+  const liveOrSoon = liveFixtureIds.size > 0 || fixtures.some((f) => {
+    const ko = Date.parse(f.kickoff_utc);
+    return !isNaN(ko) && ko > nowMs && ko < nowMs + 5400000;
+  });
   return respond(200, {
     player: {
       screen_name: user.screen_name,
@@ -535,5 +543,5 @@ exports.handler = async (event) => {
     in_play: inPlay,
     polls: myPollFeed,
     chart_data: chartData,
-  });
+  }, { "Cache-Control": `private, max-age=${liveOrSoon ? 15 : 60}, stale-while-revalidate=300` });
 };

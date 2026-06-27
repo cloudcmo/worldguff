@@ -273,8 +273,8 @@ exports.handler = async function (event) {
         // Edge-cache for 15 min: the feed only changes on a sync/recalc, and
         // calendar clients poll slowly anyway. Mirrors the leaderboard's
         // shared-cache approach that keeps us under Google's read quota.
-        "Cache-Control": "public, max-age=900, s-maxage=900",
-        "Netlify-CDN-Cache-Control": "public, s-maxage=900",
+        "Cache-Control": "public, max-age=900, s-maxage=900, stale-while-revalidate=86400",
+        "Netlify-CDN-Cache-Control": "public, s-maxage=900, stale-while-revalidate=86400",
       },
       body,
     };

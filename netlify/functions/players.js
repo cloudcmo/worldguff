@@ -59,9 +59,11 @@ exports.handler = async (event) => {
       a.screen_name.toLowerCase().localeCompare(b.screen_name.toLowerCase())
     );
 
+  // The roster barely changes — private (it carries your favourite flags),
+  // cached a few minutes with instant stale-serving.
   return respond(200, {
     players: list,
     my_favourites_count: myFavouritedIds.size,
     max_favourites: 5,
-  });
+  }, { "Cache-Control": "private, max-age=300, stale-while-revalidate=3600" });
 };

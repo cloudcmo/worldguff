@@ -211,7 +211,7 @@ exports.handler = async (event) => {
     total_goals: totalGoals,
     matches_with_data: matchesWithData,
   }, {
-    "Cache-Control": "public, max-age=60, s-maxage=60",
-    "Netlify-CDN-Cache-Control": "public, s-maxage=60",
+    "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=600",
+    "Netlify-CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=600",
   });
 };

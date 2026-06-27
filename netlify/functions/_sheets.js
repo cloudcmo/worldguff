@@ -1,32 +1,63 @@
-const { google } = require("googleapis");
+// Google Sheets data layer.
+//
+// Talks to the Sheets v4 REST API directly via google-auth-library's JWT
+// client (which carries an authenticated gaxios `request`). This deliberately
+// AVOIDS the full `googleapis` package: that bundle is ~114 MB and dominated
+// Netlify Function COLD-START time — multi-second (sometimes 10–20s) waits
+// just to `require` it before any work happened. google-auth-library + gaxios
+// (already installed, a few hundred KB) do everything we need.
+//
+// The auth client is memoised at module scope, so within a warm container the
+// access token is minted once and reused across invocations, instead of a
+// fresh OAuth handshake on every single read.
 
-function getSheets() {
-  const auth = new google.auth.GoogleAuth({
-    credentials: {
-      client_email: process.env.GOOGLE_CLIENT_EMAIL,
-      private_key: process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, "\n"),
-    },
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
-  });
-  return google.sheets({ version: "v4", auth });
-}
+const { JWT } = require("google-auth-library");
 
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
+const BASE = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}`;
 
-async function getRange(range) {
-  const sheets = getSheets();
-  const res = await sheets.spreadsheets.values.get({
-    spreadsheetId: SHEET_ID,
-    range,
-  });
-  return res.data.values || [];
+// Memoised authenticated client. google-auth-library caches + auto-refreshes
+// the access token on the instance, so reusing the instance avoids repeat
+// token exchanges within a warm Lambda container.
+let _auth;
+function authClient() {
+  if (!_auth) {
+    _auth = new JWT({
+      email: process.env.GOOGLE_CLIENT_EMAIL,
+      key: (process.env.GOOGLE_PRIVATE_KEY || "").replace(/\\n/g, "\n"),
+      scopes: ["https://www.googleapis.com/auth/spreadsheets"],
+    });
+  }
+  return _auth;
+}
+
+const enc = (s) => encodeURIComponent(s);
+
+// One authenticated REST call. `path` is appended to BASE; `query` is a
+// pre-built query string (we build range lists by hand so they serialise as
+// repeated `?ranges=` params, which is what the API expects).
+async function sheetsRequest({ method = "GET", path, query, data }) {
+  let url = BASE + path;
+  if (query) url += (url.includes("?") ? "&" : "?") + query;
+  const res = await authClient().request({ url, method, data });
+  return res.data;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Pull the HTTP status off a googleapis error, however it's shaped.
+// Pull the HTTP status off a gaxios error, however it's shaped. Prefer the
+// real HTTP status on the response over the (sometimes string) error code.
 function errStatus(e) {
-  return Number(e && (e.code || (e.response && e.response.status))) || 0;
+  return (
+    Number(e && e.response && e.response.status) ||
+    Number(e && e.code) ||
+    0
+  );
+}
+
+async function getRange(range) {
+  const data = await sheetsRequest({ path: `/values/${enc(range)}` });
+  return (data && data.values) || [];
 }
 
 // Fetch several ranges in ONE API call. Google counts a batchGet as a single
@@ -37,14 +68,11 @@ function errStatus(e) {
 // `ranges` argument; a missing range yields [].
 async function getRanges(ranges, { retries = 3 } = {}) {
   if (!ranges || !ranges.length) return [];
-  const sheets = getSheets();
+  const query = ranges.map((r) => `ranges=${enc(r)}`).join("&");
   for (let attempt = 0; ; attempt++) {
     try {
-      const res = await sheets.spreadsheets.values.batchGet({
-        spreadsheetId: SHEET_ID,
-        ranges,
-      });
-      const byRange = res.data.valueRanges || [];
+      const data = await sheetsRequest({ path: `/values:batchGet`, query });
+      const byRange = (data && data.valueRanges) || [];
       return ranges.map((_, i) => (byRange[i] && byRange[i].values) || []);
     } catch (e) {
       const status = errStatus(e);
@@ -77,73 +105,64 @@ async function getRanges(ranges, { retries = 3 } = {}) {
 }
 
 async function appendRow(sheet, values) {
-  const sheets = getSheets();
-  await sheets.spreadsheets.values.append({
-    spreadsheetId: SHEET_ID,
-    range: `${sheet}!A1`,
-    valueInputOption: "USER_ENTERED",
-    requestBody: { values: [values] },
+  await sheetsRequest({
+    method: "POST",
+    path: `/values/${enc(`${sheet}!A1`)}:append`,
+    query: "valueInputOption=USER_ENTERED",
+    data: { values: [values] },
   });
 }
 
 async function updateCell(range, value) {
-  const sheets = getSheets();
-  await sheets.spreadsheets.values.update({
-    spreadsheetId: SHEET_ID,
-    range,
-    valueInputOption: "USER_ENTERED",
-    requestBody: { values: [[value]] },
+  await sheetsRequest({
+    method: "PUT",
+    path: `/values/${enc(range)}`,
+    query: "valueInputOption=USER_ENTERED",
+    data: { values: [[value]] },
   });
 }
 
 async function batchUpdate(range, values) {
-  const sheets = getSheets();
-  await sheets.spreadsheets.values.update({
-    spreadsheetId: SHEET_ID,
-    range,
-    valueInputOption: "USER_ENTERED",
-    requestBody: { values },
+  await sheetsRequest({
+    method: "PUT",
+    path: `/values/${enc(range)}`,
+    query: "valueInputOption=USER_ENTERED",
+    data: { values },
   });
 }
 
 // Update many discrete, non-contiguous ranges in ONE write request. `data` is
 // an array of { range, values } objects (e.g. one single-cell range per row).
-// Unlike the (misleadingly named) single-range `batchUpdate` above, this uses
-// the real values.batchUpdate endpoint, so callers can write ONLY the exact
-// cells they computed — scattered anywhere in the sheet — without rewriting,
-// or stale-overwriting, the cells in between. Critical for the predictions
-// points column, whose rows for one fixture are spread across the whole sheet:
-// rewriting the min..max span from a start-of-run snapshot could revert a cell
-// another concurrent write had just changed. Still ONE write request against
-// the per-minute quota regardless of how many ranges it carries.
+// Uses the real values.batchUpdate endpoint, so callers can write ONLY the
+// exact cells they computed — scattered anywhere in the sheet — without
+// rewriting, or stale-overwriting, the cells in between. Still ONE write
+// request against the per-minute quota regardless of how many ranges.
 async function valuesBatchUpdate(data) {
   if (!data || !data.length) return;
-  const sheets = getSheets();
-  await sheets.spreadsheets.values.batchUpdate({
-    spreadsheetId: SHEET_ID,
-    requestBody: { valueInputOption: "USER_ENTERED", data },
+  await sheetsRequest({
+    method: "POST",
+    path: `/values:batchUpdate`,
+    data: { valueInputOption: "USER_ENTERED", data },
   });
 }
 
 // Update a specific row (1-indexed, where row 1 is the header).
 async function updateRow(sheetName, rowNumber, values) {
-  const sheets = getSheets();
   const lastCol = String.fromCharCode(64 + values.length);
   const range = `${sheetName}!A${rowNumber}:${lastCol}${rowNumber}`;
-  await sheets.spreadsheets.values.update({
-    spreadsheetId: SHEET_ID,
-    range,
-    valueInputOption: "USER_ENTERED",
-    requestBody: { values: [values] },
+  await sheetsRequest({
+    method: "PUT",
+    path: `/values/${enc(range)}`,
+    query: "valueInputOption=USER_ENTERED",
+    data: { values: [values] },
   });
 }
 
 // Clear all data rows on a sheet but keep the header (row 1).
 async function clearSheetData(sheetName) {
-  const sheets = getSheets();
-  await sheets.spreadsheets.values.clear({
-    spreadsheetId: SHEET_ID,
-    range: `${sheetName}!A2:Z`,
+  await sheetsRequest({
+    method: "POST",
+    path: `/values/${enc(`${sheetName}!A2:Z`)}:clear`,
   });
 }
 
@@ -153,12 +172,11 @@ async function clearSheetData(sheetName) {
 async function replaceSheetData(sheetName, dataRows) {
   await clearSheetData(sheetName);
   if (!dataRows || dataRows.length === 0) return;
-  const sheets = getSheets();
-  await sheets.spreadsheets.values.update({
-    spreadsheetId: SHEET_ID,
-    range: `${sheetName}!A2`,
-    valueInputOption: "USER_ENTERED",
-    requestBody: { values: dataRows },
+  await sheetsRequest({
+    method: "PUT",
+    path: `/values/${enc(`${sheetName}!A2`)}`,
+    query: "valueInputOption=USER_ENTERED",
+    data: { values: dataRows },
   });
 }
 

@@ -57,7 +57,7 @@ exports.handler = async (event) => {
         };
       });
 
-    return respond(200, { polls: result });
+    return respond(200, { polls: result }, { "Cache-Control": "private, max-age=30, stale-while-revalidate=300" });
   }
 
   // POST - submit a poll answer

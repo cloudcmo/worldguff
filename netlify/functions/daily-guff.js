@@ -878,6 +878,28 @@ exports.handler = async (event) => {
                totalScoredPreds >= 2 * standingsNow.length,
   };
 
+  // ── Adaptive caching ────────────────────────────────────────────────
+  // Content only changes while a match is in play (or near kickoff). Serve
+  // the edge copy instantly via stale-while-revalidate. IMPORTANT: when a
+  // user is logged in the payload is personalised (your_rivals_day /
+  // favourites_table), so it must NOT be shared on the CDN — use a private
+  // (browser-only) cache in that case.
+  const nowMs = Date.now();
+  const liveOrSoon = fixtures.some((f) => {
+    const ko = Date.parse(f.kickoff_utc);
+    if (isNaN(ko)) return false;
+    const hasFinal = f.score_a !== "" && f.score_b !== "";
+    return (!hasFinal && ko <= nowMs && ko > nowMs - 9000000)
+        || (ko > nowMs && ko < nowMs + 5400000);
+  });
+  const ttl = liveOrSoon ? 30 : 600;
+  const cacheHeaders = user
+    ? { "Cache-Control": `private, max-age=${liveOrSoon ? 15 : 60}, stale-while-revalidate=300` }
+    : {
+        "Cache-Control": `public, max-age=${liveOrSoon ? 15 : 120}, s-maxage=${ttl}, stale-while-revalidate=600`,
+        "Netlify-CDN-Cache-Control": `public, s-maxage=${ttl}, stale-while-revalidate=600`,
+      };
+
   return respond(200, {
     yesterday,
     upcoming,
@@ -885,5 +907,5 @@ exports.handler = async (event) => {
     favourites_table: favouritesTable,
     standings_context: standingsContext,
     has_anything: !!(yesterday || upcoming),
-  });
+  }, cacheHeaders);
 };
