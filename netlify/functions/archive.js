@@ -206,6 +206,13 @@ async function getArticle(slug) {
   };
 }
 
+// Articles only change when a new one is committed (i.e. a deploy), so cache
+// hard at the edge and serve stale instantly. Shared (no auth, not personal).
+const ARCHIVE_CACHE = {
+  "Cache-Control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=86400",
+  "Netlify-CDN-Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+};
+
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
   const slug = event.queryStringParameters && event.queryStringParameters.slug;
@@ -214,10 +221,10 @@ exports.handler = async (event) => {
     if (slug) {
       const article = await getArticle(slug);
       if (!article) return respond(404, { error: "Article not found", slug });
-      return respond(200, article);
+      return respond(200, article, ARCHIVE_CACHE);
     } else {
       const articles = await listArticles();
-      return respond(200, { articles });
+      return respond(200, { articles }, ARCHIVE_CACHE);
     }
   } catch (err) {
     console.error("Archive function failed:", err);

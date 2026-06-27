@@ -37,7 +37,7 @@ exports.handler = async (event) => {
     const ids = favourites
       .filter((f) => f.player_id === user.player_id)
       .map((f) => f.favourite_player_id);
-    return respond(200, { favourite_player_ids: ids });
+    return respond(200, { favourite_player_ids: ids }, { "Cache-Control": "private, max-age=30, stale-while-revalidate=300" });
   }
 
   let body;
