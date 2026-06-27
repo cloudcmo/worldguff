@@ -121,7 +121,7 @@ exports.handler = async (event) => {
     "players!A:F",
     "fixtures!A:Z", // A:Z so the optional events_json column is included
     "predictions!A:Z", // A:Z so pred_advance (Penalty Lottery pick) is included
-    "general_predictions!A:H",
+    "general_predictions!A:I",
     "gp_responses!A:F",
     "polls!A:E",
     "poll_responses!A:D",
@@ -375,7 +375,10 @@ exports.handler = async (event) => {
         points_awarded: points,
         verdict,
         // GPs sort by deadline (the moment of resolution-eligibility)
-        sort_at: g.deadline_utc || g.added_at || "",
+        // Order by WHEN the question was resolved (correct_answer entered),
+        // so a freshly-scored GP rises to the top of the news flow. Falls back
+        // to the deadline if resolved_at isn't being recorded yet.
+        sort_at: g.resolved_at || g.deadline_utc || g.added_at || "",
       });
     } else if (locked) {
       // Locked (deadline passed) and unresolved.
