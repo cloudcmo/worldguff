@@ -1,5 +1,69 @@
 [
   {
+    "slug": "goodnight-new-zealand",
+    "type": "goodnight",
+    "flag": "🇳🇿",
+    "title": "Goodnight, New Zealand",
+    "date": "2026-06-27",
+    "standfirst": "One good night against Iran that nobody predicted — then the lights went out."
+  },
+  {
+    "slug": "goodnight-saudi-arabia",
+    "type": "goodnight",
+    "flag": "🇸🇦",
+    "title": "Goodnight, Saudi Arabia",
+    "date": "2026-06-27",
+    "standfirst": "One goal in three games, and a 0–0 finale that split your forecasts three ways."
+  },
+  {
+    "slug": "goodnight-iraq",
+    "type": "goodnight",
+    "flag": "🇮🇶",
+    "title": "Goodnight, Iraq",
+    "date": "2026-06-26",
+    "standfirst": "Nil points, twelve conceded — and not one of you ever backed them to win."
+  },
+  {
+    "slug": "goodnight-turkiye",
+    "type": "goodnight",
+    "flag": "🇹🇷",
+    "title": "Goodnight, Türkiye",
+    "date": "2026-06-26",
+    "standfirst": "Sixty of you backed them to start with a win. They saved their only one for the day you'd all given up."
+  },
+  {
+    "slug": "goodnight-tunisia",
+    "type": "goodnight",
+    "flag": "🇹🇳",
+    "title": "Goodnight, Tunisia",
+    "date": "2026-06-25",
+    "standfirst": "Nil points, twelve conceded — and Loudog backed them every single time."
+  },
+  {
+    "slug": "goodnight-curacao",
+    "type": "goodnight",
+    "flag": "🇨🇼",
+    "title": "Goodnight, Curaçao",
+    "date": "2026-06-25",
+    "standfirst": "The smallest nation at the finals — and somehow the easiest in the book to predict."
+  },
+  {
+    "slug": "goodnight-czechia",
+    "type": "goodnight",
+    "flag": "🇨🇿",
+    "title": "Goodnight, Czechia",
+    "date": "2026-06-25",
+    "standfirst": "Seventy of you fancied them against South Africa. They repaid the faith with nothing."
+  },
+  {
+    "slug": "goodnight-qatar",
+    "type": "goodnight",
+    "flag": "🇶🇦",
+    "title": "Goodnight, Qatar",
+    "date": "2026-06-24",
+    "standfirst": "Two red cards, ten conceded, and a single point almost nobody saw them earning."
+  },
+  {
     "slug": "goodnight-haiti",
     "type": "goodnight",
     "flag": "🇭🇹",
