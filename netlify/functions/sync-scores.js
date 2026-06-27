@@ -150,13 +150,38 @@ function normaliseGpAnswer(s) {
 // number of gp_responses whose points changed.
 async function scoreGeneralPredictions() {
   const [gpRows, gpResponseRows] = await getRanges([
-    "general_predictions!A:H",
+    "general_predictions!A:I",
     "gp_responses!A:F",
   ]);
 
   const gps = toObjects(gpRows);
   const gpMap = {};
   for (const g of gps) if (g.gp_id) gpMap[g.gp_id] = g;
+
+  // Stamp resolved_at the first time a question gains a correct_answer, so the
+  // results feed can order it by WHEN it was resolved (newest = top of the
+  // news flow) instead of by its pre-tournament deadline. Optional column: if
+  // `resolved_at` (general_predictions col I) isn't present this is a no-op and
+  // ordering falls back to the deadline. One write per question, once.
+  const gpHeaders = gpRows[0] || [];
+  const resolvedIdx = gpHeaders.indexOf("resolved_at");
+  const correctIdx = gpHeaders.indexOf("correct_answer");
+  if (resolvedIdx >= 0 && correctIdx >= 0) {
+    const nowIso = new Date().toISOString();
+    const stamps = [];
+    for (let r = 1; r < gpRows.length; r++) {
+      const row = gpRows[r] || [];
+      const correct = row[correctIdx];
+      const resolved = row[resolvedIdx];
+      if (correct !== undefined && correct !== "" && (resolved === undefined || resolved === "")) {
+        stamps.push({
+          range: `general_predictions!${colLetter(resolvedIdx)}${r + 1}`,
+          values: [[nowIso]],
+        });
+      }
+    }
+    if (stamps.length) await valuesBatchUpdate(stamps);
+  }
 
   const headers = gpResponseRows[0] || [];
   const pointsIdx = headers.indexOf("points_awarded");
