@@ -53,7 +53,7 @@ exports.handler = async (event) => {
     const [stateRows, fixtureRows, predRows, playerRows, broadcasterRows] = await getRanges([
       "live_state!A:C",
       "fixtures!A:L",
-      "predictions!A:G",
+      "predictions!A:I",
       "players!A:F",
       "broadcasters!A:B",
     ]);
@@ -139,6 +139,10 @@ exports.handler = async (event) => {
               real_name: player.real_name || "",
               pred_a: parseInt(p.pred_a),
               pred_b: parseInt(p.pred_b),
+              // Penalty Lottery pick (knockout draw predictions only): "A"/"B"
+              // = team backed to go through on pens, "" = sat the gamble out.
+              // Lives in predictions column I, hence the A:I read above.
+              pred_advance: (p.pred_advance || "").trim().toUpperCase(),
             };
           })
           .filter(p => !isNaN(p.pred_a) && !isNaN(p.pred_b));
