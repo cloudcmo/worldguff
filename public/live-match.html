@@ -335,15 +335,35 @@
 
     .lm-player-row {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
+      flex-direction: column;
+      gap: 0.3rem;
       padding: 0.55rem 1rem;
       border-bottom: 1px dashed var(--line);
       font-family: var(--font-mono);
     }
+    .lm-player-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
     .lm-player-row:last-child { border-bottom: none; }
     .lm-player-row.me { background: rgba(245, 165, 36, 0.07); }
+    /* Penalty-shootout pick shown under a knockout draw prediction. */
+    .lm-pen-pick {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.74rem;
+      color: var(--ink-faint);
+    }
+    .lm-pen-label {
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      opacity: 0.85;
+    }
+    .lm-pen-team { color: var(--ink); font-weight: 600; }
+    .lm-pen-out { font-style: italic; opacity: 0.85; }
     .lm-player-name {
       flex: 1;
       min-width: 0;
@@ -723,15 +743,45 @@ function bucketise(predictions, score_a, score_b) {
   return { veryHappy, couldStill, rightResult, notHappy };
 }
 
-function renderBucket(cls, title, emoji, players, flags, subtitle) {
+// Knockout-stage detection — mirrors submit.js / sync-scores so the page agrees
+// on which fixtures carry a penalty-shootout pick.
+function isKnockoutStage(stage) {
+  if (!stage) return false;
+  const s = String(stage).toLowerCase();
+  return (
+    s.startsWith("round of") ||
+    s.startsWith("quarter") ||
+    s.startsWith("semi") ||
+    s.startsWith("third") ||
+    s === "final"
+  );
+}
+
+// For a knockout DRAW prediction, show who the player backed in the shootout:
+// "A"/"B" = that team to go through, anything else = sat the gamble out.
+function renderPenPick(p, ctx) {
+  if (!ctx || !isKnockoutStage(ctx.stage)) return "";
+  if (p.pred_a == null || p.pred_b == null || p.pred_a !== p.pred_b) return "";
+  const pick = String(p.pred_advance || "").trim().toUpperCase();
+  let pickHTML;
+  if (pick === "A") pickHTML = `<span class="lm-pen-team">${ctx.flag_a || "🏴"} ${esc(ctx.team_a)}</span>`;
+  else if (pick === "B") pickHTML = `<span class="lm-pen-team">${ctx.flag_b || "🏴"} ${esc(ctx.team_b)}</span>`;
+  else pickHTML = `<span class="lm-pen-out">sat it out</span>`;
+  return `<div class="lm-pen-pick"><span class="lm-pen-label">🎲 shootout</span> ${pickHTML}</div>`;
+}
+
+function renderBucket(cls, title, emoji, players, flags, subtitle, ctx) {
   const rows = players.length > 0
     ? players.map(p => {
         const isMe = p.player_id === me.player_id;
         const nameHTML = formatPlayerNameHTML(p, { isMe });
         const meTag = isMe ? ' <span class="lm-me-tag">(you)</span>' : '';
         return `<div class="lm-player-row ${isMe ? "me" : ""}">
-          <span class="lm-player-name">${nameHTML}${meTag}</span>
-          <span class="lm-player-pred">${p.pred_a}–${p.pred_b}</span>
+          <div class="lm-player-main">
+            <span class="lm-player-name">${nameHTML}${meTag}</span>
+            <span class="lm-player-pred">${p.pred_a}–${p.pred_b}</span>
+          </div>
+          ${renderPenPick(p, ctx)}
         </div>`;
       }).join("")
     : `<div class="lm-bucket-empty">— no-one in this group —</div>`;
@@ -859,6 +909,8 @@ function renderLiveMatch(m, lastSyncAt, multi) {
   // When more than one match is live, every bucket header carries the two
   // flags so each list stays attributable to its match even mid-scroll.
   const flags = multi ? `${m.flag_a || "🏴"}${m.flag_b || "🏴"}` : null;
+  // Context the buckets need to render each player's shootout pick.
+  const ctx = { stage: m.stage, team_a: m.team_a, team_b: m.team_b, flag_a: m.flag_a, flag_b: m.flag_b };
   return `
     <div class="lm-match-group">
       <div class="lm-score-card">
@@ -893,10 +945,10 @@ function renderLiveMatch(m, lastSyncAt, multi) {
       ${renderMyPredLive(m)}
       ${renderTimeline(m)}
       ${renderStats(m)}
-      ${renderBucket("very-happy",  "Very happy", "😄", veryHappy, flags, "Spot on — you've got the exact score right now.")}
-      ${renderBucket("could-still", "Could still nail it", "🎯", couldStill, flags, "Your exact score is still possible — full points on.")}
-      ${renderBucket("happy-ish",   "Right result at best", "👍", rightResult, flags, "Exact's gone, but you're on the right result.")}
-      ${renderBucket("not-happy",   "Possible but unlikely?", "🔄", notHappy, flags, "Exact's gone and the result would need to swing your way.")}
+      ${renderBucket("very-happy",  "Very happy", "😄", veryHappy, flags, "Spot on — you've got the exact score right now.", ctx)}
+      ${renderBucket("could-still", "Could still nail it", "🎯", couldStill, flags, "Your exact score is still possible — full points on.", ctx)}
+      ${renderBucket("happy-ish",   "Right result at best", "👍", rightResult, flags, "Exact's gone, but you're on the right result.", ctx)}
+      ${renderBucket("not-happy",   "Possible but unlikely?", "🔄", notHappy, flags, "Exact's gone and the result would need to swing your way.", ctx)}
     </div>
   `;
 }
