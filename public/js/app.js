@@ -141,12 +141,11 @@ function buildNav() {
   const links = user
     ? [
         { href: "/predictions.html", name: "predictions", label: "⚽ Predict" },
-        { href: "/live-match.html", name: "live-match", label: "🔴 Live Match" },
+        { href: "/live-match.html", name: "live-match", label: "🔴 Live" },
         { href: "/scores.html",      name: "scores",      label: "📋 Results" },
         { href: "/stats.html",       name: "stats",       label: "📊 Stats" },
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
-        { href: "/players.html",     name: "players",     label: "⭐ Favourites" },
-        { href: "/scotland.html",    name: "scotland",    label: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland" },
+        { href: "/players.html",     name: "players",     label: "⭐ Faves" },
         { href: "/goodnight.html",     name: "archive",     label: "🌙 Goodnight" },
         // Mobile menu only — a prompt to install the PWA + enable notifications.
         { href: "/add-to-home.html", name: "add-to-home", label: "📲 Get the app", mobileOnly: true },
@@ -157,7 +156,6 @@ function buildNav() {
       ]
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
-        { href: "/scotland.html",    name: "scotland",    label: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland" },
         { href: "/goodnight.html",     name: "archive",     label: "🌙 Goodnight" },
         { href: "/login.html",       name: "login",       label: "Login" },
         { href: "https://worldguff.teemill.com/", label: "👕 T-shirts", mobileLabel: "👕 World Guff T-shirts", external: true },
@@ -575,6 +573,7 @@ window.ecSubmit = async function() {
 
 const FOOTER_LINKS = [
   { href: "/goodnight.html", label: "🌙 Goodnight" },
+  { href: "/scotland.html", label: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland" },
   { href: "/about.html",   label: "ℹ️ About" },
   { href: "mailto:worldguff@kidaxo.resend.app?subject=World%20Guff%20feedback", label: "✉️ Feedback" },
   { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", external: true },
