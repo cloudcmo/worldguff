@@ -1,0 +1,5 @@
+**Group L · Out 27 June.** Lost 0–1 to Ghana, 0–1 to Croatia, 0–2 to England. None scored, four conceded — and almost none of it surprised you.
+
+If there was an easy team in the book, it was Panama. They never scored, never won, and you saw it with cold clarity. Fourteen of you called the 0–1 against Ghana exactly; eight more nailed the 0–1 against Croatia. Then the England finale, and a remarkable **twenty-one** of you predicted 0–2 to the goal: {{McGinn and Tonic}}, {{Millwall Jscko}}, {{danthesoundman}}, {{MarinerJim}}, {{Wanderer Guff}}, {{Alistair}}, {{Nick T}}, {{3 waves on a ball}}, {{The Crook Turn}}, {{Lvorta}}, {{Gpoky}}, {{JonD}}, {{jacob}}, {{Kelso}}, {{Nails25}}, {{Youngturkey}}, {{Nico Bond}}, {{Jon Egg}}, {{Vuvuzela}}, {{The Masked Marvel}} and {{Andynic}}.
+
+By then a single optimist remained. {{Dazzle McDazzle}} looked at England, pencilled in a 3–0 Panama win, and stood alone. He was wrong, and we salute him for it — somebody had to. Goodnight, Panama, the surest thing in the league.

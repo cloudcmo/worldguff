@@ -1,0 +1,5 @@
+**Group H · Out 28 June.** Drew 1–1 with Saudi Arabia, 2–2 with Cape Verde, lost 0–1 to Spain. Three scored, four conceded — a dark horse that never got out of the paddock.
+
+Uruguay were among the most fancied of the also-rans, and you bought in heavily. Seventy-one of you backed them to beat Saudi Arabia; they drew 1–1. Then **seventy-eight of you** — the single most-backed call of any of these farewells — fancied them past Cape Verde, and they drew 2–2. Two games, two collective certainties, two points dropped exactly where everyone had banked three.
+
+By the Spain decider the faith had finally drained: just four of you still backed a Uruguay win — {{Giulio}}, {{jacob}}, {{Danielle}} and {{Dazzle McDazzle}} — and a stoppage-time red card for Agustín Canobbio rounded off a limp 0–1 exit. {{Giulio}}, {{Dazzle McDazzle}} and {{Danielle}} had backed Uruguay in all three games and finished with a sympathy card apiece. Heavily tipped, quietly gone — the gap between a reputation and two hard-earned draws, laid bare. Goodnight, Uruguay.
