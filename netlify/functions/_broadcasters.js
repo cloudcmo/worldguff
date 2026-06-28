@@ -100,8 +100,31 @@ const SCHEDULE = [
   ["DR Congo",             "Uzbekistan",          "BBC Two"],
   ["Algeria",              "Austria",             "BBC Two"],
   ["Jordan",               "Argentina",           "BBC One"],
-  // ── Knockouts: TBC ────────────────────────────────────────────
-  // Broadcaster assignments for Round of 32 onwards are not yet confirmed.
+  // ── Round of 32 ───────────────────────────────────────────────
+  // BBC/ITV split confirmed 28 Jun 2026 (source: tvzoneuk.com — each network
+  // shows 8 of the 16 ties). The source only confirms the NETWORK, not the
+  // exact sub-channel (BBC One/Two, ITV1/4), so we store "BBC"/"ITV"; the
+  // front-end fmtChannel() renders those cleanly. Double-check on the day.
+  ["South Africa",         "Canada",              "ITV"],
+  ["Brazil",               "Japan",               "ITV"],
+  ["Germany",              "Paraguay",            "BBC"],
+  ["Netherlands",          "Morocco",             "ITV"],
+  ["Ivory Coast",          "Norway",              "BBC"],
+  ["France",               "Sweden",              "ITV"],
+  ["Mexico",               "Ecuador",             "ITV"],
+  ["England",              "DR Congo",            "BBC"],
+  ["Belgium",              "Senegal",             "ITV"],
+  ["USA",                  "Bosnia & Herzegovina","BBC"],
+  ["Spain",                "Austria",             "BBC"],
+  ["Portugal",             "Croatia",             "BBC"],
+  ["Switzerland",          "Algeria",             "BBC"],
+  ["Australia",            "Egypt",               "BBC"],
+  ["Argentina",            "Cape Verde",          "ITV"],
+  ["Colombia",             "Ghana",               "ITV"],
+
+  // ── Round of 16 onwards: TBC ──────────────────────────────────
+  // Teams not yet known (fixtures read "Winner Match NN"); channel split
+  // announced per round. sync-broadcasters.js fills these once confirmed.
 ];
 
 // Normalise a team name for matching: lowercase, strip diacritics, collapse
