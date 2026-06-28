@@ -1,0 +1,5 @@
+**Group A · Out 28 June.** Beat Czechia 2–1, lost 0–1 to Mexico, lost 0–1 to South Africa. Two scored, three conceded — third in the group, undone in the one game you were sure of.
+
+South Korea's tournament turned on a single afternoon, and you were piled in on the wrong side of it. An opening win over Czechia, a narrow loss to Mexico, and then it came down to South Africa — win and they were very likely through. **Sixty of you** backed South Korea to win that game, against just eight who fancied South Africa. They lost 0–1. South Africa went up, Korea went out, and the most popular call of the group's final round curdled in real time.
+
+The irony is that the win you under-rated was the one they actually got. Only 23 of you backed Korea to beat Czechia in the opener — a near-even split with the 29 who took the Czechs. {{Dylan}} alone kept faith across all three games, and was rewarded with a single correct result and two lessons in humility. The crowd warmed to South Korea exactly as they cooled: backed hardest in the game that sent them home. Goodnight.

@@ -1,0 +1,13 @@
+**Group C · Out 28 June.** Beat Haiti 1–0, lost 0–1 to Morocco, lost 0–3 to Brazil. **One goal scored, four conceded** — third in the group, and made to wait four long days to learn it wasn't enough.
+
+Here is the most Scottish elimination imaginable. They finished their fixtures on 24 June, third in Group C with three points and a goal difference of minus three, and then sat in purgatory while eleven other groups decided whether that was good enough to sneak into the eight best third-placed teams. It was not. When the final group games closed the cut on the 28th, Scotland were out — four days after kicking their last ball. Not knocked out so much as slowly, formally, informed.
+
+**You had them living the dream.** Before a ball was kicked, gp004 asked how far Scotland would get. Forty-two of you said the Round of 32. Fourteen said the Round of 16. Six went for the semi-finals, four for the quarters, and one magnificent soul wrote "Winner (LOL)." Just **eighteen** of you picked "oot in group stages." The correct answer, naturally, was *oot in group stages*.
+
+**And you were generous with the goals.** Asked in gp007 how many Scotland would score across the group stage, twenty-nine of you said three, twenty-one said two, sixteen said four, and a giddy handful reached as high as seven. The real number was **one** — the winner against Haiti — and exactly four of you saw it coming.
+
+The faith eroded honestly, game by game. Sixty-nine of you backed the Haiti opener and got your 1–0. Sixteen still fancied them against Morocco; they lost 0–1. And by Brazil just five romantics remained — {{Ben}}, {{Loudog}}, {{Bella}}, {{JimC}} and {{Martin B}}. {{Martin B}} deserves something cast in bronze: he backed Scotland in all three games, the only one of you to keep the faith from Haiti right through to Brazil, and was repaid with one correct result and a great deal of character.
+
+And then the poll that said it all. p06 asked the eternal question — "What do you call a Scotsman in the second round of the world cup?" Twenty-two of you answered "Referee." Fifteen went for "Pure jammy thirty-twa fitba teams gaun through." Eleven offered "Hoots! Not again." The write-ins were a tartan fever dream: "Scott McTominay, Ballon d'Or," the "Colin Hendry Prize Frame," and the immortal "You canna change the laws of free kicks, Cap'n." In the event the question was moot. There was no Scotsman in the second round.
+
+McGuffBot, to his credit, never promised otherwise. Goodnight, Scotland — gone not with a bang but with a four-day administrative pause. Same time in 2030; we'll get the predictions in early.

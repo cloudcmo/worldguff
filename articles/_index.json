@@ -1,5 +1,61 @@
 [
   {
+    "slug": "goodnight-scotland",
+    "type": "goodnight",
+    "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+    "title": "Goodnight, Scotland",
+    "date": "2026-06-28",
+    "standfirst": "Sixty-seven of you had them surviving the group. They scored once, and waited four days to be eliminated."
+  },
+  {
+    "slug": "goodnight-uruguay",
+    "type": "goodnight",
+    "flag": "🇺🇾",
+    "title": "Goodnight, Uruguay",
+    "date": "2026-06-28",
+    "standfirst": "Seventy-eight of you backed them past Cape Verde. They drew 2–2 — a dark horse that never ran."
+  },
+  {
+    "slug": "goodnight-south-korea",
+    "type": "goodnight",
+    "flag": "🇰🇷",
+    "title": "Goodnight, South Korea",
+    "date": "2026-06-28",
+    "standfirst": "Sixty of you backed the win that would have saved them. They lost it 0–1."
+  },
+  {
+    "slug": "goodnight-iran",
+    "type": "goodnight",
+    "flag": "🇮🇷",
+    "title": "Goodnight, Iran",
+    "date": "2026-06-28",
+    "standfirst": "Three draws, never beaten — and out anyway when the best-thirds cut fell the wrong way."
+  },
+  {
+    "slug": "goodnight-jordan",
+    "type": "goodnight",
+    "flag": "🇯🇴",
+    "title": "Goodnight, Jordan",
+    "date": "2026-06-28",
+    "standfirst": "A goal in every game, a defeat in every game — bottom of the group on their first World Cup."
+  },
+  {
+    "slug": "goodnight-panama",
+    "type": "goodnight",
+    "flag": "🇵🇦",
+    "title": "Goodnight, Panama",
+    "date": "2026-06-27",
+    "standfirst": "Never scored, never won — and twenty-one of you called the England exit to the goal."
+  },
+  {
+    "slug": "goodnight-uzbekistan",
+    "type": "goodnight",
+    "flag": "🇺🇿",
+    "title": "Goodnight, Uzbekistan",
+    "date": "2026-06-27",
+    "standfirst": "Eleven conceded on debut, including a 0–5 — and nobody could read a defence that surprised itself."
+  },
+  {
     "slug": "goodnight-new-zealand",
     "type": "goodnight",
     "flag": "🇳🇿",
