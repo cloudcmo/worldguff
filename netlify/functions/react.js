@@ -43,21 +43,29 @@ const PREDICTION_ALLOWED = new Set([
 // The sentinel target for an "anticipation" reaction on the match itself.
 const ANTICIPATION_TARGET = "__match__";
 
-// Anticipation reactions allow ANY emoji (quick-pick + free type/paste). Guard
-// against arbitrary text: require at least one pictographic/flag char and that
-// nothing other than emoji code points (modifiers, ZWJ, variation/keycap,
-// regional indicators) remains. Capped at a few graphemes (covers ZWJ
-// sequences like 👨‍👩‍👧 and flags) so it can't become a status message.
-function isEmojiOnly(s) {
+// Anticipation reactions allow ANY emoji (quick-pick + free type/paste), but
+// must be EXACTLY ONE emoji — never a sentence or a string of emoji that could
+// corrupt the cell. Three gates:
+//   1. contains at least one pictographic/flag character;
+//   2. nothing other than emoji code points remains (modifiers, ZWJ,
+//      variation/keycap, regional indicators) — so no letters/words slip in;
+//   3. it's a single grapheme cluster, so a flag / family / skin-tone emoji
+//      counts as one, but "two flames" or "go england <flame>" are rejected.
+function isSingleEmoji(s) {
   if (!s) return false;
-  if ([...s].length > 8) return false;
   const hasPicto = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/u.test(s);
   if (!hasPicto) return false;
   const stripped = s.replace(
     /[\p{Extended_Pictographic}\p{Emoji_Component}\uFE0F\u200D\u20E3\u{1F1E6}-\u{1F1FF}]/gu,
     ""
   );
-  return stripped.length === 0;
+  if (stripped.length !== 0) return false;
+  try {
+    const seg = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    return [...seg.segment(s)].length === 1;
+  } catch {
+    return [...s].length <= 8; // very old runtime: fall back to a code-point cap
+  }
 }
 
 exports.handler = async (event) => {
@@ -89,7 +97,7 @@ exports.handler = async (event) => {
   // Validation depends on the target: anticipation (the match) accepts any
   // single emoji; a prediction accepts only the curated set.
   if (target_player_id === ANTICIPATION_TARGET) {
-    if (!isEmojiOnly(emoji)) {
+    if (!isSingleEmoji(emoji)) {
       return respond(400, { error: "Reactions must be a single emoji" });
     }
   } else if (!PREDICTION_ALLOWED.has(emoji)) {

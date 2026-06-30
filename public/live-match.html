@@ -1088,19 +1088,37 @@ document.addEventListener("click", (ev) => {
 
 // Free type/paste-any-emoji input for anticipation. Enter (or the ✓ button)
 // submits. We do a light client check; react.js validates strictly server-side.
+// Must be exactly ONE emoji — mirrors isSingleEmoji() in react.js (the server
+// is the authority; this just gives instant feedback). Rejects words, a flame
+// followed by text, and "🔥🔥"; accepts flags / ZWJ / skin-tone as one emoji.
+function isSingleEmoji(s) {
+  if (!s) return false;
+  if (!/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/u.test(s)) return false;
+  const stripped = s.replace(
+    /[\p{Extended_Pictographic}\p{Emoji_Component}️‍⃣\u{1F1E6}-\u{1F1FF}]/gu,
+    ""
+  );
+  if (stripped.length !== 0) return false;
+  try {
+    const seg = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    return [...seg.segment(s)].length === 1;
+  } catch {
+    return [...s].length <= 8;
+  }
+}
+
 function submitFreeEmoji(input) {
   if (!input) return;
   const raw = (input.value || "").trim();
   if (!raw) return;
-  if (!/\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(raw)) {
+  if (!isSingleEmoji(raw)) {
+    // Not a single emoji — flag it and keep what they typed so they can fix it.
     input.classList.add("invalid");
     return;
   }
-  // Take just the first emoji grapheme so a typed sentence can't sneak through.
-  const emoji = [...raw].slice(0, 8).join("");
   const fixtureId = input.dataset.fixture;
   input.value = "";
-  toggleReaction(fixtureId, ANTICIPATION_TARGET, emoji);
+  toggleReaction(fixtureId, ANTICIPATION_TARGET, raw);
 }
 document.addEventListener("keydown", (ev) => {
   const input = ev.target.closest && ev.target.closest(".lm-react-free");
