@@ -120,50 +120,53 @@ exports.handler = async (event) => {
       return false;
     });
 
+    // ── Reactions (shared by LIVE predictions and COUNTDOWN anticipation) ──
+    // Aggregate the flat reactions tab into, per (fixture, target), a list of
+    // { emoji, count, reactors:[{player_id,name}] }. Two kinds of target:
+    //   - a player_id     → a reaction on that player's prediction (live view)
+    //   - ANTICIPATION_TARGET → an "anticipation" reaction on the match itself
+    //     (countdown view). Same tab, same endpoint, distinguished by target.
+    // The response is shared/CDN-cached so it can't mark "mine" server-side —
+    // we ship each reaction's reactor_player_ids and the client highlights the
+    // ones the logged-in user is in. Display name prefers screen_name.
+    const ANTICIPATION_TARGET = "__match__";
+    const playersById = {};
+    for (const p of toObjects(playerRows)) {
+      if (p.player_id) playersById[p.player_id] = p;
+    }
+    const reactionDisplayName = (pid) => {
+      const pl = playersById[pid] || {};
+      return pl.screen_name || pl.real_name || "Someone";
+    };
+    const reactionsByTarget = {}; // key: `${fixture_id}|${target_player_id}`
+    for (const r of toObjects(reactionRows)) {
+      if (!r.fixture_id || !r.target_player_id || !r.emoji) continue;
+      const key = `${r.fixture_id}|${r.target_player_id}`;
+      const bucket = (reactionsByTarget[key] = reactionsByTarget[key] || {});
+      const entry = (bucket[r.emoji] = bucket[r.emoji] || { emoji: r.emoji, reactors: [] });
+      if (!entry.reactors.some((x) => x.player_id === r.reactor_player_id)) {
+        entry.reactors.push({
+          player_id: r.reactor_player_id,
+          name: reactionDisplayName(r.reactor_player_id),
+        });
+      }
+    }
+    const reactionsFor = (fixtureId, targetId) => {
+      const bucket = reactionsByTarget[`${fixtureId}|${targetId}`];
+      if (!bucket) return [];
+      return Object.values(bucket).map((e) => ({
+        emoji: e.emoji,
+        count: e.reactors.length,
+        reactors: e.reactors,
+      }));
+    };
+
     // ── State: LIVE ───────────────────────────────────────────
     if (inWindow.length > 0) {
       // Predictions are locked at kickoff, so they're only needed to build the
-      // buckets for an actually-live match. Parse them here rather than up front
-      // so countdown/standby responses (most of the day) skip the work — same
-      // single batched read, just a lighter response when nothing's in play.
+      // buckets for an actually-live match. Parsed here (not up front) so
+      // countdown/standby responses skip the work — same single batched read.
       const predictions = toObjects(predRows);
-      const playersById = {};
-      for (const p of toObjects(playerRows)) {
-        if (p.player_id) playersById[p.player_id] = p;
-      }
-
-      // ── Reactions ───────────────────────────────────────────
-      // Aggregate the flat reactions tab into, per (fixture, target player),
-      // a list of { emoji, count, reactors:[{player_id,name}] }. The response
-      // is shared/CDN-cached, so it can't mark "mine" server-side — instead we
-      // ship each reaction's reactor_player_ids and the client highlights the
-      // ones the logged-in user is in. Display name prefers screen_name.
-      const reactionDisplayName = (pid) => {
-        const pl = playersById[pid] || {};
-        return pl.screen_name || pl.real_name || "Someone";
-      };
-      const reactionsByTarget = {}; // key: `${fixture_id}|${target_player_id}`
-      for (const r of toObjects(reactionRows)) {
-        if (!r.fixture_id || !r.target_player_id || !r.emoji) continue;
-        const key = `${r.fixture_id}|${r.target_player_id}`;
-        const bucket = (reactionsByTarget[key] = reactionsByTarget[key] || {});
-        const entry = (bucket[r.emoji] = bucket[r.emoji] || { emoji: r.emoji, reactors: [] });
-        if (!entry.reactors.some((x) => x.player_id === r.reactor_player_id)) {
-          entry.reactors.push({
-            player_id: r.reactor_player_id,
-            name: reactionDisplayName(r.reactor_player_id),
-          });
-        }
-      }
-      const reactionsFor = (fixtureId, targetId) => {
-        const bucket = reactionsByTarget[`${fixtureId}|${targetId}`];
-        if (!bucket) return [];
-        return Object.values(bucket).map((e) => ({
-          emoji: e.emoji,
-          count: e.reactors.length,
-          reactors: e.reactors,
-        }));
-      };
 
       const matches = inWindow.map(f => {
         const livePart = liveById[f.fixture_id] || {};
@@ -245,6 +248,8 @@ exports.handler = async (event) => {
         stage: f.stage || "",
         kickoff_utc: f.kickoff_utc,
         broadcaster: getBroadcaster(f.team_a, f.team_b, broadcasterOverrides),
+        // Anticipation reactions on the match itself (target = sentinel).
+        reactions: reactionsFor(f.fixture_id, ANTICIPATION_TARGET),
       });
 
       const next_matches = chosen.map(mapMatch);

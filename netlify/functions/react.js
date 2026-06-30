@@ -12,10 +12,18 @@ const { verifyToken } = require("./_auth");
  *
  *   POST { fixture_id, target_player_id, emoji }  → TOGGLE my reaction
  *
- * One row per (fixture, target prediction, reactor, emoji). Posting the same
- * emoji again removes it (Slack-style toggle). The live-match endpoint reads
- * this tab inside its existing batched read, so DISPLAYING reactions costs no
- * extra Sheets read quota — only an actual tap writes.
+ * Two flavours, same tab/endpoint, distinguished by target_player_id:
+ *   - a real player_id   → reaction on that player's live prediction. Limited
+ *                          to the curated PREDICTION_ALLOWED set.
+ *   - ANTICIPATION_TARGET → an "anticipation" reaction on the upcoming match
+ *                          itself (countdown view). Any single emoji allowed
+ *                          (quick-pick set + free type/paste), validated to be
+ *                          emoji-only so no arbitrary text reaches the sheet.
+ *
+ * One row per (fixture, target, reactor, emoji). Posting the same emoji again
+ * removes it (Slack-style toggle). The live-match endpoint reads this tab in
+ * its existing batched read, so DISPLAYING reactions costs no extra Sheets
+ * read quota — only an actual tap writes.
  *
  * Sheet shape: reactions!A:E
  *   A=reacted_at | B=fixture_id | C=target_player_id | D=reactor_player_id | E=emoji
@@ -25,12 +33,32 @@ const { verifyToken } = require("./_auth");
  * than silently doing nothing.
  */
 
-// Server-side allowlist — the client can only ever store one of these, so a
-// tampered request can't inject arbitrary text into the sheet. Keep in sync
-// with the picker in live-match.html.
-const ALLOWED = new Set([
+// Reactions on a player's PREDICTION are limited to this curated set — keep in
+// sync with the picker in live-match.html. A tampered request can't inject
+// arbitrary text on this path.
+const PREDICTION_ALLOWED = new Set([
   "⚽", "🤖", "🍀", "😡", "😂", "🔥", "🤡", "💀", "🎯", "🙈",
 ]);
+
+// The sentinel target for an "anticipation" reaction on the match itself.
+const ANTICIPATION_TARGET = "__match__";
+
+// Anticipation reactions allow ANY emoji (quick-pick + free type/paste). Guard
+// against arbitrary text: require at least one pictographic/flag char and that
+// nothing other than emoji code points (modifiers, ZWJ, variation/keycap,
+// regional indicators) remains. Capped at a few graphemes (covers ZWJ
+// sequences like 👨‍👩‍👧 and flags) so it can't become a status message.
+function isEmojiOnly(s) {
+  if (!s) return false;
+  if ([...s].length > 8) return false;
+  const hasPicto = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/u.test(s);
+  if (!hasPicto) return false;
+  const stripped = s.replace(
+    /[\p{Extended_Pictographic}\p{Emoji_Component}\uFE0F\u200D\u20E3\u{1F1E6}-\u{1F1FF}]/gu,
+    ""
+  );
+  return stripped.length === 0;
+}
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
@@ -58,7 +86,13 @@ exports.handler = async (event) => {
       error: "fixture_id, target_player_id and emoji are required",
     });
   }
-  if (!ALLOWED.has(emoji)) {
+  // Validation depends on the target: anticipation (the match) accepts any
+  // single emoji; a prediction accepts only the curated set.
+  if (target_player_id === ANTICIPATION_TARGET) {
+    if (!isEmojiOnly(emoji)) {
+      return respond(400, { error: "Reactions must be a single emoji" });
+    }
+  } else if (!PREDICTION_ALLOWED.has(emoji)) {
     return respond(400, { error: "Unknown reaction" });
   }
 
