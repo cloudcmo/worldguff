@@ -1,5 +1,37 @@
 [
   {
+    "slug": "goodnight-netherlands",
+    "type": "goodnight",
+    "flag": "🇳🇱",
+    "title": "Goodnight, Netherlands",
+    "date": "2026-06-30",
+    "standfirst": "Group winners with ten goals — and you never once fully bought it. Out on penalties to Morocco, exactly as the doubters feared."
+  },
+  {
+    "slug": "goodnight-germany",
+    "type": "goodnight",
+    "flag": "🇩🇪",
+    "title": "Goodnight, Germany",
+    "date": "2026-06-29",
+    "standfirst": "Four-time world champions, one solitary believer — and sixty-three of sixty-five backed the win that went to penalties."
+  },
+  {
+    "slug": "goodnight-japan",
+    "type": "goodnight",
+    "flag": "🇯🇵",
+    "title": "Goodnight, Japan",
+    "date": "2026-06-29",
+    "standfirst": "Twenty-three of you called the Brazil exit to the goal — the cleanest read in the whole book of a team going home."
+  },
+  {
+    "slug": "goodnight-south-africa",
+    "type": "goodnight",
+    "flag": "🇿🇦",
+    "title": "Goodnight, South Africa",
+    "date": "2026-06-28",
+    "standfirst": "The first team out of the knockouts — and you backed against them in every game but the one that finally proved you right."
+  },
+  {
     "slug": "goodnight-scotland",
     "type": "goodnight",
     "flag": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
