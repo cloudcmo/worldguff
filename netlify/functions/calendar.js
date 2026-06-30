@@ -109,15 +109,36 @@ function isFinished(fx) {
   return s === "FINISHED" || s === "FT" || s === "COMPLETE" || s === "COMPLETED";
 }
 
-// Title: "🏴 England v Croatia 🇭🇷 · ITV1" → after FT "🏴 England 2–1 Croatia 🇭🇷".
-// Broadcaster appended before kickoff only — once it's a scoreline it's redundant.
-// Same VEVENT, same UID — the "v" simply becomes the score.
+// Stage prefix shown at the very start of the title, left of the flags/teams,
+// e.g. "R32 🇧🇷 Brazil v Japan 🇯🇵". Maps the sheet's stage/round label to a
+// short tag. Group games become "Grp A"; the third-place play-off gets 💩.
+// Unknown/empty stages return "" so we never prepend a wrong guess.
+function stagePrefix(fx) {
+  const raw = String(fx.round || fx.stage || fx.group || "").trim();
+  if (!raw) return "";
+  const s = raw.toLowerCase();
+  if (s === "group stage") return "Grp";
+  if (s.startsWith("group")) return raw.replace(/^group\b/i, "Grp"); // "Group A" → "Grp A"
+  if (s.includes("round of 32") || s === "r32" || s === "last_32") return "R32";
+  if (s.includes("round of 16") || s === "r16" || s === "last_16") return "R16";
+  if (s.startsWith("quarter") || s === "qf" || s.includes("quarter_final")) return "QF";
+  if (s.startsWith("semi") || s === "sf" || s.includes("semi_final")) return "SF";
+  if (s.startsWith("third") || s.includes("third_place") || s.includes("3rd")) return "💩";
+  if (s === "final" || s === "f" || s === "the final") return "F";
+  return "";
+}
+
+// Title: "R32 🏴 England v Croatia 🇭🇷 · ITV1" → after FT "R32 🏴 England 2–1 Croatia 🇭🇷".
+// Stage tag leads; broadcaster appended before kickoff only — once it's a
+// scoreline it's redundant. Same VEVENT, same UID — the "v" simply becomes the score.
 function buildTitle(fx) {
   const a = fx.team_a || "TBD";
   const b = fx.team_b || "TBD";
   const finished = isFinished(fx) && hasScore(fx);
   const middle = finished ? `${fx.score_a}–${fx.score_b}` : "v";
-  const base = `${flag(fx.flag_a)} ${a} ${middle} ${b} ${flag(fx.flag_b)}`;
+  const prefix = stagePrefix(fx);
+  const lead = prefix ? `${prefix} ` : "";
+  const base = `${lead}${flag(fx.flag_a)} ${a} ${middle} ${b} ${flag(fx.flag_b)}`;
   if (finished) return base;
   const broadcaster = getBroadcaster(fx.team_a, fx.team_b, _broadcasterOverrides);
   if (!broadcaster) return base;
