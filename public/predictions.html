@@ -666,13 +666,21 @@ function matchPointsBadge(f) {
   // points_exact for nailing the actual score. The conversational
   // "2 pts · 5 if exact" phrasing avoids the old "2/5" which read as a
   // fraction (someone scoring 2 out of 5) rather than two reward tiers.
-  const base = `${f.points_result} pts · ${f.points_exact} if exact`;
-  if (f.double_points) {
-    return `<div class="match-points-banner double-points">
-      <span class="dp-star">★</span> DOUBLE POINTS · ${base} <span class="dp-star">★</span>
-    </div>`;
-  }
-  return `<div class="match-points-banner">${base}</div>`;
+  // Every fixture carries a colour-coded points banner. CSS uppercases it, so
+  // this renders as "N PTS FOR RESULT · M IF EXACT".
+  const base = `${f.points_result} pts for result · ${f.points_exact} if exact`;
+
+  // Any game involving England gets its OWN colour (pts-england), no matter
+  // what points are set — so England's stakes can be whatever you like and the
+  // banner always reads as special. Every other fixture is coloured by its
+  // points VALUE (the result-exact pair), so fixtures sharing a value share a
+  // colour automatically (e.g. all Round of 16 games), and a round with its
+  // own value gets its own colour with no per-round special-casing.
+  const isEngland = [f.team_a, f.team_b].some(
+    (t) => (t || "").trim().toLowerCase() === "england"
+  );
+  const tier = isEngland ? "pts-england" : `pts-${f.points_result}-${f.points_exact}`;
+  return `<div class="match-points-banner ${tier}">${base}</div>`;
 }
 
 function renderFixture(f) {
@@ -750,7 +758,7 @@ function renderFixture(f) {
   const codeFor = (name) => (typeof fifaCode === "function" ? fifaCode(name) : name);
 
   return `
-    <div class="fixture${f.double_points ? " fixture-double" : ""}" data-fixture-id="${esc(f.fixture_id)}" data-team-a="${esc(f.team_a)}" data-team-b="${esc(f.team_b)}">
+    <div class="fixture" data-fixture-id="${esc(f.fixture_id)}" data-team-a="${esc(f.team_a)}" data-team-b="${esc(f.team_b)}">
       ${pointsBanner}
       <div class="fixture-grid">
         <div class="team">
