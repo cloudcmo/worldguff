@@ -1,0 +1,9 @@
+**Group F · Out 29 June.** Drew 2–2 with Netherlands, beat Tunisia 4–0, drew 1–1 with Sweden — then lost 2–1 to Brazil in the Round of 32. **Second in the group, seven scored, three conceded — and the cleanest exit anyone's read all tournament.**
+
+After a week of giants misjudged, Japan are the antidote: the team you saw out with your eyes open. When Brazil settled it 2–1 in the Round of 32, **twenty-three of sixty-four** of you had called that exact scoreline — {{Nico Bond}}, {{StevieH73}}, {{Alistair}}, {{Tony}}, {{G Robson}}, {{Harvey C}}, {{Andynic}}, {{MarinerJim}}, {{McGinn and Tonic}}, {{The Masked Marvel}}, {{Nick T}}, {{Kelso}}, {{Orta}}, {{Cheech Wizard}}, {{Richie Roo}}, {{Vuvuzela}}, {{Conners}}, {{Twiddy Lamb}}, {{Jon Egg}}, {{TetleyDog}}, {{Dom H}}, {{Boycott2026}} and {{Joe Egg}}. Only six of you backed Japan to win it. Nobody got sentimental; nobody needed to.
+
+The irony is that the game you read perfectly was the one Japan were always going to lose, while the night they actually dazzled went begging. They put **four** past Tunisia without reply — **seventy** of you had Japan winning, and not a single soul called the 4–0. Japan's best ninety minutes of the tournament, and the whole field undercooked it.
+
+The draws, you handled better. Fourteen of you nailed the 1–1 with Sweden, and ten read the 2–2 opener with the Netherlands — {{Cobblers}}, {{Hooper}}, {{88 year old italian}} and {{G Robson}} among a tidy little cluster who clocked that these two would cancel each other out. No one, anywhere, fancied Japan to win the cup, which in the end was simply accurate.
+
+So they went out second in the group, beaten by Brazil to a scoreline two dozen of you had already written down. Goodnight, Japan — the best-read team in the book, undone by the one trick we never saw: scoring four.
