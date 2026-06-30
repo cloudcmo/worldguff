@@ -426,43 +426,24 @@
       transition: background 0.1s, transform 0.08s;
     }
     .lm-react-opt:hover { background: var(--bg-recess); transform: scale(1.12); }
-    /* Anticipation block on the countdown card. */
+    /* Anticipation block — sits right under the matchup, above the clock. */
     .lm-anticipation {
-      margin-top: 1rem;
-      padding-top: 0.8rem;
-      border-top: 1px dashed var(--line);
-    }
-    .lm-antic-head {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.5rem;
-    }
-    .lm-antic-title {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--ink-mute);
-    }
-    .lm-antic-new {
-      font-family: var(--font-mono);
-      font-size: 0.56rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      color: var(--ink-dark);
-      background: var(--mustard);
-      border-radius: var(--r-pill);
-      padding: 0.08rem 0.4rem;
+      margin: 0.1rem 0 0.9rem;
     }
     .lm-anticipation .lm-reactions { justify-content: center; }
-    .lm-antic-prompt {
+    /* A proper labelled tap target, not a tiny ＋. */
+    .lm-antic-add > summary {
+      width: auto;
+      height: auto;
+      gap: 0.35rem;
+      padding: 0.42rem 0.85rem;
       font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-style: italic;
-      color: var(--ink-mute);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
     }
+    .lm-antic-add-plus { font-size: 1.05rem; line-height: 1; }
     /* Free "type / paste any emoji" row inside the anticipation picker. */
     .lm-react-free-row {
       display: flex;
@@ -973,24 +954,18 @@ function renderReactions(p, ctx) {
   </div>`;
 }
 
-// Anticipation reactions on a COUNTDOWN match. Quick-pick set + a ＋ that opens
-// the set plus a free "type or paste any emoji" field. Flagged with a NEW pill
-// and an inviting prompt to nudge people into using it.
+// Anticipation reactions on a COUNTDOWN match, shown right under the matchup.
+// Quick-pick set + a clearly-labelled "Add anticipation emoji" control that
+// opens the set plus a free "type or paste any emoji" field.
 function renderAnticipation(f) {
   const fixtureId = f.fixture_id || "";
   const chips = reactionChipsHTML(f.reactions, fixtureId, ANTICIPATION_TARGET);
-  const hasAny = Array.isArray(f.reactions) && f.reactions.some((r) => r.count > 0);
   const palette = paletteButtonsHTML(ANTICIPATION_EMOJI, fixtureId, ANTICIPATION_TARGET);
-  const prompt = hasAny ? "Add your own" : "How are you feeling? Tap one";
   return `<div class="lm-anticipation">
-    <div class="lm-antic-head">
-      <span class="lm-antic-title">✨ Anticipation</span>
-      <span class="lm-antic-new">NEW</span>
-    </div>
     <div class="lm-reactions">
       ${chips}
       <details class="lm-react-add lm-antic-add">
-        <summary aria-label="Add an anticipation emoji">＋</summary>
+        <summary aria-label="Add anticipation emoji"><span class="lm-antic-add-plus">＋</span> Add anticipation emoji</summary>
         <div class="lm-react-palette">
           ${palette}
           <div class="lm-react-free-row">
@@ -1000,7 +975,6 @@ function renderAnticipation(f) {
           </div>
         </div>
       </details>
-      ${hasAny ? "" : `<span class="lm-antic-prompt">${prompt}</span>`}
     </div>
   </div>`;
 }
@@ -1354,6 +1328,7 @@ function countdownCard(f) {
         <span class="lm-team-name">${esc(f.team_b)}</span>
         <span class="lm-flag">${f.flag_b || "🏴"}</span>
       </div>
+      ${renderAnticipation(f)}
       <div class="lm-countdown-clock" data-target="${ko.getTime()}">
         <div class="lm-clock-unit"><span class="lm-clock-value lm-cd-days">--</span><span class="lm-clock-label">Days</span></div>
         <div class="lm-clock-unit"><span class="lm-clock-value lm-cd-hours">--</span><span class="lm-clock-label">Hours</span></div>
@@ -1363,7 +1338,6 @@ function countdownCard(f) {
       <div class="lm-countdown-kickoff">Kick-off ${esc(koLabel)} UK</div>
       ${f.broadcaster ? `<div class="lm-countdown-broadcaster">${broadcasterBadge(f.broadcaster)}</div>` : ""}
       ${renderMyPredCountdown(f)}
-      ${renderAnticipation(f)}
     </div>
   `;
 }
