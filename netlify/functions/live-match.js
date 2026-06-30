@@ -50,12 +50,17 @@ exports.handler = async (event) => {
 
   try {
     // One batched read for all five ranges (counts as a single read request).
-    const [stateRows, fixtureRows, predRows, playerRows, broadcasterRows] = await getRanges([
+    const [stateRows, fixtureRows, predRows, playerRows, broadcasterRows, reactionRows] = await getRanges([
       "live_state!A:C",
       "fixtures!A:L",
       "predictions!A:I",
       "players!A:F",
       "broadcasters!A:B",
+      // Emoji reactions on predictions. Still ONE batched read (counts as a
+      // single request). Absent tab degrades to [] via getRanges' 400 fallback,
+      // so the feature is simply off until the tab exists — no error, no extra
+      // quota. Only parsed inside the LIVE branch below.
+      "reactions!A:E",
     ]);
 
     // The fixtures tab is never legitimately empty during the tournament, so an
@@ -127,6 +132,39 @@ exports.handler = async (event) => {
         if (p.player_id) playersById[p.player_id] = p;
       }
 
+      // ── Reactions ───────────────────────────────────────────
+      // Aggregate the flat reactions tab into, per (fixture, target player),
+      // a list of { emoji, count, reactors:[{player_id,name}] }. The response
+      // is shared/CDN-cached, so it can't mark "mine" server-side — instead we
+      // ship each reaction's reactor_player_ids and the client highlights the
+      // ones the logged-in user is in. Display name prefers screen_name.
+      const reactionDisplayName = (pid) => {
+        const pl = playersById[pid] || {};
+        return pl.screen_name || pl.real_name || "Someone";
+      };
+      const reactionsByTarget = {}; // key: `${fixture_id}|${target_player_id}`
+      for (const r of toObjects(reactionRows)) {
+        if (!r.fixture_id || !r.target_player_id || !r.emoji) continue;
+        const key = `${r.fixture_id}|${r.target_player_id}`;
+        const bucket = (reactionsByTarget[key] = reactionsByTarget[key] || {});
+        const entry = (bucket[r.emoji] = bucket[r.emoji] || { emoji: r.emoji, reactors: [] });
+        if (!entry.reactors.some((x) => x.player_id === r.reactor_player_id)) {
+          entry.reactors.push({
+            player_id: r.reactor_player_id,
+            name: reactionDisplayName(r.reactor_player_id),
+          });
+        }
+      }
+      const reactionsFor = (fixtureId, targetId) => {
+        const bucket = reactionsByTarget[`${fixtureId}|${targetId}`];
+        if (!bucket) return [];
+        return Object.values(bucket).map((e) => ({
+          emoji: e.emoji,
+          count: e.reactors.length,
+          reactors: e.reactors,
+        }));
+      };
+
       const matches = inWindow.map(f => {
         const livePart = liveById[f.fixture_id] || {};
         const fixturePreds = predictions
@@ -143,6 +181,7 @@ exports.handler = async (event) => {
               // = team backed to go through on pens, "" = sat the gamble out.
               // Lives in predictions column I, hence the A:I read above.
               pred_advance: (p.pred_advance || "").trim().toUpperCase(),
+              reactions: reactionsFor(f.fixture_id, p.player_id),
             };
           })
           .filter(p => !isNaN(p.pred_a) && !isNaN(p.pred_b));
