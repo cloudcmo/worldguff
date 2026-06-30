@@ -426,6 +426,76 @@
       transition: background 0.1s, transform 0.08s;
     }
     .lm-react-opt:hover { background: var(--bg-recess); transform: scale(1.12); }
+    /* Anticipation block on the countdown card. */
+    .lm-anticipation {
+      margin-top: 1rem;
+      padding-top: 0.8rem;
+      border-top: 1px dashed var(--line);
+    }
+    .lm-antic-head {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .lm-antic-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+    }
+    .lm-antic-new {
+      font-family: var(--font-mono);
+      font-size: 0.56rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--ink-dark);
+      background: var(--mustard);
+      border-radius: var(--r-pill);
+      padding: 0.08rem 0.4rem;
+    }
+    .lm-anticipation .lm-reactions { justify-content: center; }
+    .lm-antic-prompt {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-style: italic;
+      color: var(--ink-mute);
+    }
+    /* Free "type / paste any emoji" row inside the anticipation picker. */
+    .lm-react-free-row {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      width: 100%;
+      margin-top: 0.35rem;
+      padding-top: 0.35rem;
+      border-top: 1px solid var(--line);
+    }
+    .lm-react-free {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--ink);
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+      padding: 0.25rem 0.45rem;
+    }
+    .lm-react-free.invalid { border-color: var(--signal-red); }
+    .lm-react-free::placeholder { color: var(--ink-faint); }
+    .lm-react-free-go {
+      flex-shrink: 0;
+      font-size: 0.9rem;
+      color: var(--ink-dark);
+      background: var(--mustard);
+      border: none;
+      border-radius: var(--r-tight);
+      padding: 0.25rem 0.5rem;
+      cursor: pointer;
+    }
     /* Penalty-shootout pick shown under a knockout draw prediction. */
     .lm-pen-pick {
       display: flex;
@@ -859,26 +929,41 @@ function myDisplayName() {
   return (me && (me.screen_name || me.real_name)) || "You";
 }
 
-function renderReactions(p, ctx) {
-  const fixtureId = ctx && ctx.fixture_id ? ctx.fixture_id : "";
-  const list = Array.isArray(p.reactions) ? p.reactions : [];
-  const chips = list
+// Anticipation quick-pick set for the countdown view (the ＋ also lets you
+// type/paste any emoji). "Can't wait / nervous / let's go".
+const ANTICIPATION_EMOJI = ["🔥", "😬", "🍿", "🙏", "👀", "⚽", "🤞", "😤", "🥶", "🎉", "💪", "🤩"];
+
+// Existing-reaction chips for a given (fixture, target). Shared by prediction
+// reactions and match anticipation. Mine = highlighted; title lists who.
+function reactionChipsHTML(list, fixtureId, targetId) {
+  return (Array.isArray(list) ? list : [])
     .filter((r) => r && r.emoji && r.count > 0)
     .map((r) => {
       const mine = (r.reactors || []).some((x) => x.player_id === me.player_id);
       const who = (r.reactors || []).map((x) => x.name).join(", ");
       return `<button type="button" class="lm-react-chip${mine ? " mine" : ""}"
-        data-react data-fixture="${esc(fixtureId)}" data-target="${esc(p.player_id)}" data-emoji="${esc(r.emoji)}"
+        data-react data-fixture="${esc(fixtureId)}" data-target="${esc(targetId)}" data-emoji="${esc(r.emoji)}"
         title="${esc(who)}" aria-label="${esc(r.emoji)} from ${esc(who)}">
         <span class="lm-react-emoji">${r.emoji}</span><span class="lm-react-count">${r.count}</span>
       </button>`;
     })
     .join("");
-  const palette = REACTION_EMOJI.map(
-    (em) => `<button type="button" class="lm-react-opt"
-      data-react data-fixture="${esc(fixtureId)}" data-target="${esc(p.player_id)}" data-emoji="${em}"
+}
+
+function paletteButtonsHTML(emojiList, fixtureId, targetId) {
+  return emojiList
+    .map(
+      (em) => `<button type="button" class="lm-react-opt"
+      data-react data-fixture="${esc(fixtureId)}" data-target="${esc(targetId)}" data-emoji="${em}"
       aria-label="React ${em}">${em}</button>`
-  ).join("");
+    )
+    .join("");
+}
+
+function renderReactions(p, ctx) {
+  const fixtureId = ctx && ctx.fixture_id ? ctx.fixture_id : "";
+  const chips = reactionChipsHTML(p.reactions, fixtureId, p.player_id);
+  const palette = paletteButtonsHTML(REACTION_EMOJI, fixtureId, p.player_id);
   return `<div class="lm-reactions">
     ${chips}
     <details class="lm-react-add">
@@ -888,43 +973,147 @@ function renderReactions(p, ctx) {
   </div>`;
 }
 
+// Anticipation reactions on a COUNTDOWN match. Quick-pick set + a ＋ that opens
+// the set plus a free "type or paste any emoji" field. Flagged with a NEW pill
+// and an inviting prompt to nudge people into using it.
+function renderAnticipation(f) {
+  const fixtureId = f.fixture_id || "";
+  const chips = reactionChipsHTML(f.reactions, fixtureId, ANTICIPATION_TARGET);
+  const hasAny = Array.isArray(f.reactions) && f.reactions.some((r) => r.count > 0);
+  const palette = paletteButtonsHTML(ANTICIPATION_EMOJI, fixtureId, ANTICIPATION_TARGET);
+  const prompt = hasAny ? "Add your own" : "How are you feeling? Tap one";
+  return `<div class="lm-anticipation">
+    <div class="lm-antic-head">
+      <span class="lm-antic-title">✨ Anticipation</span>
+      <span class="lm-antic-new">NEW</span>
+    </div>
+    <div class="lm-reactions">
+      ${chips}
+      <details class="lm-react-add lm-antic-add">
+        <summary aria-label="Add an anticipation emoji">＋</summary>
+        <div class="lm-react-palette">
+          ${palette}
+          <div class="lm-react-free-row">
+            <input type="text" class="lm-react-free" inputmode="text" maxlength="16"
+              data-fixture="${esc(fixtureId)}" placeholder="or type / paste any emoji" aria-label="Type or paste any emoji">
+            <button type="button" class="lm-react-free-go" data-react-free-go aria-label="Add emoji">✓</button>
+          </div>
+        </div>
+      </details>
+      ${hasAny ? "" : `<span class="lm-antic-prompt">${prompt}</span>`}
+    </div>
+  </div>`;
+}
+
+// The sentinel target for an "anticipation" reaction on the match itself
+// (countdown view). Must match ANTICIPATION_TARGET in react.js / live-match.js.
+const ANTICIPATION_TARGET = "__match__";
+
+// Toggle a reaction on a reactions array in place (Slack-style). Returns the
+// (possibly new) array. Shared by prediction reactions and anticipation ones.
+function applyReactionToggle(arr, emoji) {
+  arr = Array.isArray(arr) ? arr : [];
+  let entry = arr.find((r) => r.emoji === emoji);
+  const mine = entry && (entry.reactors || []).some((x) => x.player_id === me.player_id);
+  if (mine) {
+    entry.reactors = entry.reactors.filter((x) => x.player_id !== me.player_id);
+    entry.count = entry.reactors.length;
+    if (entry.count === 0) arr = arr.filter((r) => r.emoji !== emoji);
+  } else {
+    if (!entry) { entry = { emoji, count: 0, reactors: [] }; arr.push(entry); }
+    entry.reactors.push({ player_id: me.player_id, name: myDisplayName() });
+    entry.count = entry.reactors.length;
+  }
+  return arr;
+}
+
+// Find the object that holds the .reactions array for a (fixture, target):
+// the match itself for an anticipation reaction, else the matching prediction.
+// Works across both the live (matches) and countdown (next_matches) shapes.
+function findReactionHost(fixtureId, targetId) {
+  if (!currentData) return null;
+  const lists = [currentData.matches, currentData.next_matches].filter(Array.isArray);
+  for (const list of lists) {
+    const match = list.find((m) => m.fixture_id === fixtureId);
+    if (!match) continue;
+    if (targetId === ANTICIPATION_TARGET) return match;
+    const pred = (match.predictions || []).find((p) => p.player_id === targetId);
+    if (pred) return pred;
+  }
+  return null;
+}
+
+// Re-render whichever view is showing, off the (mutated) currentData.
+function rerenderCurrent() {
+  const content = document.getElementById("lm-content");
+  if (!content || !currentData) return;
+  if (currentData.state === "live") {
+    content.innerHTML = renderLive(currentData);
+  } else if (currentData.state === "countdown") {
+    content.innerHTML = renderCountdown(currentData);
+    if (typeof updateClock === "function") updateClock(); // refill the clock at once
+  } else {
+    return;
+  }
+  initNotify("lm-notify-top", "lm-notify-bottom");
+}
+
 // Apply a reaction toggle to the in-memory data, re-render immediately, then
 // persist. We mutate currentData so the change survives the score poll's
 // re-render (which reuses currentData); the 5-min state poll later replaces it
 // with server truth (by then the write has propagated). Fire-and-forget: a
 // failed write just means the next state poll corrects the optimistic view.
 function toggleReaction(fixtureId, targetId, emoji) {
-  if (!currentData || !Array.isArray(currentData.matches)) return;
-  const match = currentData.matches.find((m) => m.fixture_id === fixtureId);
-  const pred = match && (match.predictions || []).find((p) => p.player_id === targetId);
-  if (!pred) return;
-  pred.reactions = Array.isArray(pred.reactions) ? pred.reactions : [];
-  let entry = pred.reactions.find((r) => r.emoji === emoji);
-  const mine = entry && (entry.reactors || []).some((x) => x.player_id === me.player_id);
-  if (mine) {
-    entry.reactors = entry.reactors.filter((x) => x.player_id !== me.player_id);
-    entry.count = entry.reactors.length;
-    if (entry.count === 0) pred.reactions = pred.reactions.filter((r) => r.emoji !== emoji);
-  } else {
-    if (!entry) { entry = { emoji, count: 0, reactors: [] }; pred.reactions.push(entry); }
-    entry.reactors.push({ player_id: me.player_id, name: myDisplayName() });
-    entry.count = entry.reactors.length;
-  }
-  const content = document.getElementById("lm-content");
-  if (content) content.innerHTML = renderLive(currentData);
+  const host = findReactionHost(fixtureId, targetId);
+  if (!host) return;
+  host.reactions = applyReactionToggle(host.reactions, emoji);
+  rerenderCurrent();
   api("/react", {
     method: "POST",
     body: JSON.stringify({ fixture_id: fixtureId, target_player_id: targetId, emoji }),
   }).catch((e) => console.warn("reaction save failed:", e));
 }
 
-// One delegated listener (the content node persists; only its innerHTML is
-// swapped on re-render, so a single document-level handler is robust).
+// One delegated click listener (the content node persists; only its innerHTML
+// is swapped on re-render, so a single document-level handler is robust).
 document.addEventListener("click", (ev) => {
   const btn = ev.target.closest("[data-react]");
   if (!btn) return;
   ev.preventDefault();
   toggleReaction(btn.dataset.fixture, btn.dataset.target, btn.dataset.emoji);
+});
+
+// Free type/paste-any-emoji input for anticipation. Enter (or the ✓ button)
+// submits. We do a light client check; react.js validates strictly server-side.
+function submitFreeEmoji(input) {
+  if (!input) return;
+  const raw = (input.value || "").trim();
+  if (!raw) return;
+  if (!/\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(raw)) {
+    input.classList.add("invalid");
+    return;
+  }
+  // Take just the first emoji grapheme so a typed sentence can't sneak through.
+  const emoji = [...raw].slice(0, 8).join("");
+  const fixtureId = input.dataset.fixture;
+  input.value = "";
+  toggleReaction(fixtureId, ANTICIPATION_TARGET, emoji);
+}
+document.addEventListener("keydown", (ev) => {
+  const input = ev.target.closest && ev.target.closest(".lm-react-free");
+  if (!input) return;
+  if (ev.key === "Enter") { ev.preventDefault(); submitFreeEmoji(input); }
+});
+document.addEventListener("input", (ev) => {
+  const input = ev.target.closest && ev.target.closest(".lm-react-free");
+  if (input) input.classList.remove("invalid");
+});
+document.addEventListener("click", (ev) => {
+  const go = ev.target.closest && ev.target.closest("[data-react-free-go]");
+  if (!go) return;
+  ev.preventDefault();
+  const input = go.parentElement.querySelector(".lm-react-free");
+  submitFreeEmoji(input);
 });
 
 function renderBucket(cls, title, emoji, players, flags, subtitle, ctx) {
@@ -1174,6 +1363,7 @@ function countdownCard(f) {
       <div class="lm-countdown-kickoff">Kick-off ${esc(koLabel)} UK</div>
       ${f.broadcaster ? `<div class="lm-countdown-broadcaster">${broadcasterBadge(f.broadcaster)}</div>` : ""}
       ${renderMyPredCountdown(f)}
+      ${renderAnticipation(f)}
     </div>
   `;
 }
