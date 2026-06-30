@@ -431,19 +431,40 @@
       margin: 0.1rem 0 0.9rem;
     }
     .lm-anticipation .lm-reactions { justify-content: center; }
-    /* A proper labelled tap target, not a tiny ＋. */
+    /* A prominent, labelled call-to-action — not a tiny muted ＋. */
     .lm-antic-add > summary {
       width: auto;
       height: auto;
       gap: 0.35rem;
-      padding: 0.42rem 0.85rem;
+      padding: 0.45rem 0.95rem;
       font-family: var(--font-mono);
-      font-size: 0.74rem;
+      font-size: 0.76rem;
       font-weight: 700;
       letter-spacing: 0.04em;
       white-space: nowrap;
+      color: var(--ink-dark);
+      background: var(--mustard);
+      border: 1px solid var(--mustard);
+      box-shadow: 0 0 0 0 rgba(245, 165, 36, 0.5);
+      animation: antic-nudge 2.4s ease-in-out infinite;
+    }
+    .lm-antic-add > summary:hover {
+      color: var(--ink-dark);
+      background: var(--warning-amber);
+      border-color: var(--warning-amber);
+    }
+    .lm-antic-add[open] > summary {
+      color: var(--ink-dark);
+      background: var(--mustard);
+      border-color: var(--mustard);
+      animation: none;
     }
     .lm-antic-add-plus { font-size: 1.05rem; line-height: 1; }
+    /* A gentle glow pulse so the prompt catches the eye without nagging. */
+    @keyframes antic-nudge {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 165, 36, 0.45); }
+      50%      { box-shadow: 0 0 0 7px rgba(245, 165, 36, 0); }
+    }
     /* Free "type / paste any emoji" row inside the anticipation picker. */
     .lm-react-free-row {
       display: flex;
@@ -961,11 +982,15 @@ function renderAnticipation(f) {
   const fixtureId = f.fixture_id || "";
   const chips = reactionChipsHTML(f.reactions, fixtureId, ANTICIPATION_TARGET);
   const palette = paletteButtonsHTML(ANTICIPATION_EMOJI, fixtureId, ANTICIPATION_TARGET);
+  // Full call-to-action when empty; once reactions exist the context is set, so
+  // the button shrinks to just "＋ emoji".
+  const hasAny = Array.isArray(f.reactions) && f.reactions.some((r) => r.count > 0);
+  const label = hasAny ? "emoji" : "Add anticipation emoji";
   return `<div class="lm-anticipation">
     <div class="lm-reactions">
       ${chips}
       <details class="lm-react-add lm-antic-add">
-        <summary aria-label="Add anticipation emoji"><span class="lm-antic-add-plus">＋</span> Add anticipation emoji</summary>
+        <summary aria-label="Add anticipation emoji"><span class="lm-antic-add-plus">＋</span> ${label}</summary>
         <div class="lm-react-palette">
           ${palette}
           <div class="lm-react-free-row">
