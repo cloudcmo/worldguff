@@ -349,6 +349,83 @@
     }
     .lm-player-row:last-child { border-bottom: none; }
     .lm-player-row.me { background: rgba(245, 165, 36, 0.07); }
+    /* ── Emoji reactions ─────────────────────────────────────── */
+    .lm-reactions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+      margin-top: 0.1rem;
+    }
+    .lm-react-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.22rem;
+      padding: 0.1rem 0.42rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.4;
+      background: var(--bg-recess);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: var(--r-pill);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    }
+    .lm-react-chip:hover { border-color: var(--line-strong); }
+    .lm-react-chip:active { transform: scale(0.94); }
+    .lm-react-chip.mine {
+      background: rgba(245, 165, 36, 0.16);
+      border-color: var(--mustard);
+    }
+    .lm-react-count { font-size: 0.72rem; font-weight: 700; color: var(--ink-mute); }
+    .lm-react-chip.mine .lm-react-count { color: var(--mustard); }
+    /* The "＋" disclosure that opens the picker. */
+    .lm-react-add { position: relative; }
+    .lm-react-add > summary {
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      font-size: 0.95rem;
+      color: var(--ink-mute);
+      background: var(--bg-recess);
+      border: 1px dashed var(--line);
+      border-radius: var(--r-pill);
+      cursor: pointer;
+      user-select: none;
+    }
+    .lm-react-add > summary::-webkit-details-marker { display: none; }
+    .lm-react-add > summary:hover { color: var(--ink); border-color: var(--line-strong); }
+    .lm-react-add[open] > summary { color: var(--mustard); border-color: var(--mustard); }
+    .lm-react-palette {
+      position: absolute;
+      z-index: 30;
+      top: calc(100% + 0.35rem);
+      left: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.15rem;
+      max-width: 13.5rem;
+      padding: 0.4rem;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r-card);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .lm-react-opt {
+      font-size: 1.15rem;
+      line-height: 1;
+      padding: 0.28rem;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--r-tight);
+      cursor: pointer;
+      transition: background 0.1s, transform 0.08s;
+    }
+    .lm-react-opt:hover { background: var(--bg-recess); transform: scale(1.12); }
     /* Penalty-shootout pick shown under a knockout draw prediction. */
     .lm-pen-pick {
       display: flex;
@@ -770,6 +847,86 @@ function renderPenPick(p, ctx) {
   return `<div class="lm-pen-pick"><span class="lm-pen-label">🎲 shootout</span> ${pickHTML}</div>`;
 }
 
+// ── Emoji reactions on predictions ──────────────────────────
+// Slack-style: each emoji shows with a count; tap to add/remove yours; the
+// chip lists who reacted (hover/long-press). Must match the server allowlist
+// in react.js. Reactions ride along in each prediction (p.reactions) from the
+// live-match payload, so they refresh on the 5-min state poll; your own taps
+// update optimistically in-place below.
+const REACTION_EMOJI = ["⚽", "🤖", "🍀", "😡", "😂", "🔥", "🤡", "💀", "🎯", "🙈"];
+
+function myDisplayName() {
+  return (me && (me.screen_name || me.real_name)) || "You";
+}
+
+function renderReactions(p, ctx) {
+  const fixtureId = ctx && ctx.fixture_id ? ctx.fixture_id : "";
+  const list = Array.isArray(p.reactions) ? p.reactions : [];
+  const chips = list
+    .filter((r) => r && r.emoji && r.count > 0)
+    .map((r) => {
+      const mine = (r.reactors || []).some((x) => x.player_id === me.player_id);
+      const who = (r.reactors || []).map((x) => x.name).join(", ");
+      return `<button type="button" class="lm-react-chip${mine ? " mine" : ""}"
+        data-react data-fixture="${esc(fixtureId)}" data-target="${esc(p.player_id)}" data-emoji="${esc(r.emoji)}"
+        title="${esc(who)}" aria-label="${esc(r.emoji)} from ${esc(who)}">
+        <span class="lm-react-emoji">${r.emoji}</span><span class="lm-react-count">${r.count}</span>
+      </button>`;
+    })
+    .join("");
+  const palette = REACTION_EMOJI.map(
+    (em) => `<button type="button" class="lm-react-opt"
+      data-react data-fixture="${esc(fixtureId)}" data-target="${esc(p.player_id)}" data-emoji="${em}"
+      aria-label="React ${em}">${em}</button>`
+  ).join("");
+  return `<div class="lm-reactions">
+    ${chips}
+    <details class="lm-react-add">
+      <summary aria-label="Add a reaction">＋</summary>
+      <div class="lm-react-palette">${palette}</div>
+    </details>
+  </div>`;
+}
+
+// Apply a reaction toggle to the in-memory data, re-render immediately, then
+// persist. We mutate currentData so the change survives the score poll's
+// re-render (which reuses currentData); the 5-min state poll later replaces it
+// with server truth (by then the write has propagated). Fire-and-forget: a
+// failed write just means the next state poll corrects the optimistic view.
+function toggleReaction(fixtureId, targetId, emoji) {
+  if (!currentData || !Array.isArray(currentData.matches)) return;
+  const match = currentData.matches.find((m) => m.fixture_id === fixtureId);
+  const pred = match && (match.predictions || []).find((p) => p.player_id === targetId);
+  if (!pred) return;
+  pred.reactions = Array.isArray(pred.reactions) ? pred.reactions : [];
+  let entry = pred.reactions.find((r) => r.emoji === emoji);
+  const mine = entry && (entry.reactors || []).some((x) => x.player_id === me.player_id);
+  if (mine) {
+    entry.reactors = entry.reactors.filter((x) => x.player_id !== me.player_id);
+    entry.count = entry.reactors.length;
+    if (entry.count === 0) pred.reactions = pred.reactions.filter((r) => r.emoji !== emoji);
+  } else {
+    if (!entry) { entry = { emoji, count: 0, reactors: [] }; pred.reactions.push(entry); }
+    entry.reactors.push({ player_id: me.player_id, name: myDisplayName() });
+    entry.count = entry.reactors.length;
+  }
+  const content = document.getElementById("lm-content");
+  if (content) content.innerHTML = renderLive(currentData);
+  api("/react", {
+    method: "POST",
+    body: JSON.stringify({ fixture_id: fixtureId, target_player_id: targetId, emoji }),
+  }).catch((e) => console.warn("reaction save failed:", e));
+}
+
+// One delegated listener (the content node persists; only its innerHTML is
+// swapped on re-render, so a single document-level handler is robust).
+document.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-react]");
+  if (!btn) return;
+  ev.preventDefault();
+  toggleReaction(btn.dataset.fixture, btn.dataset.target, btn.dataset.emoji);
+});
+
 function renderBucket(cls, title, emoji, players, flags, subtitle, ctx) {
   const rows = players.length > 0
     ? players.map(p => {
@@ -782,6 +939,7 @@ function renderBucket(cls, title, emoji, players, flags, subtitle, ctx) {
             <span class="lm-player-pred">${p.pred_a}–${p.pred_b}</span>
           </div>
           ${renderPenPick(p, ctx)}
+          ${renderReactions(p, ctx)}
         </div>`;
       }).join("")
     : `<div class="lm-bucket-empty">— no-one in this group —</div>`;
@@ -910,7 +1068,7 @@ function renderLiveMatch(m, lastSyncAt, multi) {
   // flags so each list stays attributable to its match even mid-scroll.
   const flags = multi ? `${m.flag_a || "🏴"}${m.flag_b || "🏴"}` : null;
   // Context the buckets need to render each player's shootout pick.
-  const ctx = { stage: m.stage, team_a: m.team_a, team_b: m.team_b, flag_a: m.flag_a, flag_b: m.flag_b };
+  const ctx = { fixture_id: m.fixture_id, stage: m.stage, team_a: m.team_a, team_b: m.team_b, flag_a: m.flag_a, flag_b: m.flag_b };
   return `
     <div class="lm-match-group">
       <div class="lm-score-card">
