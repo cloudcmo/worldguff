@@ -387,19 +387,23 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 1.5rem;
-      height: 1.5rem;
-      font-size: 0.95rem;
-      color: var(--ink-mute);
-      background: var(--bg-recess);
-      border: 1px dashed var(--line);
+      width: 1.8rem;
+      height: 1.8rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      /* Mustard-tinted so it reads as an actionable button, not a muted dash —
+         discoverable in a dense per-player list without shouting. Bigger than
+         before for an easier thumb target. */
+      color: var(--mustard);
+      background: rgba(245, 165, 36, 0.12);
+      border: 1px solid var(--mustard-dim);
       border-radius: var(--r-pill);
       cursor: pointer;
       user-select: none;
     }
     .lm-react-add > summary::-webkit-details-marker { display: none; }
-    .lm-react-add > summary:hover { color: var(--ink); border-color: var(--line-strong); }
-    .lm-react-add[open] > summary { color: var(--mustard); border-color: var(--mustard); }
+    .lm-react-add > summary:hover { color: var(--ink-dark); background: var(--mustard); border-color: var(--mustard); }
+    .lm-react-add[open] > summary { color: var(--ink-dark); background: var(--mustard); border-color: var(--mustard); }
     .lm-react-palette {
       position: absolute;
       z-index: 30;
