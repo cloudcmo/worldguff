@@ -365,9 +365,9 @@
         <br><strong>Force re-fetch all</strong> re-pulls every finished match, even ones already saved — use it when a saved match has an incomplete goal list (e.g. a scorer went missing because the feed lagged at full-time).
       </p>
       <div style="display:flex; gap:0.6rem; flex-wrap: wrap">
-        <button class="btn" onclick="backfillEvents(true)" id="backfill-dry-btn">Dry run (preview)</button>
-        <button class="btn" onclick="backfillEvents(false)" id="backfill-btn">Backfill now</button>
-        <button class="btn" onclick="backfillEvents(false, true)" id="backfill-force-btn">Force re-fetch all</button>
+        <button class="btn" onclick="backfillEvents('dry')" id="backfill-dry-btn">Dry run (preview)</button>
+        <button class="btn" onclick="backfillEvents('run')" id="backfill-btn">Backfill now</button>
+        <button class="btn" onclick="backfillEvents('force')" id="backfill-force-btn">Force re-fetch all</button>
       </div>
       <div id="backfill-result" class="recalc-result"></div>
     </div>
@@ -535,19 +535,25 @@ async function probeMatch() {
   btn.disabled = false; btn.textContent = "Probe match";
 }
 
-async function backfillEvents(run, force = false) {
+// mode: "dry" = preview only, never writes · "run" = backfill empty/incomplete
+// matches · "force" = re-fetch every finished match. Named on purpose: a plain
+// boolean flag here was once wired backwards (Dry run wrote, Backfill previewed),
+// so the mode is spelled out at the call site and can't be silently inverted.
+async function backfillEvents(mode) {
+  const dryRun = mode === "dry";
+  const force = mode === "force";
   const dryBtn = document.getElementById("backfill-dry-btn");
   const goBtn = document.getElementById("backfill-btn");
   const forceBtn = document.getElementById("backfill-force-btn");
   const result = document.getElementById("backfill-result");
-  if (run && force && !confirm("Force re-fetch ALL finished matches? This re-pulls every played match's events from the API (heavier, but fixes any incomplete goal lists). Best run when no match is live.")) {
+  if (force && !confirm("Force re-fetch ALL finished matches? This re-pulls every played match's events from the API (heavier, but fixes any incomplete goal lists). Best run when no match is live.")) {
     return;
   }
   const forceQS = force ? "&force=1" : "";
   dryBtn.disabled = true; goBtn.disabled = true; if (forceBtn) forceBtn.disabled = true;
 
   try {
-    if (!run) {
+    if (dryRun) {
       result.innerHTML = `<span style="color:var(--ink-mute)">Checking…</span>`;
       const d = await api(`/backfill-events?dryRun=1${forceQS}`, { method: "POST" });
       if (d.rate_limited) {
