@@ -342,6 +342,15 @@
       </p>
       <button class="btn" onclick="checkApi()" id="apicheck-btn">Check API access</button>
       <div id="apicheck-result" class="recalc-result"></div>
+      <p class="admin-note" style="margin-top:1rem">
+        <strong>Probe a specific match</strong> — asks the API exactly what it holds for one fixture (its scorers, goals-in-feed vs the score). Use it when a played match shows no goalscorers: enter the team names as football-data spells them.
+      </p>
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center">
+        <input id="probe-home" placeholder="Home (e.g. France)" style="padding:0.4rem 0.6rem; font-family:var(--font-mono); font-size:0.8rem">
+        <input id="probe-away" placeholder="Away (e.g. Iraq)" style="padding:0.4rem 0.6rem; font-family:var(--font-mono); font-size:0.8rem">
+        <button class="btn" onclick="probeMatch()" id="probe-btn">Probe match</button>
+      </div>
+      <div id="probe-result" class="recalc-result"></div>
     </div>
   </div>
 
@@ -486,6 +495,44 @@ async function checkApi() {
   }
   btn.disabled = false;
   btn.textContent = "Check API access";
+}
+
+async function probeMatch() {
+  const btn = document.getElementById("probe-btn");
+  const result = document.getElementById("probe-result");
+  const home = document.getElementById("probe-home").value.trim();
+  const away = document.getElementById("probe-away").value.trim();
+  if (!home && !away) { result.innerHTML = `<span style="color:var(--mustard)">• Enter at least one team name.</span>`; return; }
+  btn.disabled = true; btn.textContent = "Probing…";
+  try {
+    const qp = new URLSearchParams();
+    if (home) qp.set("home", home);
+    if (away) qp.set("away", away);
+    const d = await api(`/api-check?${qp.toString()}`);
+    if (d.ok === false) {
+      result.innerHTML = `<span style="color:var(--signal-red)">✗ ${escapeHtml(String(d.error || d.body || d.stage || "API error"))}</span>`;
+    } else if (!d.found_in_list) {
+      result.innerHTML = `<span style="color:var(--mustard)">• No match in the API list for “${escapeHtml(home)} v ${escapeHtml(away)}”. ${escapeHtml(String(d.note || ""))}</span>`;
+    } else {
+      let html = "";
+      for (const r of (d.results || [])) {
+        const missing = r.goals_in_feed < r.expected_goals_from_score;
+        const head = missing
+          ? `<span style="color:var(--signal-red)">✗ API is missing goal detail</span>`
+          : `<span style="color:var(--phosphor)">✓ API has full goal detail</span>`;
+        html += `<div style="margin-top:0.5rem">${head}</div>`;
+        html += `<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-mute);margin-top:0.3rem;line-height:1.7">`;
+        html += `${escapeHtml(r.match)} <span style="opacity:0.7">(${escapeHtml(String(r.status))}, ${escapeHtml(String(r.score))}, id ${escapeHtml(String(r.api_match_id))})</span><br>`;
+        html += `Goals in feed: <strong>${r.goals_in_feed}</strong> / expected ${r.expected_goals_from_score}${r.detail_error ? ` · <span style="color:var(--signal-red)">${escapeHtml(String(r.detail_error))}</span>` : ""}<br>`;
+        html += `Scorers: ${r.scorers && r.scorers.length ? escapeHtml(r.scorers.join(", ")) : "<em>none returned</em>"}`;
+        html += `</div>`;
+      }
+      result.innerHTML = html;
+    }
+  } catch (e) {
+    result.innerHTML = `<span style="color:var(--signal-red)">✗ ${escapeHtml(e.message)}</span>`;
+  }
+  btn.disabled = false; btn.textContent = "Probe match";
 }
 
 async function backfillEvents(run, force = false) {
