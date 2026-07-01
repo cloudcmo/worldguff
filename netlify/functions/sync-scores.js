@@ -331,6 +331,42 @@ function stageLabel(stage) {
   return map[stage] || stage || "";
 }
 
+// ── events_json self-heal helpers ─────────────────────────────────────
+// football-data reports a match as FINISHED with the correct final SCORE a few
+// minutes before it finishes attributing SCORERS. events_json is written once,
+// at the first FINISHED sync — so if that first write caught the feed mid-
+// population, an incomplete goal list freezes in permanently (this is exactly
+// how Mbappé's France v Iraq goals went missing from the Golden Guff). These
+// helpers let the sync notice a short goal list and re-fetch to complete it.
+
+// Count goal events in a stored events_json cell ({events,statistics} shape).
+// Returns -1 for empty/unparseable so callers treat "unknown" as "refetch".
+function storedGoalCount(raw) {
+  try {
+    const d = JSON.parse(raw);
+    const ev = Array.isArray(d) ? d : (d && Array.isArray(d.events) ? d.events : []);
+    return ev.filter((e) => e && e.kind === "goal").length;
+  } catch {
+    return -1;
+  }
+}
+
+// True when a finished match's saved goal tally is fewer than its final score
+// total — i.e. scorers are missing and we should re-fetch. Only fires when both
+// scores are present and numeric. Own goals and penalties (in-play) both appear
+// in goals[] and both count toward the score, so a complete list always equals
+// score_a + score_b; a penalty-shootout row stores the after-ET score, which
+// likewise matches its in-play goals. So this never false-fires on a complete
+// match, and never triggers on a match with MORE events than the score.
+function storedGoalsShortOfScore(raw, scoreA, scoreB) {
+  if (String(scoreA).trim() === "" || String(scoreB).trim() === "") return false;
+  const a = Number(scoreA), b = Number(scoreB);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+  const gc = storedGoalCount(raw);
+  if (gc < 0) return true; // non-empty but unparseable, yet has a score → refetch
+  return gc < a + b;
+}
+
 function londonDateTimeLabel(utcStr) {
   return new Date(utcStr).toLocaleString("en-GB", {
     timeZone: "Europe/London",
@@ -678,8 +714,15 @@ exports.handler = async (event, context) => {
       const info = matchInfoById[m.id];
       if (!info) return false;
       if (LIVE_STATUSES.has(m.status)) return true; // live → always
-      // finished → only until its events_json exists
-      return idxEventsJson !== -1 && !String(info.sheetRow.events_json || "").trim();
+      if (idxEventsJson === -1) return false;
+      const row = info.sheetRow;
+      const stored = String(row.events_json || "").trim();
+      if (!stored) return true; // finished but never captured → fetch
+      // Self-heal: re-fetch while the stored goal tally is short of the final
+      // score (provider-lag freeze). Bounded by matchesNeedingDetail's 150-min
+      // window, so it can't re-poll old matches every minute forever — the
+      // admin backfill (?force=1) covers anything older than that window.
+      return storedGoalsShortOfScore(stored, row.score_a, row.score_b);
     });
     if (detailMatches.length > 0) {
       const details = await Promise.all(
@@ -704,7 +747,13 @@ exports.handler = async (event, context) => {
         // isn't already populated. Drives MyScores / calendar / backfill.
         if (detail.status === "FINISHED" && idxEventsJson !== -1) {
           const existing = String(info.sheetRow.events_json || "");
-          if (!existing) {
+          const newGoals = events.filter((e) => e.kind === "goal").length;
+          // Write when nothing's saved yet, or we've just fetched a strictly
+          // more complete goal list than what's stored (self-heal for the
+          // provider-lag freeze). Comparing goal counts means we never churn a
+          // Sheets write once the list is complete, and never overwrite good
+          // data with an equal-or-shorter list.
+          if (!existing || newGoals > storedGoalCount(existing)) {
             eventsJsonUpdates.push({
               rowNumber: info.sheetRowIdx,
               json: JSON.stringify({ events, statistics }),

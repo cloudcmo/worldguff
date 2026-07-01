@@ -353,10 +353,12 @@
     <div class="card-body">
       <p class="admin-note">
         Fills in goalscorers, cards and stats for matches already played, writing them to the <strong>events_json</strong> column so they appear on Results and in the calendar feed. Dry run first to see how many need doing; the backfill then works through them in batches. Safe to re-run — it skips matches already done.
+        <br><strong>Force re-fetch all</strong> re-pulls every finished match, even ones already saved — use it when a saved match has an incomplete goal list (e.g. a scorer went missing because the feed lagged at full-time).
       </p>
       <div style="display:flex; gap:0.6rem; flex-wrap: wrap">
         <button class="btn" onclick="backfillEvents(true)" id="backfill-dry-btn">Dry run (preview)</button>
         <button class="btn" onclick="backfillEvents(false)" id="backfill-btn">Backfill now</button>
+        <button class="btn" onclick="backfillEvents(false, true)" id="backfill-force-btn">Force re-fetch all</button>
       </div>
       <div id="backfill-result" class="recalc-result"></div>
     </div>
@@ -486,16 +488,21 @@ async function checkApi() {
   btn.textContent = "Check API access";
 }
 
-async function backfillEvents(run) {
+async function backfillEvents(run, force = false) {
   const dryBtn = document.getElementById("backfill-dry-btn");
   const goBtn = document.getElementById("backfill-btn");
+  const forceBtn = document.getElementById("backfill-force-btn");
   const result = document.getElementById("backfill-result");
-  dryBtn.disabled = true; goBtn.disabled = true;
+  if (run && force && !confirm("Force re-fetch ALL finished matches? This re-pulls every played match's events from the API (heavier, but fixes any incomplete goal lists). Best run when no match is live.")) {
+    return;
+  }
+  const forceQS = force ? "&force=1" : "";
+  dryBtn.disabled = true; goBtn.disabled = true; if (forceBtn) forceBtn.disabled = true;
 
   try {
     if (!run) {
       result.innerHTML = `<span style="color:var(--ink-mute)">Checking…</span>`;
-      const d = await api("/backfill-events?dryRun=1", { method: "POST" });
+      const d = await api(`/backfill-events?dryRun=1${forceQS}`, { method: "POST" });
       if (d.rate_limited) {
         result.innerHTML = `<span style="color:var(--mustard)">• API busy (rate limit). Try again in ~${d.retry_after}s — ideally when no match is live.</span>`;
       } else {
@@ -515,7 +522,7 @@ async function backfillEvents(run) {
       // suggested wait and resume — the job is idempotent so this is safe.
       let totalDone = 0, guard = 0;
       while (guard++ < 80) {
-        const d = await api("/backfill-events", { method: "POST" });
+        const d = await api(`/backfill-events?limit=6${forceQS}`, { method: "POST" });
         if (d.rate_limited) {
           const wait = Math.max(5, d.retry_after || 40);
           result.innerHTML = `<span style="color:var(--mustard)">⏳ Rate limit hit — backfilled ${totalDone} so far, pausing ${wait}s then resuming…</span>`;
@@ -538,7 +545,7 @@ async function backfillEvents(run) {
   } catch (e) {
     result.innerHTML = `<span style="color:var(--signal-red)">✗ ${escapeHtml(e.message)}</span>`;
   }
-  dryBtn.disabled = false; goBtn.disabled = false;
+  dryBtn.disabled = false; goBtn.disabled = false; if (forceBtn) forceBtn.disabled = false;
 }
 
 async function bootstrapApiIds(dryRun) {
