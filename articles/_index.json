@@ -1,5 +1,29 @@
 [
   {
+    "slug": "goodnight-ecuador",
+    "type": "goodnight",
+    "flag": "🇪🇨",
+    "title": "Goodnight, Ecuador",
+    "date": "2026-07-01",
+    "standfirst": "Fifty-eight of you backed Germany to see them off. One man, DPatz, called the shock to the goal — and he'd read their goalless draw too."
+  },
+  {
+    "slug": "goodnight-sweden",
+    "type": "goodnight",
+    "flag": "🇸🇪",
+    "title": "Goodnight, Sweden",
+    "date": "2026-06-30",
+    "standfirst": "Five past Tunisia, five shipped to the Dutch — and by the knockouts not one of sixty-nine of you gave them a prayer against France."
+  },
+  {
+    "slug": "goodnight-ivory-coast",
+    "type": "goodnight",
+    "flag": "🇨🇮",
+    "title": "Goodnight, Ivory Coast",
+    "date": "2026-06-30",
+    "standfirst": "You backed the other lot to beat them and never rated them again — yet twenty-two of you nailed their Norway exit to the goal."
+  },
+  {
     "slug": "goodnight-netherlands",
     "type": "goodnight",
     "flag": "🇳🇱",
