@@ -50,6 +50,54 @@ exports.handler = async (event) => {
   const by_status = {};
   for (const m of matches) by_status[m.status] = (by_status[m.status] || 0) + 1;
 
+  // ── 1b. Targeted probe: /api-check?home=France&away=Iraq ──────
+  // Answers "does football-data actually hold the scorers for THIS match?".
+  // Reports the API's own team names, status, the score, expected vs actual
+  // goal count, and every scorer — so a match whose goals never reach the sheet
+  // (e.g. France 3–0 Iraq) can be diagnosed as "API has no goal detail" vs a
+  // matching/fetch problem on our side.
+  const qs = event.queryStringParameters || {};
+  const wantHome = (qs.home || "").trim().toLowerCase();
+  const wantAway = (qs.away || "").trim().toLowerCase();
+  if (wantHome || wantAway) {
+    const norm = (s) => String(s || "").trim().toLowerCase();
+    const hit = (t, want) => !want || norm(t).includes(want);
+    const found = matches.filter(
+      (m) => hit(m.homeTeam && m.homeTeam.name, wantHome) &&
+             hit(m.awayTeam && m.awayTeam.name, wantAway)
+    );
+    if (!found.length) {
+      return respond(200, {
+        ok: true, targeted: true, rate,
+        query: { home: qs.home, away: qs.away },
+        found_in_list: 0,
+        note: "No match in the competition list matches those team names (check spelling / how football-data names them).",
+      });
+    }
+    const results = [];
+    for (const m of found) {
+      let dr, detail = null, err = null;
+      try {
+        dr = await fetch(`https://api.football-data.org/v4/matches/${m.id}`, { headers, signal: AbortSignal.timeout(12000) });
+        if (dr.ok) detail = await dr.json();
+        else err = `detail HTTP ${dr.status}`;
+      } catch (e) { err = e.message; }
+      const ft = (m.score && m.score.fullTime) || {};
+      const goals = detail && Array.isArray(detail.goals) ? detail.goals : [];
+      results.push({
+        api_match_id: m.id,
+        match: `${m.homeTeam && m.homeTeam.name} v ${m.awayTeam && m.awayTeam.name}`,
+        status: m.status,
+        score: `${ft.home != null ? ft.home : "?"}–${ft.away != null ? ft.away : "?"}`,
+        expected_goals_from_score: (ft.home || 0) + (ft.away || 0),
+        goals_in_feed: goals.length,
+        scorers: goals.map((g) => `${(g.scorer && g.scorer.name) || "?"}${g.type && g.type !== "REGULAR" ? " (" + g.type + ")" : ""} ${g.minute != null ? g.minute + "'" : ""}`.trim()),
+        detail_error: err,
+      });
+    }
+    return respond(200, { ok: true, targeted: true, rate, query: { home: qs.home, away: qs.away }, found_in_list: found.length, results });
+  }
+
   // ── 2. Pick the best match to probe ──────────────────────────
   // Prefer a finished match that actually had goals (so an empty goals[] is a
   // genuine "deep data missing" signal, not just a 0-0). Fall back sensibly.
