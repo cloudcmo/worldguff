@@ -582,8 +582,15 @@ async function backfillEvents(run, force = false) {
         if (!d.remaining || (!d.processed && !d.failed)) {
           let msg = `✓ Done — backfilled ${totalDone} match${totalDone === 1 ? "" : "es"}.`;
           if (d.failed) msg += ` (${d.failed} couldn't be fetched — re-run to pick them up.)`;
+          if (d.still_incomplete_count) msg += ` ${d.still_incomplete_count} match${d.still_incomplete_count === 1 ? "" : "es"} still missing goals the API itself doesn't have (not fixable by re-running).`;
           if (d.unmatched_count) msg += ` Note: ${d.unmatched_count} finished match${d.unmatched_count === 1 ? "" : "es"} couldn't be matched to your sheet — run Dry run to see which.`;
-          result.innerHTML = `<span style="color:${d.unmatched_count ? "var(--mustard)" : "var(--phosphor)"}">${escapeHtml(msg)}</span>`;
+          const anyWarn = d.failed || d.unmatched_count || d.still_incomplete_count;
+          let html = `<span style="color:${anyWarn ? "var(--mustard)" : "var(--phosphor)"}">${escapeHtml(msg)}</span>`;
+          const notes = [...(d.failures || []), ...(d.still_incomplete || [])];
+          if (notes.length) {
+            html += `<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-mute);margin-top:0.3rem;line-height:1.6">${notes.map(escapeHtml).join("<br>")}</div>`;
+          }
+          result.innerHTML = html;
           break;
         }
         await new Promise((r) => setTimeout(r, 2000));

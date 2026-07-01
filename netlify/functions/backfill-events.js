@@ -48,15 +48,52 @@ function colLetter(idx0) {
   return s;
 }
 
+// Count goal events in a stored events_json cell. -1 = empty/unparseable.
+function storedGoalCount(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return -1;
+  try {
+    const d = JSON.parse(s);
+    const ev = Array.isArray(d) ? d : (d && Array.isArray(d.events) ? d.events : []);
+    return ev.filter((e) => e && e.kind === "goal").length;
+  } catch { return -1; }
+}
+
+// A finished match is "complete" when it has events AND its stored goal tally is
+// not short of the final score. Empty cells and matches whose scorers lagged in
+// after full-time (fewer goals stored than the score) are NOT complete — so the
+// plain "Backfill now" picks both up automatically, no manual triage needed.
+// A match with MORE goal events than the score (a football-data quirk) counts as
+// complete, so we don't churn it.
+function isComplete(eventsJson, scoreA, scoreB) {
+  const gc = storedGoalCount(eventsJson);
+  if (gc < 0) return false; // empty / unparseable
+  const a = Number(scoreA), b = Number(scoreB);
+  if (String(scoreA).trim() === "" || String(scoreB).trim() === "") return true; // no score to compare
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return true;
+  return gc >= a + b;
+}
+
+// Returns { detail } on success, { rateLimited, retry } on a 429 (so the caller
+// can pause and resume rather than silently dropping the match), or { error }
+// on any other failure. Previously a 429 came back as null and was counted as a
+// permanent failure — which is exactly how rate-limited matches (e.g. the last
+// few empties) never got their goals written.
 async function fetchDetail(id, key) {
   try {
     const r = await fetch(`https://api.football-data.org/v4/matches/${id}`, {
       headers: { "X-Auth-Token": key, "X-Api-Version": "v4.1" },
       signal: AbortSignal.timeout(8000),
     });
-    if (!r.ok) return null;
-    return await r.json();
-  } catch { return null; }
+    if (r.status === 429) {
+      const body = await r.text().catch(() => "");
+      const m = /(\d+)\s*second/i.exec(body);
+      const retry = parseInt(r.headers.get("Retry-After") || (m && m[1]) || "40", 10);
+      return { rateLimited: true, retry };
+    }
+    if (!r.ok) return { error: `HTTP ${r.status}` };
+    return { detail: await r.json() };
+  } catch (e) { return { error: e.message }; }
 }
 
 exports.handler = async (event) => {
@@ -135,10 +172,24 @@ exports.handler = async (event) => {
       continue;
     }
     const f = fixtures[i];
-    if (!force && String(f.events_json || "").trim() !== "") { alreadyDone++; continue; }
-    candidates.push({ rowNumber: i + 2, apiId: m.id, utcDate: m.utcDate, label: `${f.team_a} v ${f.team_b}` });
+    // Skip only matches that are already COMPLETE (unless force re-does all).
+    // Incomplete = empty events OR fewer stored goals than the final score.
+    if (!force && isComplete(f.events_json, f.score_a, f.score_b)) { alreadyDone++; continue; }
+    const exp = (Number(f.score_a) || 0) + (Number(f.score_b) || 0);
+    candidates.push({
+      rowNumber: i + 2, apiId: m.id, utcDate: m.utcDate,
+      label: `${f.team_a} v ${f.team_b}`,
+      storedGoals: storedGoalCount(f.events_json),
+      expected: (String(f.score_a).trim() !== "" && String(f.score_b).trim() !== "") ? exp : null,
+    });
   }
-  candidates.sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate)); // oldest first
+  // Empty cells first (always fixable if the API has the match), then oldest —
+  // so a rare API-incomplete match can never block the real gaps behind it.
+  candidates.sort((a, b) => {
+    const ae = a.storedGoals < 0 ? 0 : 1, be = b.storedGoals < 0 ? 0 : 1;
+    if (ae !== be) return ae - be;
+    return new Date(a.utcDate) - new Date(b.utcDate);
+  });
 
   if (dryRun) {
     return respond(200, {
@@ -154,32 +205,59 @@ exports.handler = async (event) => {
   }
 
   // ── Process one batch ──────────────────────────────────────
+  // Sequential (not Promise.all) so we don't fire the whole batch at the API in
+  // one burst and trip the per-minute limit — that burst is what left the last
+  // few matches unfilled. On a 429 we stop the batch and report rate_limited so
+  // the admin loop pauses and resumes; the job is idempotent so nothing is lost.
   const batch = candidates.slice(0, limit);
-  const details = await Promise.all(batch.map((c) => fetchDetail(c.apiId, apiKey)));
-
   const done = [];
   let processed = 0, failed = 0;
+  const failures = [];
+  const stillIncomplete = [];
   for (let i = 0; i < batch.length; i++) {
-    const detail = details[i];
-    if (!detail) { failed++; continue; }
-    const events = normaliseEvents(detail);
-    const statistics = normaliseStats(detail);
+    const c = batch[i];
+    const res = await fetchDetail(c.apiId, apiKey);
+    if (res.rateLimited) {
+      return respond(200, {
+        ok: false, rate_limited: true, stage: "detail", retry_after: res.retry,
+        processed, // whatever we managed before the limit bit
+        remaining: candidates.length - processed,
+      });
+    }
+    if (!res.detail) { failed++; failures.push(`${c.label} (${res.error || "no detail"})`); continue; }
+    const events = normaliseEvents(res.detail);
+    const statistics = normaliseStats(res.detail);
+    const newGoals = events.filter((e) => e.kind === "goal").length;
+    // Non-force: only write if this is genuinely more complete than what's
+    // already stored. If the API STILL can't supply the missing goals, don't
+    // churn a write — flag it so it's clear the gap is on football-data's side,
+    // not something to keep re-running. (force always rewrites.)
+    if (!force && c.storedGoals >= 0 && newGoals <= c.storedGoals) {
+      stillIncomplete.push(`${c.label} (API has ${newGoals}${c.expected != null ? " of " + c.expected : ""})`);
+      if (i < batch.length - 1) await new Promise((r) => setTimeout(r, 300));
+      continue;
+    }
     try {
       await updateCell(
-        `fixtures!${colLetter(idxEventsJson)}${batch[i].rowNumber}`,
+        `fixtures!${colLetter(idxEventsJson)}${c.rowNumber}`,
         JSON.stringify({ events, statistics })
       );
       processed++;
-      done.push({ match: batch[i].label, goals: events.filter((e) => e.kind === "goal").length });
+      done.push({ match: c.label, goals: newGoals });
     } catch (e) {
-      failed++;
+      failed++; failures.push(`${c.label} (write: ${e.message})`);
     }
+    // Small gap between detail calls keeps us comfortably under the limit.
+    if (i < batch.length - 1) await new Promise((r) => setTimeout(r, 300));
   }
 
   return respond(200, {
     ok: true,
     processed,
     failed,
+    failures: failures.slice(0, 10),
+    still_incomplete: stillIncomplete.slice(0, 10),
+    still_incomplete_count: stillIncomplete.length,
     remaining: candidates.length - processed,
     finished_in_api: finishedInApi.length,
     matched_to_sheet: finishedInApi.length - unmatched.length,
