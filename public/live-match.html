@@ -566,6 +566,13 @@
       font-size: 0.78em;
       margin-left: 0.2em;
     }
+    /* Outcome tint on the (bold) screen name only — light blue = home win,
+       default ink = draw, light yellow = away win. Reinforces the
+       home/draw/away sort within each bucket; the muted (real-name) part
+       keeps its own colour. Bucket backgrounds/borders are untouched. */
+    .lm-player-name.pred-home .pn-screen { color: #7cc4ff; }
+    .lm-player-name.pred-away .pn-screen { color: #ffe08a; }
+    .lm-player-name.pred-draw .pn-screen { color: var(--ink); }
 
     /* ── Multi-match grouping ──────────────────────────────────
        When two matches are live at once (final group-stage round),
@@ -887,8 +894,16 @@ function bucketise(predictions, score_a, score_b) {
       notHappy.push(p);
     }
   }
-  const sortFn = (a, b) =>
-    (a.screen_name || "").toLowerCase().localeCompare((b.screen_name || "").toLowerCase());
+  // Within each bucket, group by the OUTCOME the player predicted so it's easy
+  // to see at a glance who's backing a home win vs a draw vs an away win:
+  // home win (A) first, then draw (D), then away win (B); alphabetical within.
+  const dirRank = { A: 0, D: 1, B: 2 };
+  const sortFn = (a, b) => {
+    const ra = dirRank[direction(a.pred_a, a.pred_b)];
+    const rb = dirRank[direction(b.pred_a, b.pred_b)];
+    if (ra !== rb) return ra - rb;
+    return (a.screen_name || "").toLowerCase().localeCompare((b.screen_name || "").toLowerCase());
+  };
   veryHappy.sort(sortFn);
   couldStill.sort(sortFn);
   rightResult.sort(sortFn);
@@ -1143,9 +1158,12 @@ function renderBucket(cls, title, emoji, players, flags, subtitle, ctx) {
         const isMe = p.player_id === me.player_id;
         const nameHTML = formatPlayerNameHTML(p, { isMe });
         const meTag = isMe ? ' <span class="lm-me-tag">(you)</span>' : '';
+        // Tint the name by the outcome predicted (home / draw / away) so the
+        // outcome is readable at a glance, on top of the outcome-based sort.
+        const dirCls = { A: "pred-home", D: "pred-draw", B: "pred-away" }[direction(p.pred_a, p.pred_b)] || "";
         return `<div class="lm-player-row ${isMe ? "me" : ""}">
           <div class="lm-player-main">
-            <span class="lm-player-name">${nameHTML}${meTag}</span>
+            <span class="lm-player-name ${dirCls}">${nameHTML}${meTag}</span>
             <span class="lm-player-pred">${p.pred_a}–${p.pred_b}</span>
           </div>
           ${renderPenPick(p, ctx)}
