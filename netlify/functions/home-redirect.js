@@ -20,7 +20,7 @@
 
 "use strict";
 
-const { getRange, toObjects, isTrue, respond } = require("./_sheets");
+const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 
 // Pure decision helper, exported for testing.
@@ -37,10 +37,17 @@ exports.handler = async (event) => {
   if (!user) return respond(401, { error: "Not logged in" });
 
   try {
-    const [stateRows, fixtureRows, predRows] = await Promise.all([
-      getRange("live_state!A:C").catch(() => []),
-      getRange("fixtures!A:L"),
-      getRange("predictions!A:Z"),
+    // One batchGet (a single Sheets request that counts as ONE read, and carries
+    // the shared 429/5xx back-off) instead of three separate reads — and only
+    // the two columns of `predictions` this decision actually uses (player_id in
+    // A, fixture_id in B). That range is by far the largest tab, so narrowing it
+    // slashes the payload the landing round-trip has to fetch and parse on a cold
+    // first-load. The decision itself is unchanged. If live_state is missing, the
+    // getRanges 400-fallback yields [] for it, exactly as the old .catch did.
+    const [stateRows, fixtureRows, predRows] = await getRanges([
+      "live_state!A:C",
+      "fixtures!A:L",
+      "predictions!A:B",
     ]);
 
     // ── Live? (read the same cache live-status uses) ──────────────
