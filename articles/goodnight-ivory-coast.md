@@ -1,0 +1,9 @@
+**Group E · Out 30 June.** Beat Ecuador 1–0, lost 1–2 to Germany, beat Curaçao 2–0 — then lost 1–2 to Norway in the Round of 32. **You backed the other lot to beat them, ignored them for a fortnight, and still called their exit to the goal.**
+
+Ivory Coast are the team the World Guff crowd never quite let itself trust — and were repeatedly punished for it. In the opener you had them at Ecuador, and only **twelve of eighty-six** took the Ivorians; forty of you backed Ecuador, thirty-four went for the draw. Amad Diallo settled it with a 90th-minute winner, and the believers — {{Eddie}}, {{Richie Roo}}, {{yeswekane}}, {{JT}}, {{FOUNDY}}, {{Boycott2026}} and {{LPatz}} among them — collected while the rest of you shrugged.
+
+Then, briefly, you found them. The Germany defeat was your sweet spot: Kessié struck first before Undav's brace turned it, and **twenty** of you had called 2–1 exactly, a proper haul including {{Rory}}, {{Neil H}}, {{Caspar}}, {{Davros}} and {{Vuvuzela}}. The Curaçao game was even better read — Pépé scored in each half for a 2–0, and **twenty-seven of eighty** nailed it on the nose, from {{Carl}} and {{Loudog}} to {{Gemma}} and {{Twiddy Lamb}}. For a side nobody rated, they were becoming remarkably legible.
+
+Which is what made the Norway exit so tidy. **Fifty of sixty-nine** backed Norway, only six kept the faith in Ivory Coast — {{Caspar}}, {{jacob}}, {{Harvey C}}, {{paddyofdoom}}, {{Rory}} and {{danthesoundman}} — and **twenty-two** of you called the 1–2 to the goal, one of the cleaner group reads of the round. Nusa put Norway ahead, Amad Diallo levelled, and then Erling Haaland did what Haaland does on 86 minutes. The pre-match countdown, fittingly for a match nobody expected to swing, drew a shrug of an aubergine 🍆 or two and a nervy 🥶.
+
+Underrated in, read out. Goodnight, Ivory Coast — you were better than the crowd ever tipped, right up to the minute the crowd finally agreed you were finished.
