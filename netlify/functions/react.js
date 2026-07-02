@@ -13,12 +13,12 @@ const { verifyToken } = require("./_auth");
  *   POST { fixture_id, target_player_id, emoji }  → TOGGLE my reaction
  *
  * Two flavours, same tab/endpoint, distinguished by target_player_id:
- *   - a real player_id   → reaction on that player's live prediction. Limited
- *                          to the curated PREDICTION_ALLOWED set.
+ *   - a real player_id   → reaction on that player's live prediction.
  *   - ANTICIPATION_TARGET → an "anticipation" reaction on the upcoming match
- *                          itself (countdown view). Any single emoji allowed
- *                          (quick-pick set + free type/paste), validated to be
- *                          emoji-only so no arbitrary text reaches the sheet.
+ *                          itself (countdown view).
+ * Both accept ANY single emoji (quick-pick set + free type/paste in the
+ * picker), validated to be exactly one emoji so no arbitrary text reaches the
+ * sheet.
  *
  * One row per (fixture, target, reactor, emoji). Posting the same emoji again
  * removes it (Slack-style toggle). The live-match endpoint reads this tab in
@@ -32,13 +32,6 @@ const { verifyToken } = require("./_auth");
  * favourites. If it's absent the read throws and we report it cleanly rather
  * than silently doing nothing.
  */
-
-// Reactions on a player's PREDICTION are limited to this curated set — keep in
-// sync with the picker in live-match.html. A tampered request can't inject
-// arbitrary text on this path.
-const PREDICTION_ALLOWED = new Set([
-  "⚽", "🤖", "🍀", "😡", "😂", "🔥", "🤡", "💀", "🎯", "🙈",
-]);
 
 // The sentinel target for an "anticipation" reaction on the match itself.
 const ANTICIPATION_TARGET = "__match__";
@@ -94,14 +87,13 @@ exports.handler = async (event) => {
       error: "fixture_id, target_player_id and emoji are required",
     });
   }
-  // Validation depends on the target: anticipation (the match) accepts any
-  // single emoji; a prediction accepts only the curated set.
-  if (target_player_id === ANTICIPATION_TARGET) {
-    if (!isSingleEmoji(emoji)) {
-      return respond(400, { error: "Reactions must be a single emoji" });
-    }
-  } else if (!PREDICTION_ALLOWED.has(emoji)) {
-    return respond(400, { error: "Unknown reaction" });
+  // Both flavours — a reaction on a player's prediction and an anticipation
+  // reaction on the match — accept ANY single emoji (the picker offers a
+  // quick-pick set plus free type/paste). We only require it to be exactly one
+  // emoji so no arbitrary text can reach the sheet; the client's isSingleEmoji
+  // mirrors this for instant feedback.
+  if (!isSingleEmoji(emoji)) {
+    return respond(400, { error: "Reactions must be a single emoji" });
   }
 
   let rows;
