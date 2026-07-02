@@ -405,14 +405,21 @@
     .lm-react-add > summary:hover { color: var(--ink-dark); background: var(--mustard); border-color: var(--mustard); }
     .lm-react-add[open] > summary { color: var(--ink-dark); background: var(--mustard); border-color: var(--mustard); }
     .lm-react-palette {
-      position: absolute;
-      z-index: 30;
-      top: calc(100% + 0.35rem);
+      /* Fixed-layer popover so a shallow bucket's `overflow: hidden` (needed
+         for its rounded corners) can never clip it. Anchored under the ＋ by
+         positionReactionPalette(), which flips it above when short of room at
+         the bottom of the viewport. top/left are set inline by that JS. */
+      position: fixed;
+      z-index: 1000;
+      top: 0;
       left: 0;
       display: flex;
       flex-wrap: wrap;
       gap: 0.15rem;
       max-width: 13.5rem;
+      /* Never taller than the screen (short/landscape phones) — scroll if so. */
+      max-height: 70vh;
+      overflow-y: auto;
       padding: 0.4rem;
       background: var(--bg-panel-2);
       border: 1px solid var(--line-strong);
@@ -946,6 +953,11 @@ function renderPenPick(p, ctx) {
 // update optimistically in-place below.
 const REACTION_EMOJI = ["⚽", "🤖", "🍀", "😡", "😂", "🔥", "🤡", "💀", "🎯", "🙈"];
 
+// The reaction picker currently open (a .lm-react-add <details>), so we can
+// re-anchor it on scroll/resize and close it on an outside tap. See the
+// positionReactionPalette block further down.
+let openReactDetails = null;
+
 function myDisplayName() {
   return (me && (me.screen_name || me.real_name)) || "You";
 }
@@ -981,15 +993,29 @@ function paletteButtonsHTML(emojiList, fixtureId, targetId) {
     .join("");
 }
 
+// Palette panel contents shared by prediction reactions and match anticipation:
+// the quick-pick emoji grid PLUS a free "type / paste any emoji" row, so BOTH
+// pickers now let you add your own emoji (previously only the countdown did).
+// The free input carries its own fixture + target so submitFreeEmoji knows
+// whether it's reacting to a prediction (a player_id) or the match itself.
+function palettePanelHTML(emojiList, fixtureId, targetId) {
+  return `${paletteButtonsHTML(emojiList, fixtureId, targetId)}
+    <div class="lm-react-free-row">
+      <input type="text" class="lm-react-free" inputmode="text" maxlength="16"
+        data-fixture="${esc(fixtureId)}" data-target="${esc(targetId)}"
+        placeholder="or type / paste any emoji" aria-label="Type or paste any emoji">
+      <button type="button" class="lm-react-free-go" data-react-free-go aria-label="Add emoji">✓</button>
+    </div>`;
+}
+
 function renderReactions(p, ctx) {
   const fixtureId = ctx && ctx.fixture_id ? ctx.fixture_id : "";
   const chips = reactionChipsHTML(p.reactions, fixtureId, p.player_id);
-  const palette = paletteButtonsHTML(REACTION_EMOJI, fixtureId, p.player_id);
   return `<div class="lm-reactions">
     ${chips}
     <details class="lm-react-add">
       <summary aria-label="Add a reaction">＋</summary>
-      <div class="lm-react-palette">${palette}</div>
+      <div class="lm-react-palette">${palettePanelHTML(REACTION_EMOJI, fixtureId, p.player_id)}</div>
     </details>
   </div>`;
 }
@@ -1000,7 +1026,6 @@ function renderReactions(p, ctx) {
 function renderAnticipation(f) {
   const fixtureId = f.fixture_id || "";
   const chips = reactionChipsHTML(f.reactions, fixtureId, ANTICIPATION_TARGET);
-  const palette = paletteButtonsHTML(ANTICIPATION_EMOJI, fixtureId, ANTICIPATION_TARGET);
   // Full call-to-action when empty; once reactions exist the context is set, so
   // the button shrinks to just "＋ emoji".
   const hasAny = Array.isArray(f.reactions) && f.reactions.some((r) => r.count > 0);
@@ -1010,14 +1035,7 @@ function renderAnticipation(f) {
       ${chips}
       <details class="lm-react-add lm-antic-add">
         <summary aria-label="Add anticipation emoji"><span class="lm-antic-add-plus">＋</span> ${label}</summary>
-        <div class="lm-react-palette">
-          ${palette}
-          <div class="lm-react-free-row">
-            <input type="text" class="lm-react-free" inputmode="text" maxlength="16"
-              data-fixture="${esc(fixtureId)}" placeholder="or type / paste any emoji" aria-label="Type or paste any emoji">
-            <button type="button" class="lm-react-free-go" data-react-free-go aria-label="Add emoji">✓</button>
-          </div>
-        </div>
+        <div class="lm-react-palette">${palettePanelHTML(ANTICIPATION_EMOJI, fixtureId, ANTICIPATION_TARGET)}</div>
       </details>
     </div>
   </div>`;
@@ -1065,6 +1083,9 @@ function findReactionHost(fixtureId, targetId) {
 function rerenderCurrent() {
   const content = document.getElementById("lm-content");
   if (!content || !currentData) return;
+  // The re-render throws away the DOM, so any open picker is gone — forget it
+  // so the reposition-on-scroll handler doesn't chase a detached node.
+  openReactDetails = null;
   if (currentData.state === "live") {
     content.innerHTML = renderLive(currentData);
   } else if (currentData.state === "countdown") {
@@ -1132,8 +1153,11 @@ function submitFreeEmoji(input) {
     return;
   }
   const fixtureId = input.dataset.fixture;
+  // Prediction reactions carry the player_id target; anticipation inputs carry
+  // the sentinel (fall back to it for older markup).
+  const targetId = input.dataset.target || ANTICIPATION_TARGET;
   input.value = "";
-  toggleReaction(fixtureId, ANTICIPATION_TARGET, raw);
+  toggleReaction(fixtureId, targetId, raw);
 }
 document.addEventListener("keydown", (ev) => {
   const input = ev.target.closest && ev.target.closest(".lm-react-free");
@@ -1151,6 +1175,64 @@ document.addEventListener("click", (ev) => {
   const input = go.parentElement.querySelector(".lm-react-free");
   submitFreeEmoji(input);
 });
+
+// ── Reaction picker positioning ─────────────────────────────
+// The palette is position:fixed so no bucket's overflow:hidden can clip it.
+// Anchor it under the ＋ (summary), flipping above when it would spill past the
+// bottom of the viewport, and clamp it horizontally so it's never off-screen.
+function positionReactionPalette(details) {
+  const summary = details.querySelector(":scope > summary");
+  const palette = details.querySelector(":scope > .lm-react-palette");
+  if (!summary || !palette) return;
+  const s = summary.getBoundingClientRect();
+  const pw = palette.offsetWidth;
+  const ph = palette.offsetHeight;
+  const gap = 6;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  // Horizontal: left-align to the ＋, then clamp inside the viewport.
+  let left = s.left;
+  if (left + pw + gap > vw) left = vw - pw - gap;
+  if (left < gap) left = gap;
+
+  // Vertical: prefer below; flip above only if there isn't room below AND
+  // there is room above.
+  let top = s.bottom + gap;
+  if (top + ph + gap > vh && s.top - ph - gap >= 0) top = s.top - ph - gap;
+
+  palette.style.left = Math.round(left) + "px";
+  palette.style.top = Math.round(top) + "px";
+}
+
+// details' `toggle` event does not bubble — listen in the capture phase.
+document.addEventListener("toggle", (ev) => {
+  const details = ev.target;
+  if (!details.classList || !details.classList.contains("lm-react-add")) return;
+  if (details.open) {
+    if (openReactDetails && openReactDetails !== details) openReactDetails.open = false;
+    openReactDetails = details;
+    positionReactionPalette(details);
+  } else if (openReactDetails === details) {
+    openReactDetails = null;
+  }
+}, true);
+
+// Keep an open picker anchored to its ＋ as the page scrolls or resizes.
+function repositionOpenPalette() {
+  if (openReactDetails && openReactDetails.open) positionReactionPalette(openReactDetails);
+}
+window.addEventListener("scroll", repositionOpenPalette, true);
+window.addEventListener("resize", repositionOpenPalette);
+
+// A tap anywhere outside the open picker closes it (selecting an emoji already
+// closes it via the re-render).
+document.addEventListener("click", (ev) => {
+  if (!openReactDetails) return;
+  if (ev.target.closest && ev.target.closest(".lm-react-add") === openReactDetails) return;
+  openReactDetails.open = false;
+  openReactDetails = null;
+}, true);
 
 function renderBucket(cls, title, emoji, players, flags, subtitle, ctx) {
   const rows = players.length > 0
