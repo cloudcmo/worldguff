@@ -23,8 +23,13 @@
 // does NOT mean the match has ended. The cache is the only reliable
 // "is this match in play right now" indicator.
 //
-// 150-minute absolute cap is kept purely as a safety net in case the
-// sync-scores cache stalls and never removes a finished match.
+// A generous absolute cap (3.5h from kickoff) is kept purely as a safety net
+// in case the sync-scores cache stalls and never removes a finished match. It
+// is applied ONLY to cache-listed matches and is set well beyond the longest
+// possible knockout (regular time + stoppage + extra time + penalties), so it
+// can NEVER drop a match that is genuinely still in play. An earlier 150-min
+// cap was applied before the cache check and did exactly that during Belgium
+// v Senegal's extra time (~2h50m run time), bouncing the page to the countdown.
 //
 // Response shape:
 //   { state: "live", last_sync_at, matches: [...] }
@@ -39,7 +44,14 @@ const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 const { getBroadcaster } = require("./_broadcasters");
 
-const LIVE_WINDOW_MS = 150 * 60 * 1000;
+// Backstop only — see the in-window check below. The live_state cache is the
+// real "in play right now" signal (sync-scores clears a match from it within
+// ~1 min of full time). This cap exists solely to stop a STALLED cache
+// (sync-scores dead mid-match) pinning a match "live" indefinitely. It must
+// sit well past the longest possible knockout — regular time + stoppage +
+// extra time + a penalty shootout ≈ 3h — so it never cuts off a genuinely
+// in-play match. 3.5h gives comfortable headroom.
+const STALE_CACHE_CAP_MS = 210 * 60 * 1000;
 const JUST_KICKED_OFF_MS = 5 * 60 * 1000;
 
 exports.handler = async (event) => {
@@ -100,21 +112,31 @@ exports.handler = async (event) => {
     const now = new Date();
 
     // ── In-window check ───────────────────────────────────────
-    // Source of truth: the live_state.live cache. A fixture is shown
-    // live if sync-scores currently has it in the live array, with a
-    // 5-min grace window after kickoff to cover the gap before the
-    // first post-kickoff sync runs. 150-min cap is a safety net.
+    // Source of truth: the live_state.live cache. A fixture is shown live if
+    // sync-scores currently has it in the live array — and we TRUST that all
+    // the way through extra time and penalties, because that cache is exactly
+    // what tracks in-play status and it clears within ~1 min of full time.
+    // The only guard on a cache-listed match is the stale-cache backstop, so a
+    // dead sync can't leave a phantom live match up forever. A 5-min grace
+    // window covers the gap before the first post-kickoff sync runs.
+    //
+    // Do NOT reinstate a blanket "sinceKickoff >= cap → drop" ahead of the
+    // cache check: that dropped Belgium v Senegal mid-extra-time (past 150 min
+    // from kickoff but very much still live) and bounced the page to the
+    // countdown for the next game.
     const inWindow = fixtures.filter(f => {
       const kickoff = new Date(f.kickoff_utc);
       if (isNaN(kickoff)) return false;
       const sinceKickoff = now - kickoff;
       if (sinceKickoff < 0) return false;
-      if (sinceKickoff >= LIVE_WINDOW_MS) return false;
 
-      // Definitively live according to sync-scores
-      if (liveFixtureIds.has(f.fixture_id)) return true;
+      // Definitively live according to sync-scores — trust it through ET/pens,
+      // bounded only by the stale-cache backstop.
+      if (liveFixtureIds.has(f.fixture_id)) {
+        return sinceKickoff < STALE_CACHE_CAP_MS;
+      }
 
-      // Grace window: just kicked off, sync hasn't run yet
+      // Grace window: just kicked off, sync hasn't run yet.
       if (sinceKickoff < JUST_KICKED_OFF_MS) return true;
 
       return false;
