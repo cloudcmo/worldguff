@@ -1,0 +1,11 @@
+**Group B · Out 2 July.** Drew 1–1 with Canada, lost 1–4 to Switzerland, beat Qatar 3–1 — through third on the best-thirds cut, then out 0–2 to USA in the Round of 32. **The one game you read to perfection was the one that sent them home.**
+
+Bosnia spent the group stage being under-read on the margins — you had the right winner often enough, but never guessed how hard the games would swing — and then, when it finally mattered, called their exit with cold, clinical accuracy.
+
+It started well enough. Fifteen of you nailed the 1–1 opener against Canada to the goal: {{Richie Roo}}, {{Ben}}, {{Nick T}}, {{Alistair}}, {{Kybosh26}}, {{The Crook Turn}}, {{Benchuk}}, {{Giulio}}, {{Caspar}}, {{JimC}}, {{G Robson}}, {{JonD}}, {{Tangerine}}, {{Martin B}} and {{mathewclayton}}. Then Switzerland happened. A **1–4** hiding is the sort of scoreline nobody enjoys predicting, and — remarkably — of the entire field, exactly *one* of you saw it: {{Benchuk}}, who followed his Canada read with the tournament's bravest 4–1 call. Everyone else had a tight Swiss win or a share of the points.
+
+The win that carried them through was just as slippery. Bosnia beat Qatar **3–1**, helped on their way by a Qatari own goal, and only {{Kybosh26}} of the whole field called it exactly — the rest who fancied Bosnia had them edging it 2–0 or 1–0, never running to three.
+
+Which left the USA, and the coldest read of the lot. A **2–0** for the hosts wasn't just popular — it was the single most-predicted scoreline of the entire match, and **twenty-four of you** had it precisely, {{Richie Roo}}, {{Alistair}}, {{JimC}}, {{Kybosh26}}, {{Tony}}, {{Kelso}}, {{Jon Egg}}, {{Danielle}}, {{Vuvuzela}}, {{The Tapas Tactician}}, {{Not Alexei Lalas}} and {{Twiddy Lamb}} among them. Only eight of you came away with nothing. Balogun's first-half opener set it, and Edin Džeko was withdrawn on fifty-one minutes in what was surely the last act of his last World Cup. The only pre-match noise was a jokey wall of Americana — 🍔🍟🥤🍿 — laid out for the hosts. Fittingly, the one Bosnia game the crowd read to the letter was the one that knocked them out.
+
+Goodnight, Bosnia & Herzegovina — a third of the group and a knockout scalp for nobody's bracket, undone by the one match you all got dead right.
