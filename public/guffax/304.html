@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P304 Fixtures — Guffax</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="guffax.css">
+</head>
+<body>
+<div class="tt-screen">
+  <div id="tt-app"></div>
+</div>
+<script src="/js/fifaCodes.js"></script>
+<script src="guffax.js"></script>
+<script>
+(async function () {
+  document.getElementById("tt-app").innerHTML =
+    guffaxHeader({ page: "304", title: "GUFFAX — FIXTURES" }) +
+    '<div class="tt-loading blink">FETCHING FIXTURES...</div>';
+  guffaxStartClock();
+
+  try {
+    const data = await guffaxApi("/fixtures");
+    const upcoming = (data.fixtures || [])
+      .filter((f) => !f.has_result)
+      .sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc))
+      .slice(0, 24);
+
+    const byStage = {};
+    upcoming.forEach((f) => {
+      (byStage[f.stage] = byStage[f.stage] || []).push(f);
+    });
+
+    const fmtKO = (iso) => {
+      const d = new Date(iso);
+      return d.toLocaleString("en-GB", {
+        timeZone: "Europe/London", weekday: "short", day: "numeric",
+        month: "short", hour: "2-digit", minute: "2-digit",
+      });
+    };
+    const code = (name) => (window.fifaCode ? window.fifaCode(name) : name.slice(0, 3).toUpperCase());
+
+    let body = "";
+    Object.keys(byStage).forEach((stage) => {
+      body += `<div class="tt-stage-head">${guffaxEsc(stage.toUpperCase())}</div>`;
+      body += byStage[stage].map((f) => `
+        <div class="tt-fixture">
+          <span class="team-a">${guffaxEsc(f.flag_a || "")} ${code(f.team_a)}</span>
+          <span class="vs">V</span>
+          <span class="team-b">${code(f.team_b)} ${guffaxEsc(f.flag_b || "")}</span>
+          <span class="kickoff">${fmtKO(f.kickoff_utc)}</span>
+        </div>`).join("");
+    });
+    if (!upcoming.length) {
+      body = '<p class="tt-grey">NO FIXTURES REMAINING — HOPE ENGLAND WENT THE DISTANCE.</p>';
+    }
+
+    document.getElementById("tt-app").innerHTML =
+      guffaxHeader({
+        page: "304",
+        title: "GUFFAX — FIXTURES",
+        sub: [`NEXT ${upcoming.length} MATCH${upcoming.length === 1 ? "" : "ES"}`, "KICK-OFF TIMES UK"],
+      }) +
+      '<div class="tt-body">' + body + '</div>' +
+      guffaxFooter(["302", "303", "305", "307"]);
+    guffaxStartClock();
+  } catch (e) {
+    document.getElementById("tt-app").innerHTML =
+      guffaxHeader({ page: "304", title: "GUFFAX — FIXTURES" }) +
+      '<div class="tt-body"><p class="tt-red">PAGE UNAVAILABLE — TRY AGAIN LATER.</p></div>' +
+      guffaxFooter(["302", "303", "305", "307"]);
+    guffaxStartClock();
+  }
+})();
+</script>
+</body>
+</html>

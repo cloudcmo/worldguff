@@ -1,0 +1,239 @@
+/* ══════════════════════════════════════════════════════════════════
+   GUFFAX — a Ceefax/Teletext pastiche skin for World Guff.
+   Classic 8-colour teletext palette, block characters, 40-col rhythm.
+   This is a self-contained theme: it does NOT use the LCARS/GuffBot
+   variables from /css/style.css on purpose — the whole point is the
+   retro switch-over.
+   ══════════════════════════════════════════════════════════════════ */
+
+:root {
+  --tt-black:   #000000;
+  --tt-red:     #ff0000;
+  --tt-green:   #00e000;
+  --tt-yellow:  #ffff00;
+  --tt-blue:    #0000d4;
+  --tt-magenta: #ff00ff;
+  --tt-cyan:    #00ffff;
+  --tt-white:   #ffffff;
+  --tt-grey:    #7a7a7a;
+
+  --tt-font: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  background: var(--tt-black);
+  color: var(--tt-white);
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--tt-font);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+.tt-screen {
+  max-width: 46em;
+  margin: 0 auto;
+  padding: 0.75rem 0.9rem 1.5rem;
+}
+
+/* ── Top identity row: CEEFAX-style logo + page number + date + clock ── */
+.tt-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.6rem;
+  font-size: 0.95rem;
+}
+.tt-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.tt-logo .box {
+  background: var(--tt-white);
+  color: var(--tt-black);
+  padding: 0.05em 0.35em;
+}
+.tt-logo .pagenum {
+  color: var(--tt-white);
+}
+.tt-date { color: var(--tt-yellow); }
+.tt-clock { color: var(--tt-white); }
+.tt-clock .secs { color: var(--tt-cyan); }
+
+/* ── Title bar ── */
+.tt-titlebar {
+  background: var(--tt-blue);
+  color: var(--tt-yellow);
+  padding: 0.55rem 0.8rem;
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.15rem;
+}
+
+/* ── Subheader strip (context line) ── */
+.tt-subbar {
+  background: var(--tt-blue);
+  color: var(--tt-white);
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.78rem;
+  margin-bottom: 0.9rem;
+  flex-wrap: wrap;
+}
+.tt-subbar .accent { color: var(--tt-green); }
+
+/* ── Generic body text ── */
+.tt-body {
+  font-size: 0.92rem;
+  padding: 0 0.1rem;
+}
+.tt-body p { margin: 0 0 0.75rem; }
+.tt-white { color: var(--tt-white); }
+.tt-cyan { color: var(--tt-cyan); }
+.tt-yellow { color: var(--tt-yellow); }
+.tt-green { color: var(--tt-green); }
+.tt-red { color: var(--tt-red); }
+.tt-magenta { color: var(--tt-magenta); }
+.tt-grey { color: var(--tt-grey); }
+
+/* ── Table / league rows ── */
+.tt-row {
+  display: grid;
+  grid-template-columns: 2.1em 1fr auto 3.6em;
+  align-items: baseline;
+  gap: 0.5em;
+  padding: 0.3rem 0.15rem;
+  font-size: 0.86rem;
+}
+.tt-row .rank { color: var(--tt-yellow); }
+.tt-row .name { color: var(--tt-white); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-row .name .real { color: var(--tt-cyan); font-weight: 400; text-transform: none; }
+.tt-row .pts { color: var(--tt-cyan); text-align: right; }
+.tt-row .pts .delta { color: var(--tt-green); }
+.tt-row .pts .delta.zero { color: var(--tt-grey); }
+.tt-row.correct .rank { color: var(--tt-green); }
+.tt-row.inactive { opacity: 0.55; }
+
+.tt-form { display: inline-flex; gap: 0.2em; }
+.tt-form span { display: inline-block; width: 0.85em; text-align: center; }
+.tt-form .f-e { color: var(--tt-green); }
+.tt-form .f-r { color: var(--tt-yellow); }
+.tt-form .f-w { color: var(--tt-red); }
+.tt-form .f-n { color: var(--tt-grey); }
+
+.tt-divider {
+  border: none;
+  border-top: 1px dashed var(--tt-grey);
+  opacity: 0.4;
+  margin: 0.6rem 0;
+}
+
+/* ── Menu / index page ── */
+.tt-menu-item {
+  display: flex;
+  gap: 0.6em;
+  padding: 0.35rem 0.15rem;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+.tt-menu-item .num { color: var(--tt-white); }
+.tt-menu-item .label { color: var(--tt-cyan); }
+.tt-menu-item:hover .label,
+.tt-menu-item:focus .label { color: var(--tt-yellow); }
+
+/* ── Fixtures / results ── */
+.tt-stage-head {
+  color: var(--tt-yellow);
+  margin: 0.9rem 0 0.3rem;
+  font-size: 0.85rem;
+}
+.tt-fixture {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr 4.2em;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.25rem 0.1rem;
+  font-size: 0.85rem;
+}
+.tt-fixture .team-a { text-align: right; color: var(--tt-white); }
+.tt-fixture .team-b { text-align: left; color: var(--tt-white); }
+.tt-fixture .score { color: var(--tt-green); text-align: center; }
+.tt-fixture .vs { color: var(--tt-grey); text-align: center; }
+.tt-fixture .kickoff { color: var(--tt-cyan); text-align: right; font-size: 0.78rem; }
+
+/* ── Footer page-nav bar ── */
+.tt-footer {
+  background: var(--tt-blue);
+  color: var(--tt-yellow);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  padding: 0.5rem 0.8rem;
+  margin-top: 1.1rem;
+  font-size: 0.8rem;
+}
+.tt-footer a { color: inherit; text-decoration: none; }
+.tt-footer a:hover, .tt-footer a:focus { color: var(--tt-white); }
+
+/* ── FASTEXT colour bar (the coloured-button row real teletext had) ── */
+.tt-fastext {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+}
+.tt-fastext a {
+  text-align: center;
+  padding: 0.4rem 0.2rem;
+  color: var(--tt-black);
+  text-decoration: none;
+}
+.tt-fastext a:nth-child(1) { background: var(--tt-red); color: var(--tt-white); }
+.tt-fastext a:nth-child(2) { background: var(--tt-green); }
+.tt-fastext a:nth-child(3) { background: var(--tt-yellow); }
+.tt-fastext a:nth-child(4) { background: var(--tt-cyan); }
+
+/* ── Loading / blink ── */
+.tt-loading { color: var(--tt-grey); padding: 1rem 0.15rem; }
+.blink { animation: tt-blink 1s steps(1) infinite; }
+@keyframes tt-blink { 50% { opacity: 0; } }
+
+/* ── ASCII art blocks ── */
+.tt-ascii {
+  white-space: pre;
+  font-family: var(--tt-font);
+  line-height: 1.05;
+  font-size: 0.62rem;
+  color: var(--tt-white);
+  text-align: center;
+  margin: 0.6rem 0;
+}
+.tt-ascii .g { color: var(--tt-green); }
+.tt-ascii .w { color: var(--tt-white); }
+.tt-ascii .y { color: var(--tt-yellow); }
+
+@media (min-width: 480px) {
+  .tt-ascii { font-size: 0.82rem; }
+}
+
+/* ── Small screens: tighten grids ── */
+@media (max-width: 420px) {
+  .tt-titlebar { font-size: 1.05rem; }
+  .tt-row { grid-template-columns: 1.6em 1fr auto 3.2em; font-size: 0.78rem; }
+  .tt-fixture { grid-template-columns: 1fr auto 1fr; font-size: 0.76rem; }
+  .tt-fixture .kickoff { grid-column: 1 / -1; text-align: center; }
+}

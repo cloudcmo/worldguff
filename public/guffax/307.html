@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P307 Hall of Fame — Guffax</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="guffax.css">
+</head>
+<body>
+<div class="tt-screen">
+  <div id="tt-app"></div>
+</div>
+<script src="guffax.js"></script>
+<script>
+// Mirrors the HALL_OF_FAME array in public/leaderboard.html — keep in sync
+// if new champions are crowned.
+const HALL_OF_FAME = [
+  { year: "2010", name: "Darren Gavigan",   comp: "WORLD GUFF", title: "Inaugural World Champion" },
+  { year: "2012", name: "Paul Harrington",  comp: "EURO GUFF",  title: "Champion of Europe" },
+  { year: "2014", name: "Tom Ralston",      comp: "WORLD GUFF", title: "Champion of the World" },
+  { year: "2016", name: "Luca Townend",     comp: "EURO GUFF",  title: "Champion of Europe" },
+  { year: "2018", name: "Paul Conroy",      comp: "WORLD GUFF", title: "Champion of the World" },
+  { year: "2021", name: "Caspar Woolly",    comp: "EURO GUFF",  title: "Champion of Europe", legend: true },
+  { year: "2022", name: "Caspar Woolly",    comp: "WEURO GUFF", title: "WEuro Champion — back-to-back", legend: true },
+  { year: "2022", name: "William Shanahan", comp: "WORLD GUFF", title: "Champion of the World" },
+  { year: "2024", name: "Pete Smith",       comp: "EURO GUFF",  title: "Champion of Europe" },
+];
+
+const rows = [...HALL_OF_FAME].reverse().map((c) => `
+  <div class="tt-row" style="grid-template-columns: 3.2em 1fr 6em;">
+    <span class="rank ${c.legend ? "tt-magenta" : ""}">${c.year}</span>
+    <span class="name">${guffaxEsc(c.name)}<br><span class="real" style="text-transform:none">${guffaxEsc(c.title)}</span></span>
+    <span class="pts tt-cyan" style="font-size:0.7rem;text-align:right">${c.comp}</span>
+  </div>
+`).join("");
+
+document.getElementById("tt-app").innerHTML =
+  guffaxHeader({
+    page: "307",
+    title: "GUFFAX — HALL OF FAME",
+    sub: [`${HALL_OF_FAME.length} IMMORTALS ENSHRINED`, "2010-PRESENT"],
+  }) +
+  '<div class="tt-body">' +
+  '<p class="tt-yellow">*** ETERNAL RECORD ***</p>' +
+  '<p class="tt-white">THOSE WHO ROSE ABOVE ALL RIVALS TO SEIZE GLORY. ' +
+  'SPOKEN OF IN REVERENCE. NEVER FORGOTTEN.</p>' +
+  '<hr class="tt-divider">' +
+  rows +
+  '<hr class="tt-divider">' +
+  '<p class="tt-magenta blink">LONG MAY THEY REIGN</p>' +
+  '</div>' +
+  guffaxFooter(["302", "303", "306"]);
+guffaxStartClock();
+</script>
+</body>
+</html>

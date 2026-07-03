@@ -57,6 +57,11 @@
   to = "/.netlify/functions/calendar"
   status = 200
 
+[[redirects]]
+  from = "/guffax"
+  to = "/guffax/302.html"
+  status = 200
+
 [functions]
   included_files = ["articles/**"]
 

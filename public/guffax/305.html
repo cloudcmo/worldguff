@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P305 Results — Guffax</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="guffax.css">
+</head>
+<body>
+<div class="tt-screen">
+  <div id="tt-app"></div>
+</div>
+<script src="/js/fifaCodes.js"></script>
+<script src="guffax.js"></script>
+<script>
+(async function () {
+  document.getElementById("tt-app").innerHTML =
+    guffaxHeader({ page: "305", title: "GUFFAX — RESULTS" }) +
+    '<div class="tt-loading blink">FETCHING RESULTS...</div>';
+  guffaxStartClock();
+
+  try {
+    const data = await guffaxApi("/fixtures");
+    const done = (data.fixtures || [])
+      .filter((f) => f.has_result)
+      .sort((a, b) => new Date(b.kickoff_utc) - new Date(a.kickoff_utc))
+      .slice(0, 24);
+
+    const byStage = {};
+    done.forEach((f) => {
+      (byStage[f.stage] = byStage[f.stage] || []).push(f);
+    });
+
+    const code = (name) => (window.fifaCode ? window.fifaCode(name) : name.slice(0, 3).toUpperCase());
+
+    let body = "";
+    Object.keys(byStage).forEach((stage) => {
+      body += `<div class="tt-stage-head">${guffaxEsc(stage.toUpperCase())}</div>`;
+      body += byStage[stage].map((f) => `
+        <div class="tt-fixture">
+          <span class="team-a">${guffaxEsc(f.flag_a || "")} ${code(f.team_a)}</span>
+          <span class="score">${f.score_a}-${f.score_b}</span>
+          <span class="team-b">${code(f.team_b)} ${guffaxEsc(f.flag_b || "")}</span>
+        </div>`).join("");
+    });
+    if (!done.length) {
+      body = '<p class="tt-grey">NO RESULTS YET — CHECK BACK AFTER KICK-OFF.</p>';
+    }
+
+    document.getElementById("tt-app").innerHTML =
+      guffaxHeader({
+        page: "305",
+        title: "GUFFAX — RESULTS",
+        sub: [`LAST ${done.length} RESULT${done.length === 1 ? "" : "S"}`, "FULL TIME"],
+      }) +
+      '<div class="tt-body">' + body + '</div>' +
+      guffaxFooter(["302", "303", "304", "307"]);
+    guffaxStartClock();
+  } catch (e) {
+    document.getElementById("tt-app").innerHTML =
+      guffaxHeader({ page: "305", title: "GUFFAX — RESULTS" }) +
+      '<div class="tt-body"><p class="tt-red">PAGE UNAVAILABLE — TRY AGAIN LATER.</p></div>' +
+      guffaxFooter(["302", "303", "304", "307"]);
+    guffaxStartClock();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P306 Golden Guff — Guffax</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="guffax.css">
+</head>
+<body>
+<div class="tt-screen">
+  <div id="tt-app"></div>
+</div>
+<script src="guffax.js"></script>
+<script>
+(async function () {
+  document.getElementById("tt-app").innerHTML =
+    guffaxHeader({ page: "306", title: "GUFFAX — GOLDEN GUFF" }) +
+    '<div class="tt-loading blink">FETCHING STATS...</div>';
+  guffaxStartClock();
+
+  try {
+    const data = await guffaxApi("/tournament-stats");
+    const scorers = (data.scorers || []).slice(0, 10);
+    const assists = (data.assists || []).slice(0, 5);
+
+    const scorerRows = scorers.map((s, i) => `
+      <div class="tt-row" style="grid-template-columns:2.1em 1fr 3em;">
+        <span class="rank">${i + 1}</span>
+        <span class="name">${guffaxEsc(s.flag || "")} ${guffaxEsc(s.player)} <span class="real">(${guffaxEsc(s.team)})</span></span>
+        <span class="pts">${s.goals}</span>
+      </div>`).join("") || '<p class="tt-grey">NO GOALS RECORDED YET.</p>';
+
+    const assistRows = assists.map((a, i) => `
+      <div class="tt-row" style="grid-template-columns:2.1em 1fr 3em;">
+        <span class="rank">${i + 1}</span>
+        <span class="name">${guffaxEsc(a.flag || "")} ${guffaxEsc(a.player)} <span class="real">(${guffaxEsc(a.team)})</span></span>
+        <span class="pts">${a.assists}</span>
+      </div>`).join("");
+
+    document.getElementById("tt-app").innerHTML =
+      guffaxHeader({
+        page: "306",
+        title: "GUFFAX — GOLDEN GUFF",
+        sub: [`${data.total_goals || 0} GOALS TOTAL`, `${data.matches_with_data || 0} MATCHES`],
+      }) +
+      '<div class="tt-body">' +
+      '<p class="tt-yellow">TOP SCORERS</p>' +
+      scorerRows +
+      (assistRows ? '<hr class="tt-divider"><p class="tt-yellow">TOP ASSISTS</p>' + assistRows : '') +
+      '</div>' +
+      guffaxFooter(["302", "303", "305", "307"]);
+    guffaxStartClock();
+  } catch (e) {
+    document.getElementById("tt-app").innerHTML =
+      guffaxHeader({ page: "306", title: "GUFFAX — GOLDEN GUFF" }) +
+      '<div class="tt-body"><p class="tt-red">PAGE UNAVAILABLE — TRY AGAIN LATER.</p></div>' +
+      guffaxFooter(["302", "303", "305", "307"]);
+    guffaxStartClock();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P303 World Guff League Table — Guffax</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="guffax.css">
+</head>
+<body>
+<div class="tt-screen">
+  <div id="tt-app"></div>
+</div>
+<script src="guffax.js"></script>
+<script>
+(async function () {
+  document.getElementById("tt-app").innerHTML =
+    guffaxHeader({ page: "303", title: "WORLD GUFF LEAGUE TABLE" }) +
+    '<div class="tt-loading blink">FETCHING TABLE...</div>';
+  guffaxStartClock();
+
+  try {
+    const data = await guffaxApi("/leaderboard");
+    const board = data.leaderboard || [];
+    const active = board.filter((p) => p.active);
+    const label = data.game_day_label || "SO FAR";
+
+    const formIcon = (f) => {
+      if (f === "E") return '<span class="f-e">W</span>';
+      if (f === "R") return '<span class="f-r">W</span>';
+      if (f === "W") return '<span class="f-w">L</span>';
+      return '<span class="f-n">·</span>';
+    };
+
+    const rows = active.map((p) => {
+      const rank = p.rank || "-";
+      const real = p.real_name ? ` <span class="real">(${guffaxEsc(p.real_name.toLowerCase())})</span>` : "";
+      const form = (p.form || []).map(formIcon).join(" ");
+      const delta = p.delta == null ? "" :
+        (p.delta > 0 ? `<span class="delta">+${p.delta}</span>` : `<span class="delta zero">+0</span>`);
+      return `<div class="tt-row">
+        <span class="rank">${rank}</span>
+        <span class="name">${guffaxEsc(p.screen_name)}${real}</span>
+        <span class="tt-form">${form}</span>
+        <span class="pts">${p.points} ${delta}</span>
+      </div>`;
+    }).join("");
+
+    const matches = data.game_day_match_count || 0;
+
+    document.getElementById("tt-app").innerHTML =
+      guffaxHeader({
+        page: "303",
+        title: "WORLD GUFF LEAGUE TABLE",
+        sub: [`${label.toUpperCase()}: ${matches} MATCH${matches === 1 ? "" : "ES"}`, "+PTS IN GREEN"],
+      }) +
+      '<div class="tt-body">' + (rows || '<p class="tt-grey">NO ACTIVE PLAYERS YET.</p>') + '</div>' +
+      guffaxFooter(["304", "305", "306", "307"]);
+    guffaxStartClock();
+  } catch (e) {
+    document.getElementById("tt-app").innerHTML =
+      guffaxHeader({ page: "303", title: "WORLD GUFF LEAGUE TABLE" }) +
+      '<div class="tt-body"><p class="tt-red">PAGE UNAVAILABLE — TRY AGAIN LATER.</p></div>' +
+      guffaxFooter(["304", "305", "306", "307"]);
+    guffaxStartClock();
+  }
+})();
+</script>
+</body>
+</html>

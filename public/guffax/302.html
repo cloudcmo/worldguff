@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P302 Guffax Football Home</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="guffax.css">
+</head>
+<body>
+<div class="tt-screen">
+  <div id="tt-app"></div>
+</div>
+<script src="guffax.js"></script>
+<script>
+document.getElementById("tt-app").innerHTML =
+  guffaxHeader({
+    page: "302",
+    title: "GUFFAX — FOOTBALL",
+    sub: ["WORLD GUFF 2026", "PRESS 303 FOR TABLE"],
+  }) +
+  '<div class="tt-ascii">' +
+  '     <span class="w">.-&quot;&quot;&quot;&quot;-.</span>\n' +
+  '   <span class="w">/</span> <span class="g">.-&quot;&quot;-.</span> <span class="w">\\</span>\n' +
+  '  <span class="w">|</span> <span class="g">/</span> <span class="y">&#9673;</span>  <span class="g">\\</span> <span class="w">|</span>\n' +
+  '  <span class="w">|</span> <span class="g">\\</span>    <span class="g">/</span> <span class="w">|</span>\n' +
+  '   <span class="w">\\</span> <span class="g">&#39;-..-&#39;</span> <span class="w">/</span>\n' +
+  '     <span class="w">&#39;-....-&#39;</span>' +
+  '</div>' +
+  '<div class="tt-body">' +
+    '<p class="tt-yellow">*** GOOD EVENING ***</p>' +
+    '<p class="tt-white">WELCOME TO GUFFAX, THE HOME OF ' +
+    '<span class="tt-cyan">WORLD GUFF</span> ON YOUR OLD SET.</p>' +
+    '<p class="tt-white">GUFFBOT HAS DIGITISED HIMSELF INTO 40 COLUMNS ' +
+    'FOR YOUR VIEWING PLEASURE. NORMAL LCARS TRANSMISSION WILL RESUME ' +
+    'SHORTLY.</p>' +
+    '<hr class="tt-divider">' +
+    '<a class="tt-menu-item" href="303.html"><span class="num">303</span><span class="label">LEAGUE TABLE</span></a>' +
+    '<a class="tt-menu-item" href="304.html"><span class="num">304</span><span class="label">FIXTURES</span></a>' +
+    '<a class="tt-menu-item" href="305.html"><span class="num">305</span><span class="label">RESULTS</span></a>' +
+    '<a class="tt-menu-item" href="306.html"><span class="num">306</span><span class="label">GOLDEN GUFF (TOP SCORERS)</span></a>' +
+    '<a class="tt-menu-item" href="307.html"><span class="num">307</span><span class="label">HALL OF FAME</span></a>' +
+    '<a class="tt-menu-item" href="/"><span class="num">100</span><span class="label">BACK TO THE FUTURE (MAIN SITE)</span></a>' +
+  '</div>' +
+  guffaxFooter(["303", "304", "305", "306"]);
+guffaxStartClock();
+</script>
+</body>
+</html>
