@@ -44,6 +44,15 @@
     #cf-overlay * { box-sizing: border-box; font-family: inherit; letter-spacing: inherit; }
     #cf-overlay .cf-screen { max-width: 46em; margin: 0 auto; padding: 0.9rem 1rem 1.7rem; }
 
+    /* ── Top page-nav: get back to the real site ── */
+    #cf-overlay .cf-toplinks { display: flex; gap: 1.1rem; flex-wrap: wrap; padding-bottom: 0.5rem; font-size: 1.15rem; }
+    #cf-overlay .cf-toplinks a { text-decoration: none; }
+    #cf-overlay .cf-toplinks a:hover, #cf-overlay .cf-toplinks a:focus { text-decoration: underline; }
+    #cf-overlay .cf-toplinks .tl-red { color: ${C.red}; }
+    #cf-overlay .cf-toplinks .tl-green { color: ${C.green}; }
+    #cf-overlay .cf-toplinks .tl-yellow { color: ${C.yellow}; }
+    #cf-overlay .cf-toplinks .tl-cyan { color: ${C.cyan}; }
+
     /* ── System line: plain text, no box ── */
     #cf-overlay .cf-sysline { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding-bottom: 0.5rem; font-size: 1.3rem; }
     #cf-overlay .cf-date { color: ${C.yellow}; }
@@ -125,8 +134,18 @@
 
   const LOGO_TILES = "CEEFAX".split("").map((ch) => `<span>${ch}</span>`).join("");
 
+  const TOPLINKS = `
+    <div class="cf-toplinks">
+      <a class="tl-red" href="/live-match.html">&#9679; LIVE MATCH</a>
+      <a class="tl-green" href="/predictions.html">&#9679; PREDICT</a>
+      <a class="tl-yellow" href="/stats.html">&#9679; STATS</a>
+      <a class="tl-cyan" href="/scores.html">&#9679; RESULTS</a>
+    </div>
+  `;
+
   function header(sub) {
     return `
+      ${TOPLINKS}
       <div class="cf-sysline">
         <span>CEEFAX 1 303</span>
         <span class="cf-date">${dateNow()}</span>
