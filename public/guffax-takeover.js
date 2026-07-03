@@ -1,8 +1,8 @@
 // ══════════════════════════════════════════════════════════════════
-// GUFFAX CEEFAX TAKEOVER — a self-contained "surprise" skin for the
-// live leaderboard page. Drops a full-screen retro-Teletext overlay
-// on top of the normal page and renders the real /api/leaderboard
-// data inside it, classic-Ceefax style.
+// GUFFAX TAKEOVER — a self-contained "surprise" skin for the live
+// leaderboard page. Drops a full-screen retro-Teletext overlay on
+// top of the normal page and renders the real /api/leaderboard data
+// inside it, classic-Ceefax style, rebranded as GUFFAX.
 //
 // TO REMOVE: delete the one <script src="/guffax-takeover.js"></script>
 // line that includes this file from leaderboard.html. That's it —
@@ -17,6 +17,7 @@
 
 (function () {
   const FONT_FAMILY = "'VT323', 'JetBrains Mono', 'Consolas', monospace";
+  const LOGO_FONT = "'Arial Black', Arial, Helvetica, sans-serif";
 
   // Pure Ceefax 8-colour palette.
   const C = {
@@ -44,8 +45,8 @@
     #cf-overlay * { box-sizing: border-box; font-family: inherit; letter-spacing: inherit; }
     #cf-overlay .cf-screen { max-width: 46em; margin: 0 auto; padding: 0.9rem 1rem 1.7rem; }
 
-    /* ── Top page-nav: get back to the real site ── */
-    #cf-overlay .cf-toplinks { display: flex; gap: 1.1rem; flex-wrap: wrap; padding-bottom: 0.5rem; font-size: 1.15rem; }
+    /* ── Top page-nav: get back to the real site — spans full width ── */
+    #cf-overlay .cf-toplinks { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding-bottom: 0.5rem; font-size: 1.15rem; }
     #cf-overlay .cf-toplinks a { text-decoration: none; }
     #cf-overlay .cf-toplinks a:hover, #cf-overlay .cf-toplinks a:focus { text-decoration: underline; }
     #cf-overlay .cf-toplinks .tl-red { color: ${C.red}; }
@@ -58,13 +59,17 @@
     #cf-overlay .cf-date { color: ${C.yellow}; }
     #cf-overlay .cf-clock .secs { color: ${C.cyan}; }
 
-    /* ── Masthead: tiled CEEFAX logo + title bar sharing one row ── */
+    /* ── Masthead: tiled GUFFAX logo + title bar sharing one row ──
+       Logo uses a bold sans face, not the body VT323 font — real
+       Ceefax rendered its wordmark as a chunky logotype, not in the
+       teletext character set. */
     #cf-overlay .cf-masthead { display: flex; align-items: stretch; gap: 2px; margin-bottom: 2px; }
     #cf-overlay .cf-logo-tiles { display: flex; gap: 2px; flex-shrink: 0; }
     #cf-overlay .cf-logo-tiles span {
       background: ${C.white}; color: ${C.black};
       display: flex; align-items: center; justify-content: center;
-      padding: 0 0.2em; font-size: 1.8rem; font-weight: 700;
+      padding: 0 0.18em; font-size: 1.7rem; font-weight: 900;
+      font-family: ${LOGO_FONT}; letter-spacing: 0;
     }
     #cf-overlay .cf-titlebar {
       flex: 1; display: flex; align-items: center;
@@ -86,7 +91,7 @@
     #cf-overlay .cf-row .delta { color: ${C.green}; }
     #cf-overlay .cf-row .delta.zero { color: ${C.grey}; }
     #cf-overlay .cf-form span { display: inline-block; width: 0.9em; text-align: center; }
-    #cf-overlay .cf-form .f-e { color: ${C.cyan}; }   /* exact score */
+    #cf-overlay .cf-form .f-e { color: ${C.cyan}; }   /* exact score — bullseye */
     #cf-overlay .cf-form .f-r { color: ${C.yellow}; } /* right result */
     #cf-overlay .cf-form .f-w { color: ${C.red}; }    /* wrong */
     #cf-overlay .cf-form .f-n { color: ${C.grey}; }   /* no prediction */
@@ -94,8 +99,12 @@
     #cf-overlay .cf-loading, #cf-overlay .cf-grey { color: ${C.grey}; padding: 1rem 0.15rem; font-size: 1.3rem; }
     #cf-overlay .cf-red { color: ${C.red}; font-size: 1.3rem; }
 
+    /* ── Key / legend ── */
+    #cf-overlay .cf-key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.92rem; color: ${C.grey}; padding: 0.7rem 0.2rem 0; }
+    #cf-overlay .cf-key span.swatch { display: inline-block; width: 0.9em; text-align: center; margin-right: 0.15em; }
+
     /* ── Footer ── */
-    #cf-overlay .cf-footer { background: ${C.blue}; color: ${C.yellow}; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 0.9rem; padding: 0.55rem 0.85rem; margin-top: 1.2rem; font-size: 1.05rem; }
+    #cf-overlay .cf-footer { background: ${C.blue}; color: ${C.yellow}; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 0.9rem; padding: 0.55rem 0.85rem; margin-top: 0.8rem; font-size: 1.05rem; }
     #cf-overlay .cf-footer button { font: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: none; color: inherit; cursor: pointer; padding: 0; }
     #cf-overlay .cf-fastext { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 0.4rem; font-size: 0.95rem; }
     #cf-overlay .cf-fastext button { text-align: center; padding: 0.4rem 0.2rem; border: none; cursor: pointer; font: inherit; text-transform: inherit; letter-spacing: inherit; }
@@ -111,6 +120,7 @@
       #cf-overlay .cf-logo-tiles span, #cf-overlay .cf-titlebar { font-size: 1.15rem; }
       #cf-overlay .cf-body, #cf-overlay .cf-row { font-size: 1.1rem; }
       #cf-overlay .cf-row { grid-template-columns: 1.9em 1fr auto 3.4em; }
+      #cf-overlay .cf-toplinks { font-size: 0.95rem; }
     }
   `;
 
@@ -132,7 +142,7 @@
     return new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   }
 
-  const LOGO_TILES = "CEEFAX".split("").map((ch) => `<span>${ch}</span>`).join("");
+  const LOGO_TILES = "GUFFAX".split("").map((ch) => `<span>${ch}</span>`).join("");
 
   const TOPLINKS = `
     <div class="cf-toplinks">
@@ -143,11 +153,20 @@
     </div>
   `;
 
+  // ── Animated page number: loops 100-999, skipping chunks of numbers
+  // (real Ceefax pages weren't all in use), ticking every 400ms.
+  let pageNum = 100 + Math.floor(Math.random() * 200);
+  function nextPageNum() {
+    pageNum += 7 + Math.floor(Math.random() * 38); // skip a chunk each tick
+    if (pageNum > 999) pageNum = 100 + Math.floor(Math.random() * 30);
+    return pageNum;
+  }
+
   function header(sub) {
     return `
       ${TOPLINKS}
       <div class="cf-sysline">
-        <span>CEEFAX 1 303</span>
+        <span>GUFFAX 1 <span id="cf-pagenum">${pageNum}</span></span>
         <span class="cf-date">${dateNow()}</span>
         <span class="cf-clock" id="cf-clock">${clockNow()}</span>
       </div>
@@ -159,10 +178,21 @@
     `;
   }
 
+  function keyLegend() {
+    return `
+      <div class="cf-key">
+        <span><span class="swatch f-e">W</span>= BULLSEYE (EXACT SCORE)</span>
+        <span><span class="swatch f-r">W</span>= RIGHT RESULT</span>
+        <span><span class="swatch f-w">L</span>= WRONG</span>
+      </div>
+    `;
+  }
+
   function footer() {
     return `
+      ${keyLegend()}
       <div class="cf-footer">
-        <span>WORLD GUFF · CEEFAX MODE</span>
+        <span>WORLD GUFF · GUFFAX MODE</span>
         <button type="button" id="cf-exit">EXIT ⏻</button>
       </div>
       <div class="cf-fastext">
@@ -183,17 +213,27 @@
 
   function render(mount, html) {
     mount.innerHTML = `<div class="cf-screen">${html}</div>`;
-    const clockEl = document.getElementById("cf-clock");
-    if (clockEl && !clockEl._ticking) {
-      clockEl._ticking = true;
-      setInterval(() => { const el = document.getElementById("cf-clock"); if (el) el.innerHTML = clockNow(); }, 1000);
-    }
     const exit = document.getElementById("cf-exit");
     const exit2 = document.getElementById("cf-fastext-exit");
     if (exit) exit.addEventListener("click", teardown);
     if (exit2) exit2.addEventListener("click", teardown);
     const refresh = document.getElementById("cf-refresh");
     if (refresh) refresh.addEventListener("click", load);
+  }
+
+  // ── Persistent tickers, started once in boot() and cleared on exit ──
+  let clockTimer = null;
+  let pageNumTimer = null;
+
+  function tickClock() {
+    const el = document.getElementById("cf-clock");
+    if (el) el.innerHTML = clockNow();
+  }
+
+  function tickPageNum() {
+    const n = nextPageNum();
+    const el = document.getElementById("cf-pagenum");
+    if (el) el.textContent = String(n);
   }
 
   function teardown() {
@@ -203,6 +243,8 @@
     if (style) style.remove();
     const font = document.getElementById("cf-overlay-font");
     if (font) font.remove();
+    if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+    if (pageNumTimer) { clearInterval(pageNumTimer); pageNumTimer = null; }
   }
 
   async function load() {
@@ -273,6 +315,9 @@
     const overlay = document.createElement("div");
     overlay.id = "cf-overlay";
     document.body.appendChild(overlay);
+
+    if (!clockTimer) clockTimer = setInterval(tickClock, 1000);
+    if (!pageNumTimer) pageNumTimer = setInterval(tickPageNum, 400);
 
     load();
   }
