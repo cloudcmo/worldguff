@@ -16,8 +16,13 @@
 // ══════════════════════════════════════════════════════════════════
 
 (function () {
-  const FONT_FAMILY = "'VT323', 'JetBrains Mono', 'Consolas', monospace";
-  const LOGO_FONT = "'Arial Black', Arial, Helvetica, sans-serif";
+  // Bedstead is an outline-font reconstruction of the actual Mullard
+  // SAA5050 Teletext Character Generator chip that drove real Ceefax/
+  // Teletext screens (and BBC Micro MODE 7) — public domain, built
+  // specifically from the genuine 5x9 pixel character shapes. VT323
+  // (Google Fonts) is kept as a second-line fallback in case Bedstead
+  // fails to load, then generic monospace after that.
+  const FONT_FAMILY = "'Bedstead', 'VT323', 'JetBrains Mono', 'Consolas', monospace";
 
   // Pure Ceefax 8-colour palette.
   const C = {
@@ -33,6 +38,16 @@
   };
 
   const STYLE = `
+    @font-face {
+      font-family: 'Bedstead';
+      src: url('https://bjh21.me.uk/bedstead/bedstead.otf') format('opentype');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Bedstead';
+      src: url('https://bjh21.me.uk/bedstead/bedstead-bold.otf') format('opentype');
+      font-weight: 700; font-style: normal; font-display: swap;
+    }
     #cf-overlay {
       position: fixed; inset: 0; z-index: 999999;
       background: ${C.black}; color: ${C.white};
@@ -68,12 +83,12 @@
     #cf-overlay .cf-logo-tiles span {
       background: ${C.white}; color: ${C.black};
       display: flex; align-items: center; justify-content: center;
-      padding: 0 0.18em; font-size: 1.7rem; font-weight: 900;
-      font-family: ${LOGO_FONT}; letter-spacing: 0;
+      padding: 0 0.18em; font-size: 1.9rem; font-weight: 700;
+      letter-spacing: 0;
     }
     #cf-overlay .cf-titlebar {
       flex: 1; display: flex; align-items: center;
-      background: ${C.blue}; color: ${C.yellow};
+      background: ${C.blue}; color: ${C.yellow}; font-weight: 700;
       padding: 0 0.6em; font-size: 1.8rem; white-space: nowrap; overflow: hidden;
     }
 
