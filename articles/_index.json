@@ -1,5 +1,29 @@
 [
   {
+    "slug": "goodnight-algeria",
+    "type": "goodnight",
+    "flag": "🇩🇿",
+    "title": "Goodnight, Algeria",
+    "date": "2026-07-03",
+    "standfirst": "The maddest 3–3 of the group stage, then gone a day after the team who shared it with them."
+  },
+  {
+    "slug": "goodnight-croatia",
+    "type": "goodnight",
+    "flag": "🇭🇷",
+    "title": "Goodnight, Croatia",
+    "date": "2026-07-02",
+    "standfirst": "Four games, four correctly-read results — the only exit in this book nobody got wrong."
+  },
+  {
+    "slug": "goodnight-austria",
+    "type": "goodnight",
+    "flag": "🇦🇹",
+    "title": "Goodnight, Austria",
+    "date": "2026-07-02",
+    "standfirst": "Sixty-eight forecasts, zero backing them against Spain — and the 3–0 arrived exactly on schedule."
+  },
+  {
     "slug": "goodnight-bosnia-herzegovina",
     "type": "goodnight",
     "flag": "🇧🇦",

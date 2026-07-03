@@ -1,0 +1,11 @@
+**Group J · Out 2 July.** Beat Jordan 3–1, lost 0–2 to Argentina, drew 3–3 with Algeria — through second on a goal-difference tiebreak, then out 0–3 to Spain in the Round of 32. **Not one of sixty-eight forecasts gave them a prayer against Spain — and not one of them was wrong.**
+
+Austria's tournament had a strange shape: thumped Jordan, correctly, then read like clockwork right up until the moment it mattered, when the entire field simply stopped believing.
+
+The opener was straightforward enough — **seventy-seven of eighty-six** of you backed the win over Jordan, though only {{Dan J}} landed the exact 3–1. Argentina were always going to be trouble, and **seventy of eighty-one** correctly called the defeat; twenty of you even had the precise 2–0, {{Richie Roo}}, {{Alistair}}, {{3 waves on a ball}}, {{Simon}}, {{The Guvnor}}, {{Hot Rods}}, {{Caspar}}, {{Jack J}}, {{JimC}}, {{G Robson}}, {{Tony}}, {{Dean}}, {{Kelso}}, {{Warls}}, {{Jon Egg}}, {{Luca}}, {{Nelson}}, {{Gin Fan Tino}}, {{King Sousou}} and {{The Masked Marvel}} among them.
+
+Then came Algeria, and the maddest ninety minutes of the group stage. Austria led, Algeria led, it finished **3–3**, and — despite thirty-nine of eighty correctly sensing a draw was coming — not a single soul in the whole field called that scoreline exactly. Nine of you still backed an outright Austria win. Nobody backed chaos, and chaos is what turned up.
+
+Spain in the Round of 32 was the coldest read of the lot. **Sixty-seven of sixty-eight** picked Spain, one lone hedge went for a draw, and — for the first time all tournament — literally nobody backed the team going out. It finished **3–0**, exactly as fourteen of you called it: {{3 waves on a ball}}, {{Percy}}, {{The Crook Turn}}, {{Dom H}}, {{Boycott2026}}, {{Gemma}}, {{Alistair}}, {{DarrenH}}, {{Martin B}}, {{LordMatty}}, {{Nelson}}, {{Tangerine}}, {{Twiddy Lamb}} and {{Joe Egg}}. Even the pre-match emoji were unanimous and slightly cruel: a Spanish flag, a glass of wine, a tub of popcorn, and — with hindsight — a bull.
+
+Goodnight, Austria — undone by Algeria's chaos in the group and Spain's certainty in the knockouts, with the field reading almost every minute of it correctly except the ninety that hurt most.
