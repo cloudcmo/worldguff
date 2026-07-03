@@ -12,41 +12,45 @@
 // ══════════════════════════════════════════════════════════════════
 
 (function () {
+  const FONT_FAMILY = "'VT323', 'JetBrains Mono', 'Consolas', monospace";
+
   const STYLE = `
     #cf-overlay {
       position: fixed; inset: 0; z-index: 999999;
       background: #000; color: #fff;
-      font-family: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
-      font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
-      line-height: 1.5; overflow-y: auto; -webkit-font-smoothing: antialiased;
+      font-family: ${FONT_FAMILY};
+      font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em;
+      line-height: 1.45; overflow-y: auto;
+      -webkit-font-smoothing: none; font-smooth: never;
+      text-rendering: optimizeSpeed;
     }
-    #cf-overlay * { box-sizing: border-box; }
-    #cf-overlay .cf-screen { max-width: 46em; margin: 0 auto; padding: 0.75rem 0.9rem 1.5rem; }
-    #cf-overlay .cf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding-bottom: 0.6rem; font-size: 0.95rem; }
+    #cf-overlay * { box-sizing: border-box; font-family: inherit; }
+    #cf-overlay .cf-screen { max-width: 46em; margin: 0 auto; padding: 0.9rem 1rem 1.7rem; }
+    #cf-overlay .cf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding-bottom: 0.7rem; font-size: 1.3rem; }
     #cf-overlay .cf-logo { display: inline-flex; align-items: center; gap: 0.4em; }
-    #cf-overlay .cf-logo .box { background: #fff; color: #000; padding: 0.05em 0.35em; }
+    #cf-overlay .cf-logo .box { background: #fff; color: #000; padding: 0 0.3em; }
     #cf-overlay .cf-date { color: #ffff00; }
     #cf-overlay .cf-clock .secs { color: #00ffff; }
-    #cf-overlay .cf-titlebar { background: #0000d4; color: #ffff00; padding: 0.55rem 0.8rem; font-size: 1.35rem; letter-spacing: 0.04em; margin-bottom: 0.15rem; }
-    #cf-overlay .cf-subbar { background: #0000d4; color: #fff; display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.35rem 0.8rem; font-size: 0.78rem; margin-bottom: 0.9rem; flex-wrap: wrap; }
+    #cf-overlay .cf-titlebar { background: #0000d4; color: #ffff00; padding: 0.55rem 0.85rem; font-size: 2rem; letter-spacing: 0.05em; margin-bottom: 0.2rem; }
+    #cf-overlay .cf-subbar { background: #0000d4; color: #fff; display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0.85rem; font-size: 1.15rem; margin-bottom: 1rem; flex-wrap: wrap; }
     #cf-overlay .cf-subbar .accent { color: #00e000; }
-    #cf-overlay .cf-body { font-size: 0.92rem; padding: 0 0.1rem; }
-    #cf-overlay .cf-row { display: grid; grid-template-columns: 2.1em 1fr auto 3.6em; align-items: baseline; gap: 0.5em; padding: 0.3rem 0.15rem; font-size: 0.86rem; }
+    #cf-overlay .cf-body { font-size: 1.3rem; padding: 0 0.15rem; }
+    #cf-overlay .cf-row { display: grid; grid-template-columns: 2.3em 1fr auto 4em; align-items: baseline; gap: 0.5em; padding: 0.22rem 0.15rem; font-size: 1.3rem; }
     #cf-overlay .cf-row .rank { color: #ffff00; }
     #cf-overlay .cf-row .name { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #cf-overlay .cf-row .real { color: #00ffff; font-weight: 400; text-transform: none; }
+    #cf-overlay .cf-row .real { color: #00ffff; text-transform: none; }
     #cf-overlay .cf-row .pts { color: #00ffff; text-align: right; }
     #cf-overlay .cf-row .delta { color: #00e000; }
     #cf-overlay .cf-row .delta.zero { color: #7a7a7a; }
-    #cf-overlay .cf-form span { display: inline-block; width: 0.85em; text-align: center; }
+    #cf-overlay .cf-form span { display: inline-block; width: 0.9em; text-align: center; }
     #cf-overlay .cf-form .f-e, #cf-overlay .cf-form .f-r { color: #ffff00; }
     #cf-overlay .cf-form .f-w { color: #ff0000; }
     #cf-overlay .cf-form .f-n { color: #7a7a7a; }
-    #cf-overlay .cf-loading, #cf-overlay .cf-grey { color: #7a7a7a; padding: 1rem 0.15rem; }
-    #cf-overlay .cf-red { color: #ff0000; }
-    #cf-overlay .cf-footer { background: #0000d4; color: #ffff00; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 0.9rem; padding: 0.5rem 0.8rem; margin-top: 1.1rem; font-size: 0.8rem; }
+    #cf-overlay .cf-loading, #cf-overlay .cf-grey { color: #7a7a7a; padding: 1rem 0.15rem; font-size: 1.3rem; }
+    #cf-overlay .cf-red { color: #ff0000; font-size: 1.3rem; }
+    #cf-overlay .cf-footer { background: #0000d4; color: #ffff00; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 0.9rem; padding: 0.55rem 0.85rem; margin-top: 1.2rem; font-size: 1.05rem; }
     #cf-overlay .cf-footer button { font: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: none; color: inherit; cursor: pointer; padding: 0; }
-    #cf-overlay .cf-fastext { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 0.4rem; font-size: 0.72rem; }
+    #cf-overlay .cf-fastext { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 0.4rem; font-size: 0.95rem; }
     #cf-overlay .cf-fastext button { text-align: center; padding: 0.4rem 0.2rem; border: none; cursor: pointer; font: inherit; text-transform: inherit; letter-spacing: inherit; }
     #cf-overlay .cf-fastext button:nth-child(1) { background: #ff0000; color: #fff; }
     #cf-overlay .cf-fastext button:nth-child(2) { background: #00e000; color: #000; }
@@ -54,6 +58,11 @@
     #cf-overlay .cf-fastext button:nth-child(4) { background: #00ffff; color: #000; }
     #cf-overlay .blink { animation: cf-blink 1s steps(1) infinite; }
     @keyframes cf-blink { 50% { opacity: 0; } }
+    @media (max-width: 480px) {
+      #cf-overlay .cf-titlebar { font-size: 1.5rem; }
+      #cf-overlay .cf-body, #cf-overlay .cf-row { font-size: 1.1rem; }
+      #cf-overlay .cf-row { grid-template-columns: 1.9em 1fr auto 3.4em; }
+    }
   `;
 
   function esc(s) {
@@ -128,6 +137,8 @@
     if (overlay) overlay.remove();
     const style = document.getElementById("cf-overlay-style");
     if (style) style.remove();
+    const font = document.getElementById("cf-overlay-font");
+    if (font) font.remove();
   }
 
   async function load() {
@@ -177,6 +188,17 @@
 
   function boot() {
     if (document.getElementById("cf-overlay")) return; // already up
+
+    // Pixelated CRT-terminal font — closer to the real Ceefax/Teletext
+    // mosaic character set than a regular monospace face.
+    if (!document.getElementById("cf-overlay-font")) {
+      const link = document.createElement("link");
+      link.id = "cf-overlay-font";
+      link.rel = "stylesheet";
+      link.href = "https://fonts.googleapis.com/css2?family=VT323&display=swap";
+      document.head.appendChild(link);
+    }
+
     const style = document.createElement("style");
     style.id = "cf-overlay-style";
     style.textContent = STYLE;
