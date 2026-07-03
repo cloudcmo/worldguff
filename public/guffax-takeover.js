@@ -86,9 +86,10 @@
       letter-spacing: 0;
     }
     #cf-overlay .cf-titlebar {
-      flex: 1; display: flex; align-items: center;
+      flex: 1; display: flex; align-items: center; min-width: 0;
       background: ${C.blue}; color: ${C.yellow}; font-weight: 700;
-      padding: 0 0.6em; font-size: 1.8rem; white-space: nowrap; overflow: hidden;
+      padding: 0 0.6em; font-size: 1.8rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
     /* ── Info strip ── */
@@ -97,11 +98,12 @@
 
     /* ── Table ── */
     #cf-overlay .cf-body { font-size: 1.3rem; padding: 0 0.15rem; }
-    #cf-overlay .cf-row { display: grid; grid-template-columns: 2.3em 1fr auto 4em; align-items: baseline; gap: 0.5em; padding: 0.22rem 0.15rem; font-size: 1.3rem; }
-    #cf-overlay .cf-row .rank { color: ${C.yellow}; }
-    #cf-overlay .cf-row .name { color: ${C.white}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #cf-overlay .cf-row { display: grid; grid-template-columns: 2.3em 1fr auto auto; align-items: baseline; gap: 0.5em; padding: 0.22rem 0.15rem; font-size: 1.3rem; }
+    #cf-overlay .cf-row .rank { color: ${C.yellow}; white-space: nowrap; }
+    #cf-overlay .cf-row .name { color: ${C.white}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     #cf-overlay .cf-row .real { color: ${C.cyan}; text-transform: none; }
-    #cf-overlay .cf-row .pts { color: ${C.green}; text-align: right; }
+    #cf-overlay .cf-row .pts { color: ${C.green}; text-align: right; white-space: nowrap; }
+    #cf-overlay .cf-form { white-space: nowrap; }
     #cf-overlay .cf-row .delta { color: ${C.green}; }
     #cf-overlay .cf-row .delta.zero { color: ${C.grey}; }
     #cf-overlay .cf-form span { display: inline-block; width: 0.9em; text-align: center; }
@@ -131,10 +133,30 @@
     @keyframes cf-blink { 50% { opacity: 0; } }
 
     @media (max-width: 480px) {
-      #cf-overlay .cf-logo-tiles span, #cf-overlay .cf-titlebar { font-size: 1.15rem; }
-      #cf-overlay .cf-body, #cf-overlay .cf-row { font-size: 1.1rem; }
-      #cf-overlay .cf-row { grid-template-columns: 1.9em 1fr auto 3.4em; }
-      #cf-overlay .cf-toplinks { font-size: 0.95rem; }
+      #cf-overlay .cf-screen { padding: 0.7rem 0.65rem 1.4rem; }
+
+      /* Full-width nav as a tidy 2x2 grid instead of ragged wrapping */
+      #cf-overlay .cf-toplinks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.8rem; font-size: 0.92rem; }
+
+      #cf-overlay .cf-sysline { font-size: 0.92rem; gap: 0.3rem 0.8rem; }
+
+      /* Stack the masthead — logo tiles above the title bar — so the
+         title gets the full screen width instead of being squeezed
+         next to the logo and clipped. */
+      #cf-overlay .cf-masthead { flex-direction: column; }
+      #cf-overlay .cf-logo-tiles span { font-size: 1.3rem; padding: 0.15em 0.16em; }
+      #cf-overlay .cf-titlebar { font-size: 1.15rem; padding: 0.35em 0.5em; white-space: normal; }
+
+      #cf-overlay .cf-subbar { font-size: 0.95rem; }
+
+      #cf-overlay .cf-body, #cf-overlay .cf-row { font-size: 1.05rem; }
+      #cf-overlay .cf-row { grid-template-columns: 1.6em 1fr auto auto; gap: 0.35em; }
+      #cf-overlay .cf-form { font-size: 0.85em; }
+      #cf-overlay .cf-form span { width: 0.78em; }
+
+      #cf-overlay .cf-key { font-size: 0.78rem; gap: 0.3rem 0.7rem; }
+      #cf-overlay .cf-footer { font-size: 0.9rem; }
+      #cf-overlay .cf-fastext { font-size: 0.82rem; }
     }
   `;
 
