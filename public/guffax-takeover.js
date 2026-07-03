@@ -75,9 +75,8 @@
     #cf-overlay .cf-clock .secs { color: ${C.cyan}; }
 
     /* ── Masthead: tiled GUFFAX logo + title bar sharing one row ──
-       Logo uses a bold sans face, not the body VT323 font — real
-       Ceefax rendered its wordmark as a chunky logotype, not in the
-       teletext character set. */
+       Logo tiles use the bold Bedstead face — the genuine teletext
+       character shapes, bold weight, for that chunky wordmark look. */
     #cf-overlay .cf-masthead { display: flex; align-items: stretch; gap: 2px; margin-bottom: 2px; }
     #cf-overlay .cf-logo-tiles { display: flex; gap: 2px; flex-shrink: 0; }
     #cf-overlay .cf-logo-tiles span {
@@ -310,10 +309,9 @@
   function boot() {
     if (document.getElementById("cf-overlay")) return; // already up
 
-    // Pixelated CRT-terminal font — closer to the real Ceefax/Teletext
-    // mosaic character set than a regular monospace face. (VT323 is the
-    // safe web-available fallback; true teletext bitmap fonts like
-    // Bedstead/Mode7 aren't reliably hosted on a public CDN.)
+    // VT323 (Google Fonts) as a fallback in the stack in case the
+    // Bedstead @font-face request (declared in STYLE below) fails to
+    // load for any reason.
     if (!document.getElementById("cf-overlay-font")) {
       const link = document.createElement("link");
       link.id = "cf-overlay-font";
