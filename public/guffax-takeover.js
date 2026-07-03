@@ -1,0 +1,285 @@
+// ══════════════════════════════════════════════════════════════════
+// GUFFAX CEEFAX TAKEOVER — a self-contained "surprise" skin for the
+// live leaderboard page. Drops a full-screen retro-Teletext overlay
+// on top of the normal page and renders the real /api/leaderboard
+// data inside it, classic-Ceefax style.
+//
+// TO REMOVE: delete the one <script src="/guffax-takeover.js"></script>
+// line that includes this file from leaderboard.html. That's it —
+// this file makes no other changes anywhere, and the normal page
+// underneath keeps working exactly as before the whole time this is
+// running (it's just covered up).
+//
+// Palette + layout follow the classic 8-colour Ceefax spec: pure
+// primaries only, no gradients/shadows/transparency, everything
+// aligned to a strict grid, uppercase throughout.
+// ══════════════════════════════════════════════════════════════════
+
+(function () {
+  const FONT_FAMILY = "'VT323', 'JetBrains Mono', 'Consolas', monospace";
+
+  // Pure Ceefax 8-colour palette.
+  const C = {
+    black: "#000000",
+    red: "#FF0000",
+    green: "#00FF00",
+    yellow: "#FFFF00",
+    blue: "#0000FF",
+    magenta: "#FF00FF",
+    cyan: "#00FFFF",
+    white: "#FFFFFF",
+    grey: "#808080",
+  };
+
+  const STYLE = `
+    #cf-overlay {
+      position: fixed; inset: 0; z-index: 999999;
+      background: ${C.black}; color: ${C.white};
+      font-family: ${FONT_FAMILY};
+      font-weight: 400; text-transform: uppercase; letter-spacing: 1px;
+      line-height: 1.4; overflow-y: auto;
+      -webkit-font-smoothing: none; font-smooth: never;
+      text-rendering: optimizeSpeed;
+    }
+    #cf-overlay * { box-sizing: border-box; font-family: inherit; letter-spacing: inherit; }
+    #cf-overlay .cf-screen { max-width: 46em; margin: 0 auto; padding: 0.9rem 1rem 1.7rem; }
+
+    /* ── Top page-nav: get back to the real site ── */
+    #cf-overlay .cf-toplinks { display: flex; gap: 1.1rem; flex-wrap: wrap; padding-bottom: 0.5rem; font-size: 1.15rem; }
+    #cf-overlay .cf-toplinks a { text-decoration: none; }
+    #cf-overlay .cf-toplinks a:hover, #cf-overlay .cf-toplinks a:focus { text-decoration: underline; }
+    #cf-overlay .cf-toplinks .tl-red { color: ${C.red}; }
+    #cf-overlay .cf-toplinks .tl-green { color: ${C.green}; }
+    #cf-overlay .cf-toplinks .tl-yellow { color: ${C.yellow}; }
+    #cf-overlay .cf-toplinks .tl-cyan { color: ${C.cyan}; }
+
+    /* ── System line: plain text, no box ── */
+    #cf-overlay .cf-sysline { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding-bottom: 0.5rem; font-size: 1.3rem; }
+    #cf-overlay .cf-date { color: ${C.yellow}; }
+    #cf-overlay .cf-clock .secs { color: ${C.cyan}; }
+
+    /* ── Masthead: tiled CEEFAX logo + title bar sharing one row ── */
+    #cf-overlay .cf-masthead { display: flex; align-items: stretch; gap: 2px; margin-bottom: 2px; }
+    #cf-overlay .cf-logo-tiles { display: flex; gap: 2px; flex-shrink: 0; }
+    #cf-overlay .cf-logo-tiles span {
+      background: ${C.white}; color: ${C.black};
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 0.2em; font-size: 1.8rem; font-weight: 700;
+    }
+    #cf-overlay .cf-titlebar {
+      flex: 1; display: flex; align-items: center;
+      background: ${C.blue}; color: ${C.yellow};
+      padding: 0 0.6em; font-size: 1.8rem; white-space: nowrap; overflow: hidden;
+    }
+
+    /* ── Info strip ── */
+    #cf-overlay .cf-subbar { background: ${C.blue}; color: ${C.white}; display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0.85rem; font-size: 1.15rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    #cf-overlay .cf-subbar .accent { color: ${C.green}; }
+
+    /* ── Table ── */
+    #cf-overlay .cf-body { font-size: 1.3rem; padding: 0 0.15rem; }
+    #cf-overlay .cf-row { display: grid; grid-template-columns: 2.3em 1fr auto 4em; align-items: baseline; gap: 0.5em; padding: 0.22rem 0.15rem; font-size: 1.3rem; }
+    #cf-overlay .cf-row .rank { color: ${C.yellow}; }
+    #cf-overlay .cf-row .name { color: ${C.white}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #cf-overlay .cf-row .real { color: ${C.cyan}; text-transform: none; }
+    #cf-overlay .cf-row .pts { color: ${C.green}; text-align: right; }
+    #cf-overlay .cf-row .delta { color: ${C.green}; }
+    #cf-overlay .cf-row .delta.zero { color: ${C.grey}; }
+    #cf-overlay .cf-form span { display: inline-block; width: 0.9em; text-align: center; }
+    #cf-overlay .cf-form .f-e { color: ${C.cyan}; }   /* exact score */
+    #cf-overlay .cf-form .f-r { color: ${C.yellow}; } /* right result */
+    #cf-overlay .cf-form .f-w { color: ${C.red}; }    /* wrong */
+    #cf-overlay .cf-form .f-n { color: ${C.grey}; }   /* no prediction */
+
+    #cf-overlay .cf-loading, #cf-overlay .cf-grey { color: ${C.grey}; padding: 1rem 0.15rem; font-size: 1.3rem; }
+    #cf-overlay .cf-red { color: ${C.red}; font-size: 1.3rem; }
+
+    /* ── Footer ── */
+    #cf-overlay .cf-footer { background: ${C.blue}; color: ${C.yellow}; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 0.9rem; padding: 0.55rem 0.85rem; margin-top: 1.2rem; font-size: 1.05rem; }
+    #cf-overlay .cf-footer button { font: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: none; color: inherit; cursor: pointer; padding: 0; }
+    #cf-overlay .cf-fastext { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 0.4rem; font-size: 0.95rem; }
+    #cf-overlay .cf-fastext button { text-align: center; padding: 0.4rem 0.2rem; border: none; cursor: pointer; font: inherit; text-transform: inherit; letter-spacing: inherit; }
+    #cf-overlay .cf-fastext button:nth-child(1) { background: ${C.red}; color: ${C.white}; }
+    #cf-overlay .cf-fastext button:nth-child(2) { background: ${C.green}; color: ${C.black}; }
+    #cf-overlay .cf-fastext button:nth-child(3) { background: ${C.yellow}; color: ${C.black}; }
+    #cf-overlay .cf-fastext button:nth-child(4) { background: ${C.cyan}; color: ${C.black}; }
+
+    #cf-overlay .blink { animation: cf-blink 1s steps(1) infinite; }
+    @keyframes cf-blink { 50% { opacity: 0; } }
+
+    @media (max-width: 480px) {
+      #cf-overlay .cf-logo-tiles span, #cf-overlay .cf-titlebar { font-size: 1.15rem; }
+      #cf-overlay .cf-body, #cf-overlay .cf-row { font-size: 1.1rem; }
+      #cf-overlay .cf-row { grid-template-columns: 1.9em 1fr auto 3.4em; }
+    }
+  `;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
+  function clockNow() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const ss = String(now.getSeconds()).padStart(2, "0");
+    return `${hh}:${mm}<span class="secs">/${ss}</span>`;
+  }
+
+  function dateNow() {
+    return new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  }
+
+  const LOGO_TILES = "CEEFAX".split("").map((ch) => `<span>${ch}</span>`).join("");
+
+  const TOPLINKS = `
+    <div class="cf-toplinks">
+      <a class="tl-red" href="/live-match.html">&#9679; LIVE MATCH</a>
+      <a class="tl-green" href="/predictions.html">&#9679; PREDICT</a>
+      <a class="tl-yellow" href="/stats.html">&#9679; STATS</a>
+      <a class="tl-cyan" href="/scores.html">&#9679; RESULTS</a>
+    </div>
+  `;
+
+  function header(sub) {
+    return `
+      ${TOPLINKS}
+      <div class="cf-sysline">
+        <span>CEEFAX 1 303</span>
+        <span class="cf-date">${dateNow()}</span>
+        <span class="cf-clock" id="cf-clock">${clockNow()}</span>
+      </div>
+      <div class="cf-masthead">
+        <div class="cf-logo-tiles">${LOGO_TILES}</div>
+        <div class="cf-titlebar">WORLD GUFF LEAGUE TABLE</div>
+      </div>
+      ${sub ? `<div class="cf-subbar"><span>${sub[0] || ""}</span><span class="accent">${sub[1] || ""}</span></div>` : ""}
+    `;
+  }
+
+  function footer() {
+    return `
+      <div class="cf-footer">
+        <span>WORLD GUFF · CEEFAX MODE</span>
+        <button type="button" id="cf-exit">EXIT ⏻</button>
+      </div>
+      <div class="cf-fastext">
+        <button type="button" id="cf-fastext-exit">RED: EXIT</button>
+        <button type="button" id="cf-refresh">GREEN: REFRESH</button>
+        <button type="button" disabled>YELLOW: —</button>
+        <button type="button" disabled>CYAN: —</button>
+      </div>
+    `;
+  }
+
+  function formIcon(f) {
+    if (f === "E") return '<span class="f-e">W</span>';
+    if (f === "R") return '<span class="f-r">W</span>';
+    if (f === "W") return '<span class="f-w">L</span>';
+    return '<span class="f-n">·</span>';
+  }
+
+  function render(mount, html) {
+    mount.innerHTML = `<div class="cf-screen">${html}</div>`;
+    const clockEl = document.getElementById("cf-clock");
+    if (clockEl && !clockEl._ticking) {
+      clockEl._ticking = true;
+      setInterval(() => { const el = document.getElementById("cf-clock"); if (el) el.innerHTML = clockNow(); }, 1000);
+    }
+    const exit = document.getElementById("cf-exit");
+    const exit2 = document.getElementById("cf-fastext-exit");
+    if (exit) exit.addEventListener("click", teardown);
+    if (exit2) exit2.addEventListener("click", teardown);
+    const refresh = document.getElementById("cf-refresh");
+    if (refresh) refresh.addEventListener("click", load);
+  }
+
+  function teardown() {
+    const overlay = document.getElementById("cf-overlay");
+    if (overlay) overlay.remove();
+    const style = document.getElementById("cf-overlay-style");
+    if (style) style.remove();
+    const font = document.getElementById("cf-overlay-font");
+    if (font) font.remove();
+  }
+
+  async function load() {
+    const mount = document.getElementById("cf-overlay");
+    if (!mount) return;
+    render(mount, header() + '<div class="cf-body"><p class="cf-loading blink">FETCHING TABLE...</p></div>' + footer());
+
+    try {
+      const res = await fetch("/api/leaderboard");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+
+      const board = data.leaderboard || [];
+      const active = board.filter((p) => p.active);
+      const label = (data.game_day_label || "SO FAR").toUpperCase();
+      const matches = data.game_day_match_count || 0;
+
+      const rows = active.map((p) => {
+        const rank = p.rank || "-";
+        const real = p.real_name ? ` <span class="real">(${esc(p.real_name.toLowerCase())})</span>` : "";
+        const form = (p.form || []).map(formIcon).join(" ");
+        const delta = p.delta == null ? "" :
+          (p.delta > 0 ? `<span class="delta">+${p.delta}</span>` : `<span class="delta zero">+0</span>`);
+        return `<div class="cf-row">
+          <span class="rank">${rank}</span>
+          <span class="name">${esc(p.screen_name)}${real}</span>
+          <span class="cf-form">${form}</span>
+          <span class="pts">${p.points} ${delta}</span>
+        </div>`;
+      }).join("");
+
+      render(
+        mount,
+        header([`${label}: ${matches} MATCH${matches === 1 ? "" : "ES"}`, "+PTS IN GREEN"]) +
+        '<div class="cf-body">' + (rows || '<p class="cf-grey">NO ACTIVE PLAYERS YET.</p>') + '</div>' +
+        footer()
+      );
+    } catch (e) {
+      render(
+        mount,
+        header() +
+        '<div class="cf-body"><p class="cf-red">PAGE UNAVAILABLE — TRY AGAIN LATER.</p></div>' +
+        footer()
+      );
+    }
+  }
+
+  function boot() {
+    if (document.getElementById("cf-overlay")) return; // already up
+
+    // Pixelated CRT-terminal font — closer to the real Ceefax/Teletext
+    // mosaic character set than a regular monospace face. (VT323 is the
+    // safe web-available fallback; true teletext bitmap fonts like
+    // Bedstead/Mode7 aren't reliably hosted on a public CDN.)
+    if (!document.getElementById("cf-overlay-font")) {
+      const link = document.createElement("link");
+      link.id = "cf-overlay-font";
+      link.rel = "stylesheet";
+      link.href = "https://fonts.googleapis.com/css2?family=VT323&display=swap";
+      document.head.appendChild(link);
+    }
+
+    const style = document.createElement("style");
+    style.id = "cf-overlay-style";
+    style.textContent = STYLE;
+    document.head.appendChild(style);
+
+    const overlay = document.createElement("div");
+    overlay.id = "cf-overlay";
+    document.body.appendChild(overlay);
+
+    load();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
