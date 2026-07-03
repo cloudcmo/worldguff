@@ -9,57 +9,97 @@
 // this file makes no other changes anywhere, and the normal page
 // underneath keeps working exactly as before the whole time this is
 // running (it's just covered up).
+//
+// Palette + layout follow the classic 8-colour Ceefax spec: pure
+// primaries only, no gradients/shadows/transparency, everything
+// aligned to a strict grid, uppercase throughout.
 // ══════════════════════════════════════════════════════════════════
 
 (function () {
   const FONT_FAMILY = "'VT323', 'JetBrains Mono', 'Consolas', monospace";
 
+  // Pure Ceefax 8-colour palette.
+  const C = {
+    black: "#000000",
+    red: "#FF0000",
+    green: "#00FF00",
+    yellow: "#FFFF00",
+    blue: "#0000FF",
+    magenta: "#FF00FF",
+    cyan: "#00FFFF",
+    white: "#FFFFFF",
+    grey: "#808080",
+  };
+
   const STYLE = `
     #cf-overlay {
       position: fixed; inset: 0; z-index: 999999;
-      background: #000; color: #fff;
+      background: ${C.black}; color: ${C.white};
       font-family: ${FONT_FAMILY};
-      font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em;
-      line-height: 1.45; overflow-y: auto;
+      font-weight: 400; text-transform: uppercase; letter-spacing: 1px;
+      line-height: 1.4; overflow-y: auto;
       -webkit-font-smoothing: none; font-smooth: never;
       text-rendering: optimizeSpeed;
     }
-    #cf-overlay * { box-sizing: border-box; font-family: inherit; }
+    #cf-overlay * { box-sizing: border-box; font-family: inherit; letter-spacing: inherit; }
     #cf-overlay .cf-screen { max-width: 46em; margin: 0 auto; padding: 0.9rem 1rem 1.7rem; }
-    #cf-overlay .cf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding-bottom: 0.7rem; font-size: 1.3rem; }
-    #cf-overlay .cf-logo { display: inline-flex; align-items: center; gap: 0.4em; }
-    #cf-overlay .cf-logo .box { background: #fff; color: #000; padding: 0 0.3em; }
-    #cf-overlay .cf-date { color: #ffff00; }
-    #cf-overlay .cf-clock .secs { color: #00ffff; }
-    #cf-overlay .cf-titlebar { background: #0000d4; color: #ffff00; padding: 0.55rem 0.85rem; font-size: 2rem; letter-spacing: 0.05em; margin-bottom: 0.2rem; }
-    #cf-overlay .cf-subbar { background: #0000d4; color: #fff; display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0.85rem; font-size: 1.15rem; margin-bottom: 1rem; flex-wrap: wrap; }
-    #cf-overlay .cf-subbar .accent { color: #00e000; }
+
+    /* ── System line: plain text, no box ── */
+    #cf-overlay .cf-sysline { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding-bottom: 0.5rem; font-size: 1.3rem; }
+    #cf-overlay .cf-date { color: ${C.yellow}; }
+    #cf-overlay .cf-clock .secs { color: ${C.cyan}; }
+
+    /* ── Masthead: tiled CEEFAX logo + title bar sharing one row ── */
+    #cf-overlay .cf-masthead { display: flex; align-items: stretch; gap: 2px; margin-bottom: 2px; }
+    #cf-overlay .cf-logo-tiles { display: flex; gap: 2px; flex-shrink: 0; }
+    #cf-overlay .cf-logo-tiles span {
+      background: ${C.white}; color: ${C.black};
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 0.2em; font-size: 1.8rem; font-weight: 700;
+    }
+    #cf-overlay .cf-titlebar {
+      flex: 1; display: flex; align-items: center;
+      background: ${C.blue}; color: ${C.yellow};
+      padding: 0 0.6em; font-size: 1.8rem; white-space: nowrap; overflow: hidden;
+    }
+
+    /* ── Info strip ── */
+    #cf-overlay .cf-subbar { background: ${C.blue}; color: ${C.white}; display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0.85rem; font-size: 1.15rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    #cf-overlay .cf-subbar .accent { color: ${C.green}; }
+
+    /* ── Table ── */
     #cf-overlay .cf-body { font-size: 1.3rem; padding: 0 0.15rem; }
     #cf-overlay .cf-row { display: grid; grid-template-columns: 2.3em 1fr auto 4em; align-items: baseline; gap: 0.5em; padding: 0.22rem 0.15rem; font-size: 1.3rem; }
-    #cf-overlay .cf-row .rank { color: #ffff00; }
-    #cf-overlay .cf-row .name { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #cf-overlay .cf-row .real { color: #00ffff; text-transform: none; }
-    #cf-overlay .cf-row .pts { color: #00ffff; text-align: right; }
-    #cf-overlay .cf-row .delta { color: #00e000; }
-    #cf-overlay .cf-row .delta.zero { color: #7a7a7a; }
+    #cf-overlay .cf-row .rank { color: ${C.yellow}; }
+    #cf-overlay .cf-row .name { color: ${C.white}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #cf-overlay .cf-row .real { color: ${C.cyan}; text-transform: none; }
+    #cf-overlay .cf-row .pts { color: ${C.green}; text-align: right; }
+    #cf-overlay .cf-row .delta { color: ${C.green}; }
+    #cf-overlay .cf-row .delta.zero { color: ${C.grey}; }
     #cf-overlay .cf-form span { display: inline-block; width: 0.9em; text-align: center; }
-    #cf-overlay .cf-form .f-e, #cf-overlay .cf-form .f-r { color: #ffff00; }
-    #cf-overlay .cf-form .f-w { color: #ff0000; }
-    #cf-overlay .cf-form .f-n { color: #7a7a7a; }
-    #cf-overlay .cf-loading, #cf-overlay .cf-grey { color: #7a7a7a; padding: 1rem 0.15rem; font-size: 1.3rem; }
-    #cf-overlay .cf-red { color: #ff0000; font-size: 1.3rem; }
-    #cf-overlay .cf-footer { background: #0000d4; color: #ffff00; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 0.9rem; padding: 0.55rem 0.85rem; margin-top: 1.2rem; font-size: 1.05rem; }
+    #cf-overlay .cf-form .f-e { color: ${C.cyan}; }   /* exact score */
+    #cf-overlay .cf-form .f-r { color: ${C.yellow}; } /* right result */
+    #cf-overlay .cf-form .f-w { color: ${C.red}; }    /* wrong */
+    #cf-overlay .cf-form .f-n { color: ${C.grey}; }   /* no prediction */
+
+    #cf-overlay .cf-loading, #cf-overlay .cf-grey { color: ${C.grey}; padding: 1rem 0.15rem; font-size: 1.3rem; }
+    #cf-overlay .cf-red { color: ${C.red}; font-size: 1.3rem; }
+
+    /* ── Footer ── */
+    #cf-overlay .cf-footer { background: ${C.blue}; color: ${C.yellow}; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 0.9rem; padding: 0.55rem 0.85rem; margin-top: 1.2rem; font-size: 1.05rem; }
     #cf-overlay .cf-footer button { font: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: none; color: inherit; cursor: pointer; padding: 0; }
     #cf-overlay .cf-fastext { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 0.4rem; font-size: 0.95rem; }
     #cf-overlay .cf-fastext button { text-align: center; padding: 0.4rem 0.2rem; border: none; cursor: pointer; font: inherit; text-transform: inherit; letter-spacing: inherit; }
-    #cf-overlay .cf-fastext button:nth-child(1) { background: #ff0000; color: #fff; }
-    #cf-overlay .cf-fastext button:nth-child(2) { background: #00e000; color: #000; }
-    #cf-overlay .cf-fastext button:nth-child(3) { background: #ffff00; color: #000; }
-    #cf-overlay .cf-fastext button:nth-child(4) { background: #00ffff; color: #000; }
+    #cf-overlay .cf-fastext button:nth-child(1) { background: ${C.red}; color: ${C.white}; }
+    #cf-overlay .cf-fastext button:nth-child(2) { background: ${C.green}; color: ${C.black}; }
+    #cf-overlay .cf-fastext button:nth-child(3) { background: ${C.yellow}; color: ${C.black}; }
+    #cf-overlay .cf-fastext button:nth-child(4) { background: ${C.cyan}; color: ${C.black}; }
+
     #cf-overlay .blink { animation: cf-blink 1s steps(1) infinite; }
     @keyframes cf-blink { 50% { opacity: 0; } }
+
     @media (max-width: 480px) {
-      #cf-overlay .cf-titlebar { font-size: 1.5rem; }
+      #cf-overlay .cf-logo-tiles span, #cf-overlay .cf-titlebar { font-size: 1.15rem; }
       #cf-overlay .cf-body, #cf-overlay .cf-row { font-size: 1.1rem; }
       #cf-overlay .cf-row { grid-template-columns: 1.9em 1fr auto 3.4em; }
     }
@@ -83,14 +123,19 @@
     return new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   }
 
+  const LOGO_TILES = "CEEFAX".split("").map((ch) => `<span>${ch}</span>`).join("");
+
   function header(sub) {
     return `
-      <div class="cf-topbar">
-        <span class="cf-logo"><span class="box">CEEFAX</span> <span>1&nbsp;303</span></span>
+      <div class="cf-sysline">
+        <span>CEEFAX 1 303</span>
         <span class="cf-date">${dateNow()}</span>
         <span class="cf-clock" id="cf-clock">${clockNow()}</span>
       </div>
-      <div class="cf-titlebar">WORLD GUFF LEAGUE TABLE</div>
+      <div class="cf-masthead">
+        <div class="cf-logo-tiles">${LOGO_TILES}</div>
+        <div class="cf-titlebar">WORLD GUFF LEAGUE TABLE</div>
+      </div>
       ${sub ? `<div class="cf-subbar"><span>${sub[0] || ""}</span><span class="accent">${sub[1] || ""}</span></div>` : ""}
     `;
   }
@@ -190,7 +235,9 @@
     if (document.getElementById("cf-overlay")) return; // already up
 
     // Pixelated CRT-terminal font — closer to the real Ceefax/Teletext
-    // mosaic character set than a regular monospace face.
+    // mosaic character set than a regular monospace face. (VT323 is the
+    // safe web-available fallback; true teletext bitmap fonts like
+    // Bedstead/Mode7 aren't reliably hosted on a public CDN.)
     if (!document.getElementById("cf-overlay-font")) {
       const link = document.createElement("link");
       link.id = "cf-overlay-font";
