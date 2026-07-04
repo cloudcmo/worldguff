@@ -217,11 +217,21 @@ exports.handler = async (event) => {
       }
       if (isNaN(scoreA) || isNaN(scoreB)) continue;
 
-      const pointsResult = parseInt(f.points_result || "2");
-      const pointsExact  = parseInt(f.points_exact  || "5");
-
-      if (predA === scoreA && predB === scoreB) total += pointsExact;
-      else if (Math.sign(predA - predB) === Math.sign(scoreA - scoreB)) total += pointsResult;
+      // Finished matches: use the banked points_awarded, which already includes
+      // the penalty-shootout gamble (±points_advance). Recomputing the plain
+      // exact/result formula here — as this did before — silently dropped that
+      // gamble, so a shootout winner's day delta came up one point short of the
+      // actual change to their total. Live matches aren't written to
+      // points_awarded yet (and a shootout can't resolve mid-match), so those we
+      // still score on the fly.
+      if (!isLiveNow) {
+        total += pred.points_awarded !== "" ? parseInt(pred.points_awarded || "0") : 0;
+      } else {
+        const pointsResult = parseInt(f.points_result || "2");
+        const pointsExact  = parseInt(f.points_exact  || "5");
+        if (predA === scoreA && predB === scoreB) total += pointsExact;
+        else if (Math.sign(predA - predB) === Math.sign(scoreA - scoreB)) total += pointsResult;
+      }
     }
     return total;
   }
