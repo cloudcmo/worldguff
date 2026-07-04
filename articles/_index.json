@@ -1,5 +1,29 @@
 [
   {
+    "slug": "goodnight-ghana",
+    "type": "goodnight",
+    "flag": "🇬🇭",
+    "title": "Goodnight, Ghana",
+    "date": "2026-07-04",
+    "standfirst": "Correctly read by the field four games running — right up until the one goal that actually mattered."
+  },
+  {
+    "slug": "goodnight-egypt",
+    "type": "goodnight",
+    "flag": "🇪🇬",
+    "title": "Goodnight, Egypt",
+    "date": "2026-07-03",
+    "standfirst": "Salah did his job in every group game going; the penalty shootout was the one script he couldn't rewrite."
+  },
+  {
+    "slug": "goodnight-cape-verde",
+    "type": "goodnight",
+    "flag": "🇨🇻",
+    "title": "Goodnight, Cape Verde",
+    "date": "2026-07-03",
+    "standfirst": "Three draws bought them second in the group without a single win — nobody in the book believed it for a second."
+  },
+  {
     "slug": "goodnight-algeria",
     "type": "goodnight",
     "flag": "🇩🇿",
