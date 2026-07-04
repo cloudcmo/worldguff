@@ -400,6 +400,91 @@ exports.handler = async (event) => {
     // whether they have an answer — they're still editable.
   }
 
+  // ── Me page: match predictions table ────────────────────────────────
+  // Flat, chronological (oldest first) row-per-match view for the "Me"
+  // page's personal league table. Derived from completed/inPlay above
+  // (not recomputed) so it can never drift from those numbers — same
+  // source objects, just reshaped for a table row and given a `status`.
+  //
+  // The Penalty Lottery bonus is shown as its own column purely for
+  // insight, but it is deliberately computed as a RESIDUAL of the banked
+  // points_awarded (bonus = points_awarded − base), not re-derived from
+  // predA/predB/pred_advance independently. Those can disagree — a handful
+  // of legacy rows from before the lottery scoring was wired up correctly
+  // still carry a banked points_awarded that doesn't include the gamble at
+  // all — and showing an independently "correct" bonus next to a banked
+  // total it doesn't add up to would make the page look broken. Deriving
+  // it from the actual awarded total guarantees Points always equals
+  // base + Bonus on screen, even when the banked figure itself is stale.
+  const matchTable = [...completed, ...inPlay]
+    .filter((i) => i.type === "match")
+    .map((m) => {
+      let status = "awaiting";
+      let actual_a = null, actual_b = null, points_awarded = null, bonus = null;
+      if (m.actual_a !== undefined) {
+        // Completed item.
+        status = "final";
+        actual_a = m.actual_a;
+        actual_b = m.actual_b;
+        points_awarded = m.points_awarded;
+        const my = m.lottery && m.lottery.my;
+        if (my && my.in_lottery && my.result !== "sat" && points_awarded != null) {
+          const base = m.verdict === "exact" ? m.points_exact
+            : m.verdict === "result" ? m.points_result
+            : 0;
+          bonus = points_awarded - base;
+        }
+      } else if (m.status === "in_progress") {
+        status = "live";
+        actual_a = m.live_a;
+        actual_b = m.live_b;
+      } // else: locked, awaiting result — status stays "awaiting"
+
+      return {
+        fixture_id: m.fixture_id,
+        stage: m.stage,
+        kickoff_utc: m.kickoff_utc,
+        team_a: m.team_a,
+        team_b: m.team_b,
+        flag_a: m.flag_a,
+        flag_b: m.flag_b,
+        double_points: m.double_points,
+        predicted_a: m.predicted_a,
+        predicted_b: m.predicted_b,
+        actual_a,
+        actual_b,
+        status,
+        points_awarded,
+        bonus,
+      };
+    })
+    .sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
+
+  // ── Me page: general predictions table ──────────────────────────────
+  // ALL general predictions (not just locked ones) so the page always
+  // shows the full set of 10 questions — open ones just show a dash for
+  // answer/points until they lock and resolve. `generalPredictions` here
+  // is every live GP regardless of lock state (filtered above only on
+  // `live` + having a gp_id), unlike the completed/inPlay loop which
+  // skips still-open ones on purpose (they stay editable on Predictions).
+  const gpTable = generalPredictions.map((g) => {
+    const myResp = myGpResponses.find((r) => r.gp_id === g.gp_id);
+    const hasResult = g.correct_answer !== undefined && g.correct_answer !== "";
+    const points_awarded = hasResult
+      ? (myResp && myResp.points_awarded !== "" && myResp.points_awarded != null
+          ? parseInt(myResp.points_awarded)
+          : 0)
+      : null;
+    return {
+      gp_id: g.gp_id,
+      question: g.question,
+      predicted_answer: myResp ? myResp.answer : null,
+      correct_answer: hasResult ? g.correct_answer : null,
+      points_awarded,
+      points_available: parseInt(g.points_available || "0"),
+    };
+  });
+
   // ── Polls ────────────────────────────────────────────────────────────
   // Build aggregates for polls the user has voted on
   const myPollFeed = [];
@@ -551,5 +636,7 @@ exports.handler = async (event) => {
     in_play: inPlay,
     polls: myPollFeed,
     chart_data: chartData,
+    match_table: matchTable,
+    gp_table: gpTable,
   }, { "Cache-Control": `private, max-age=${liveOrSoon ? 15 : 60}, stale-while-revalidate=300` });
 };

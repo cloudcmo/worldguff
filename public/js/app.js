@@ -142,7 +142,7 @@ function buildNav() {
     ? [
         { href: "/predictions.html", name: "predictions", label: "⚽ Predict" },
         { href: "/live-match.html", name: "live-match", label: "🔴 Live" },
-        { href: "/scores.html",      name: "scores",      label: "📋 Results" },
+        { href: "/scores.html",      name: "scores",      label: "🙋 Me" },
         { href: "/stats.html",       name: "stats",       label: "📊 Stats" },
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/players.html",     name: "players",     label: "⭐ Faves" },
