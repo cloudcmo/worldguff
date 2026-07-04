@@ -1,5 +1,6 @@
 const { getRange, toObjects, isTrue, respond } = require("./_sheets");
 const Guffbot = require("./guffbot.js");
+const { stageBaselines, isDoublePoints } = require("./_scoring");
 
 // Optional auth — if a valid token is present we add per-user rivals data.
 // If not, the public response (yesterday + upcoming) still works fine.
@@ -208,6 +209,13 @@ exports.handler = async (event) => {
   const players = toObjects(playerRows).filter((p) => p.player_id && p.screen_name);
   const gpResponses = toObjects(gpResponseRows);
   const favourites = user ? toObjects(favouriteRows || []) : [];
+
+  // Per-stage baseline points_result, so "double points" means "elevated
+  // above this stage's own normal rate" rather than a fixed magic number
+  // (see _scoring.js — the flat threshold broke once Round of 16's own
+  // baseline reached it). Computed from the full live fixture list so every
+  // stage's baseline is known even before "yesterday"/"upcoming" filter it.
+  const baselines = stageBaselines(fixtures);
 
   const playerById = {};
   for (const p of players) playerById[p.player_id] = p;
@@ -436,7 +444,7 @@ exports.handler = async (event) => {
       const actualResult = getResult(actualA, actualB);
       const pointsResult = parseInt(f.points_result || "2");
       const pointsExact = parseInt(f.points_exact || "5");
-      const doublePoints = pointsResult >= 4 || pointsExact >= 10;
+      const doublePoints = isDoublePoints(f, baselines);
 
       const matchPreds = predictions.filter(
         (p) => p.fixture_id === f.fixture_id && p.pred_a !== "" && p.pred_b !== ""
@@ -725,7 +733,7 @@ exports.handler = async (event) => {
     const matchPreviews = dayMatches.map((f) => {
       const pointsResult = parseInt(f.points_result || "2");
       const pointsExact = parseInt(f.points_exact || "5");
-      const doublePoints = pointsResult >= 4 || pointsExact >= 10;
+      const doublePoints = isDoublePoints(f, baselines);
 
       const matchPreds = predictions.filter(
         (p) => p.fixture_id === f.fixture_id && p.pred_a !== "" && p.pred_b !== ""
