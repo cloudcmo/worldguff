@@ -108,10 +108,13 @@
     #cf-overlay .cf-row .delta.zero { color: ${C.grey}; }
     #cf-overlay .cf-row .delta.negative { color: ${C.red}; }
     #cf-overlay .cf-form span { display: inline-block; width: 0.9em; text-align: center; }
-    #cf-overlay .cf-form .f-e { color: ${C.cyan}; }   /* exact score — bullseye */
-    #cf-overlay .cf-form .f-r { color: ${C.yellow}; } /* right result */
-    #cf-overlay .cf-form .f-w { color: ${C.red}; }    /* wrong */
-    #cf-overlay .cf-form .f-n { color: ${C.grey}; }   /* no prediction */
+    #cf-overlay .cf-form .f-e { color: ${C.cyan}; }    /* exact score — bullseye */
+    #cf-overlay .cf-form .f-ew { color: ${C.magenta}; } /* exact + called the shootout */
+    #cf-overlay .cf-form .f-el { color: ${C.blue}; }    /* exact + shootout call wrong */
+    #cf-overlay .cf-form .f-en { color: ${C.white}; }   /* exact draw, sat the shootout out */
+    #cf-overlay .cf-form .f-r { color: ${C.yellow}; }  /* right result */
+    #cf-overlay .cf-form .f-w { color: ${C.red}; }     /* wrong */
+    #cf-overlay .cf-form .f-n { color: ${C.grey}; }    /* no prediction */
 
     #cf-overlay .cf-loading, #cf-overlay .cf-grey { color: ${C.grey}; padding: 1rem 0.15rem; font-size: 1.3rem; }
     #cf-overlay .cf-red { color: ${C.red}; font-size: 1.3rem; }
@@ -219,6 +222,9 @@
     return `
       <div class="cf-key">
         <span><span class="swatch f-e">W</span>= BULLSEYE (EXACT SCORE)</span>
+        <span><span class="swatch f-ew">F</span>= EXACT + CALLED THE PENS</span>
+        <span><span class="swatch f-el">P</span>= EXACT, PENS CALL WRONG</span>
+        <span><span class="swatch f-en">S</span>= EXACT DRAW, SAT PENS OUT</span>
         <span><span class="swatch f-r">W</span>= RIGHT RESULT</span>
         <span><span class="swatch f-w">L</span>= WRONG</span>
       </div>
@@ -243,6 +249,9 @@
 
   function formIcon(f) {
     if (f === "E") return '<span class="f-e">W</span>';
+    if (f === "EW") return '<span class="f-ew">F</span>';
+    if (f === "EL") return '<span class="f-el">P</span>';
+    if (f === "EN") return '<span class="f-en">S</span>';
     if (f === "R") return '<span class="f-r">W</span>';
     if (f === "W") return '<span class="f-w">L</span>';
     return '<span class="f-n">·</span>';

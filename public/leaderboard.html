@@ -340,6 +340,14 @@
 
   <!-- Hall of Fame (moved to the bottom of the page) -->
   <div id="hall-of-fame-mount"></div>
+
+  <!-- 1980s mode: opt-in link to the Ceefax/Guffax teletext skin. The
+       takeover had its run as an unannounced surprise; this keeps it
+       around as something people can choose to switch on instead. -->
+  <div class="cal-promo-wrap"><a href="?retro=1" class="cal-promo">
+    <span class="cal-promo-text">📼 <strong>1980s mode</strong> — view the table Ceefax-style</span>
+    <span class="cal-promo-cta">Go →</span>
+  </a></div>
 </main>
 
 <script src="/js/app.js"></script>
@@ -448,10 +456,13 @@ function formatDelta(d) {
 }
 
 // ── Form guide ───────────────────────────────────────────────
-// form: array of "E" | "R" | "W" | null, oldest→newest, up to 5
+// form: array of "E" | "EW" | "EL" | "EN" | "R" | "W" | null, oldest→newest, up to 5
 function renderForm(form) {
   if (!form || !form.length) return `<span class="lb-form"></span>`;
   const icons = form.map(f => {
+    if (f === "EW") return `<span class="lbf lbf-ew" title="Exact score — and called the shootout">🔥</span>`;
+    if (f === "EL") return `<span class="lbf lbf-el" title="Exact score — but called the shootout wrong">🤦🏻‍♂️</span>`;
+    if (f === "EN") return `<span class="lbf lbf-en" title="Exact draw — sat the shootout out">🐔</span>`;
     if (f === "E") return `<span class="lbf lbf-e" title="Exact score">🎯</span>`;
     if (f === "R") return `<span class="lbf lbf-r" title="Right result">✓</span>`;
     if (f === "W") return `<span class="lbf lbf-w" title="Wrong">✗</span>`;
@@ -713,7 +724,16 @@ loadFavourites().finally(() => {
 });
 </script>
 
-<!-- CEEFAX SURPRISE — delete this line to switch it off -->
-<script src="/guffax-takeover.js"></script>
+<!-- GUFFAX / 1980s mode — the unannounced-surprise run is over, so this no
+     longer loads by default. The code stays put (nothing here was deleted)
+     and now loads on request instead, via the "📼 1980s mode" link above
+     or by visiting this page with ?retro=1 directly. -->
+<script>
+  if (/(?:^|[?&])retro=1(?:&|$)/.test(location.search)) {
+    const s = document.createElement("script");
+    s.src = "/guffax-takeover.js";
+    document.body.appendChild(s);
+  }
+</script>
 </body>
 </html>

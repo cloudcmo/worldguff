@@ -33,12 +33,16 @@ exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
   // One batched read for all five ranges (counts as a single read request).
+  // predictions/fixtures widened to A:Z (was A:G / A:L) so pred_advance,
+  // went_to_pens and actual_winner come through — needed to tell a plain
+  // exact-score form icon apart from a Penalty Lottery call on that same
+  // exact draw (🔥/🤦🏻‍♂️/🐔 below).
   const [playerRows, predRows, gpResponseRows, fixtureRows, stateRows] =
     await getRanges([
       "players!A:G",
-      "predictions!A:G",
+      "predictions!A:Z",
       "gp_responses!A:F",
-      "fixtures!A:L",
+      "fixtures!A:Z",
       "live_state!A:C",
     ]);
 
@@ -225,15 +229,32 @@ exports.handler = async (event) => {
       const titles = Math.max(0, parseInt(p.titles || "0", 10) || 0);
 
       // ── Form: last5Fixtures, oldest→newest ──────────────────────────
-      // "E" = exact score, "R" = right result, "W" = wrong, null = no pred
+      // "E"  = exact score (fixture never went to pens — plain bullseye)
+      // "EW" = exact score AND called the shootout right         🔥
+      // "EL" = exact score BUT called the shootout wrong          🤦🏻‍♂️
+      // "EN" = exact (drawn) score, sat the shootout gamble out   🐔
+      // "R"  = right result, not the exact score (shootout call, if any,
+      //        doesn't change this one — see leaderboard.html)
+      // "W"  = wrong · null = no prediction
+      //
+      // An exact score can only be a knockout draw eligible for the
+      // Penalty Lottery if the match actually went to pens (pens only
+      // happen on an actual draw, and "exact" means predicted == actual).
       const form = last5Fixtures.map((f) => {
         const pred = myPreds.find(pr => pr.fixture_id === f.fixture_id);
         if (!pred || pred.pred_a === "" || pred.pred_b === "") return null;
         const predA = parseInt(pred.pred_a), predB = parseInt(pred.pred_b);
         const scoreA = parseInt(f.score_a), scoreB = parseInt(f.score_b);
-        if (predA === scoreA && predB === scoreB) return "E";
-        if (Math.sign(predA - predB) === Math.sign(scoreA - scoreB)) return "R";
-        return "W";
+        if (Math.sign(predA - predB) !== Math.sign(scoreA - scoreB)) return "W";
+        if (predA !== scoreA || predB !== scoreB) return "R";
+
+        const wentToPens = String(f.went_to_pens || "").trim().toUpperCase() === "TRUE";
+        if (!wentToPens) return "E";
+
+        const pick = String(pred.pred_advance || "").trim().toUpperCase();
+        if (pick !== "A" && pick !== "B") return "EN"; // sat it out
+        const winner = String(f.actual_winner || "").trim().toUpperCase();
+        return pick === winner ? "EW" : "EL";
       });
 
       return {
