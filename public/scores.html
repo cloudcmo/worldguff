@@ -95,6 +95,8 @@
        to be one of the widest columns — this is most of the mobile width
        fix. Full name is still available on tap/hover via the title attr. */
     .sc-table td.sc-match { min-width: 96px; }
+    .sc-flag { margin: 0 0.2rem; }
+    .sc-flag:first-child { margin-left: 0; }
     .sc-team-code { cursor: help; }
     .sc-table td.sc-q { min-width: 200px; color: var(--ink); }
     .sc-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
@@ -165,8 +167,18 @@
     }
 
     @media (max-width: 480px) {
-      .sc-table { font-size: 0.75rem; }
-      .sc-table th, .sc-table td { padding: 0.45rem 0.4rem; }
+      /* The 400px/460px min-width floors below were set for desktop layout
+         but never relaxed here — that, not column content, was forcing the
+         table wider than an iPhone's viewport no matter how much the
+         content itself got trimmed. Dropping them to 0 lets the table
+         actually shrink to fit; flags are also dropped here since a
+         3-letter code + tiny flag emoji per side is still more than a
+         narrow phone needs. */
+      .sc-table { font-size: 0.75rem; min-width: 0; }
+      .sc-table-gp { min-width: 0; }
+      .sc-table td.sc-match { min-width: 0; }
+      .sc-table th, .sc-table td { padding: 0.45rem 0.35rem; }
+      .sc-flag { display: none; }
       .sc-th-full { display: none; }
       .sc-th-short { display: inline; }
       .grand-total-value { font-size: 2.8rem; }
@@ -396,10 +408,10 @@ function renderMatchRow(m) {
   // gone — the info isn't lost though, it's on the cell's title (tap/hover)
   // along with the full stage name, since "R32" alone doesn't say much.
   const stageTitle = esc(m.stage || "") + (m.double_points ? " · Double points" : "");
-  const matchLabel = `<span class="sc-flag">${esc(m.flag_a) || "🏴"}</span> `
+  const matchLabel = `<span class="sc-flag">${esc(m.flag_a) || "🏴"}</span>`
     + `<span class="sc-team-code" title="${esc(m.team_a)}">${esc(teamCode(m.team_a))}</span>`
     + `<span class="sc-vs">v</span>`
-    + `<span class="sc-team-code" title="${esc(m.team_b)}">${esc(teamCode(m.team_b))}</span> `
+    + `<span class="sc-team-code" title="${esc(m.team_b)}">${esc(teamCode(m.team_b))}</span>`
     + `<span class="sc-flag">${esc(m.flag_b) || "🏴"}</span>`;
   const predLabel = (m.predicted_a == null)
     ? `<span class="sc-dash">–</span>`
