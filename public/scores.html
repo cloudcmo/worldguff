@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>World Guff — Results</title>
+  <title>World Guff — Me</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
@@ -71,61 +71,97 @@
     .grc-actions { display: flex; gap: 8px; margin-bottom: 1.5rem; max-width: 480px; }
     .grc-actions .btn { flex: 1; }
 
-    /* ── Goalscorers under a completed match ─────────────────────────── */
-    .mf-scorers {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 0.85rem;
-      margin-top: 0.6rem;
+    /* ── Me page: personal tables ─────────────────────────────────────── */
+    .sc-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: -0.2rem -0.1rem 0; }
+    .sc-table { width: 100%; min-width: 540px; border-collapse: collapse; font-size: 0.82rem; }
+    .sc-table-gp { min-width: 460px; }
+    .sc-table th, .sc-table td {
+      padding: 0.55rem 0.6rem;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
     }
-    .mf-scorers-col {
+    .sc-table th {
       font-family: var(--font-mono);
-      font-size: 0.72rem;
+      font-size: 0.64rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       color: var(--ink-mute);
-      line-height: 1.5;
+      border-bottom: 1px solid var(--line-strong);
     }
-    .mf-scorers-col.a { text-align: right; }
-    .mf-scorers-col.b { text-align: left; }
-    .mf-scorers-min { color: var(--phosphor); font-weight: 700; }
-
-    /* ── Penalty Lottery breakdown (finished knockout that went to pens) ── */
-    .lottery-block {
-      margin-top: 0.7rem;
-      padding-top: 0.6rem;
-      border-top: 1px dashed var(--line);
-      font-family: var(--font-mono);
-    }
-    .lottery-head {
-      font-size: 0.72rem;
+    .sc-table td.sc-match, .sc-table td.sc-q { white-space: normal; }
+    .sc-table td.sc-match { min-width: 190px; }
+    .sc-table td.sc-q { min-width: 200px; color: var(--ink); }
+    .sc-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+    .sc-table tfoot td {
+      border-top: 2px solid var(--line-strong);
+      border-bottom: none;
+      font-family: var(--font-display);
+      font-weight: 700;
       letter-spacing: 0.04em;
       color: var(--ink);
-      margin-bottom: 0.45rem;
+      white-space: nowrap;
     }
-    .lot-row {
-      display: flex;
-      align-items: baseline;
-      gap: 0.5rem;
-      font-size: 0.72rem;
+    .sc-stage { font-family: var(--font-mono); font-size: 0.72rem; color: var(--vfd-orange); font-weight: 700; }
+    .sc-vs { color: var(--ink-faint); margin: 0 0.25rem; }
+    .sc-dp { font-size: 0.6rem; color: var(--vfd-orange); margin-left: 0.3rem; white-space: nowrap; }
+    .sc-pts { font-family: var(--font-display); font-weight: 700; }
+    .sc-pts.pos { color: var(--phosphor); }
+    .sc-pts.zero { color: var(--ink-mute); }
+    .sc-pts.neg { color: var(--signal-red); }
+    .sc-dash { color: var(--ink-faint); }
+    .sc-live { color: var(--signal-red); font-weight: 700; }
+    .sc-note {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-faint);
+      margin-top: 0.7rem;
       line-height: 1.5;
-      margin-bottom: 0.25rem;
     }
-    .lot-side { flex-shrink: 0; font-weight: 700; white-space: nowrap; }
-    .lot-delta { font-family: var(--font-display); font-weight: 900; }
-    .lot-won .lot-delta { color: var(--phosphor); }
-    .lot-lost .lot-delta { color: var(--signal-red); }
-    .lot-names { color: var(--ink-mute); }
-    .lot-me { color: var(--vfd-orange); font-weight: 700; }
-    .lot-sat { font-size: 0.7rem; color: var(--ink-faint); margin-top: 0.15rem; }
 
-    /* ── In-progress (live) state on My Scores ───────────────────────── */
-    .scores-inplay-livescore {
+    /* ── Grand Guff Score ─────────────────────────────────────────────── */
+    .grand-total {
+      text-align: center;
+      padding: 1.9rem 1rem 2.1rem;
+      margin-bottom: 1.5rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+    }
+    .grand-total-label {
+      font-family: var(--font-mono);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-size: 0.78rem;
+      color: var(--ink-mute);
+      margin-bottom: 0.5rem;
+    }
+    .grand-total-value {
       font-family: var(--font-display);
       font-weight: 900;
-      font-size: 1.05rem;
-      letter-spacing: 0.04em;
+      font-size: 3.6rem;
+      line-height: 1;
       color: var(--vfd-orange);
+      text-shadow: 0 0 22px rgba(255, 149, 66, 0.35);
     }
-    .scores-inplay-when.scores-inplay-live { color: var(--signal-red); font-weight: 700; }
+    .grand-total-sub {
+      margin-top: 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--ink-mute);
+    }
+    .grand-total-breakdown {
+      margin-top: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-faint);
+    }
+
+    @media (max-width: 480px) {
+      .sc-table { font-size: 0.75rem; }
+      .sc-table th, .sc-table td { padding: 0.45rem 0.45rem; }
+      .grand-total-value { font-size: 2.8rem; }
+    }
   </style>
 </head>
 <body>
@@ -190,23 +226,6 @@ function esc(s) {
     .replace(/'/g, "&#39;");
 }
 
-// ── Date helpers ─────────────────────────────────────────────────────
-function dateHeading(utcStr) {
-  return new Date(utcStr).toLocaleDateString("en-GB", {
-    weekday: "short", day: "numeric", month: "short", year: "numeric",
-    timeZone: "Europe/London"
-  });
-}
-function dateKey(utcStr) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit"
-  }).formatToParts(new Date(utcStr));
-  const y = parts.find(p => p.type === "year").value;
-  const m = parts.find(p => p.type === "month").value;
-  const d = parts.find(p => p.type === "day").value;
-  return `${y}-${m}-${d}`;
-}
-
 // ── Load ──────────────────────────────────────────────────────────────
 async function load() {
   const content = document.getElementById("main-content");
@@ -252,6 +271,32 @@ function renderSummary(p) {
   document.getElementById("scores-rank-of").textContent = `of ${p.players_total}`;
 }
 
+// ── Stage labels ─────────────────────────────────────────────────────
+// Compact stage tag for the match table: "Group A" → "GA", plus the
+// standard knockout shorthands. Falls back to the raw stage string for
+// anything unrecognised so a future stage name never renders blank.
+const STAGE_ABBR = {
+  "Round of 32": "R32",
+  "Round of 16": "R16",
+  "Quarter-final": "QF",
+  "Semi-final": "SF",
+  "Third place": "3rd",
+  "Final": "F",
+};
+function stageAbbr(stage) {
+  if (!stage) return "";
+  const m = /^Group (.+)$/i.exec(stage);
+  if (m) return "G" + m[1];
+  return STAGE_ABBR[stage] || stage;
+}
+
+function ordinal(n) {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return s[(v - 20) % 10] || s[v] || s[0];
+}
+
+// ── Main render ──────────────────────────────────────────────────────
 function renderEverything(data) {
   const content = document.getElementById("main-content");
   let html = "";
@@ -260,22 +305,17 @@ function renderEverything(data) {
   // it (or sends null). Without this, a missing field throws "Cannot read
   // properties of undefined (reading 'length')" and dumps the user on the
   // error screen — the original "Request failed" failure mode.
-  const completed = Array.isArray(data.completed) ? data.completed : [];
-  const inPlay = Array.isArray(data.in_play) ? data.in_play : [];
+  const matchTable = Array.isArray(data.match_table) ? data.match_table : [];
+  const gpTable = Array.isArray(data.gp_table) ? data.gp_table : [];
   const polls = Array.isArray(data.polls) ? data.polls : [];
 
-  // ── Guff Report chart card (top of page) ──────────────────────────
-  if (data.chart_data) {
-    html += buildChartCardHtml(data.chart_data, data.player);
-  }
-
-  const hasCompleted = completed.length > 0;
-  const hasInPlay = inPlay.length > 0;
+  const hasMatches = matchTable.length > 0;
+  const hasAnyGpEntry = gpTable.some((g) => g.predicted_answer !== null);
   const hasPolls = polls.length > 0;
 
   // ── Empty state for brand-new users (request succeeded, no data) ──
-  if (!hasCompleted && !hasInPlay && !hasPolls) {
-    html += `
+  if (!hasMatches && !hasAnyGpEntry && !hasPolls) {
+    content.innerHTML = `
       <div class="empty-state scores-empty">
         <div class="icon">🏟️</div>
         <h3>No scores on the board yet</h3>
@@ -284,346 +324,162 @@ function renderEverything(data) {
           <a href="/predictions.html" class="btn">⚽ Make your picks</a>
         </p>
       </div>`;
-    content.innerHTML = html;
-    if (data.chart_data) initGuffChart(data.chart_data);
     return;
   }
 
-  // ── COMPLETED ────────────────────────────────────────────────────
-  if (hasCompleted) {
-    html += `<div class="card scores-card">
-      <div class="card-header scores-card-header">
-        <h2>📋 Completed</h2>
-        <span class="stage-label">${completed.length} scored</span>
-      </div>
-      <div class="card-body scores-card-body">`;
-
-    // Group completed items by date (London time)
-    const grouped = groupCompletedByDate(completed);
-    for (const g of grouped) {
-      html += `<div class="scores-date-divider">
-        <span class="scores-date-label">${esc(g.heading)}</span>
-      </div>`;
-      for (const item of g.items) {
-        if (item.type === "match") html += renderCompletedMatch(item);
-        else html += renderCompletedGp(item);
-      }
-    }
-
-    html += `</div></div>`;
-  }
-
-  // ── STILL IN PLAY ─────────────────────────────────────────────────
-  if (hasInPlay) {
-    html += `<div class="card scores-card">
-      <div class="card-header scores-card-header scores-card-header-muted">
-        <h2>⏳ Still in play</h2>
-        <span class="stage-label">${inPlay.length} awaiting</span>
-      </div>
-      <div class="card-body scores-card-body">
-        <div class="scores-section-intro">
-          Submitted, locked in, and waiting on the world. Points still possible on these.
-        </div>`;
-    for (const item of inPlay) {
-      if (item.type === "match") html += renderInPlayMatch(item);
-      else html += renderInPlayGp(item);
-    }
-    html += `</div></div>`;
-  }
-
-  // ── POLLS ─────────────────────────────────────────────────────────
-  if (hasPolls) {
-    html += `<div class="card scores-card scores-polls-card">
-      <div class="card-header scores-card-header scores-card-header-fun">
-        <h2>🎲 Polls you voted on</h2>
-        <span class="stage-label">${polls.length} answered</span>
-      </div>
-      <div class="card-body scores-card-body">
-        <div class="scores-section-intro scores-section-intro-fun">
-          For fun — no points awarded. Tap any to see the full split.
-        </div>`;
-    for (const p of polls) html += renderPoll(p);
-    html += `</div></div>`;
-  }
+  if (hasMatches) html += buildMatchTableHtml(matchTable, data.player);
+  if (gpTable.length) html += buildGpTableHtml(gpTable, data.player);
+  html += buildGrandTotalHtml(data.player);
+  if (hasPolls) html += buildPollsSectionHtml(polls);
+  if (data.chart_data) html += buildChartCardHtml(data.chart_data, data.player);
 
   content.innerHTML = html;
 
   // Initialise chart after HTML is in the DOM
-  if (data.chart_data) {
-    initGuffChart(data.chart_data);
-  }
+  if (data.chart_data) initGuffChart(data.chart_data);
 }
 
-// ── Grouping ──────────────────────────────────────────────────────────
-function groupCompletedByDate(items) {
-  // Items already sorted newest first. Group by date but preserve order.
-  const groups = [];
-  let current = null;
-  for (const item of items) {
-    const sortAt = item.sort_at || item.kickoff_utc || item.deadline_utc;
-    const key = sortAt ? dateKey(sortAt) : "unknown";
-    if (!current || current.key !== key) {
-      current = {
-        key,
-        heading: sortAt ? dateHeading(sortAt) : "Earlier",
-        items: [],
-      };
-      groups.push(current);
-    }
-    current.items.push(item);
-  }
-  return groups;
+// ── Match predictions table ──────────────────────────────────────────
+function fmtScorePair(a, b) {
+  if (a == null || b == null) return `<span class="sc-dash">–</span>`;
+  return `${a}–${b}`;
 }
 
-// ── Completed match card ──────────────────────────────────────────────
-function renderCompletedMatch(m) {
-  const winnerFlag = m.actual_a > m.actual_b ? m.flag_a :
-                     m.actual_b > m.actual_a ? m.flag_b : "";
-  const winnerLabel = m.actual_a > m.actual_b ? m.team_a :
-                      m.actual_b > m.actual_a ? m.team_b : "Draw";
-  const isDraw = m.actual_a === m.actual_b;
-
-  // Points to show on the verdict card. Always render the sign FROM the value
-  // (never a hardcoded "+"), because a correct knockout draw that loses the
-  // Penalty Lottery has points_awarded = base − stake, which can be below the
-  // plain exact/result figure (and, if a stake ever exceeds the base, negative).
-  const fmtPts = (fallback) => {
-    const raw = m.points_awarded;
-    const v = (raw === "" || raw == null) ? fallback : parseInt(raw);
-    return (v >= 0 ? "+" : "") + v;
-  };
-
-  let verdictBlock = "";
-  if (m.verdict === "skipped") {
-    verdictBlock = `<div class="verdict verdict-none">
-      <div class="verdict-icon">🤷</div>
-      <div class="verdict-text">You didn't predict · <strong>0 pts</strong></div>
-    </div>`;
-  } else if (m.verdict === "exact") {
-    verdictBlock = `<div class="verdict verdict-exact">
-      <div class="verdict-banner">🎯 BULLSEYE!</div>
-      <div class="verdict-row">
-        <div class="verdict-pred-label">Your call</div>
-        <div class="verdict-pred-score exact">${m.predicted_a}–${m.predicted_b}</div>
-        <div class="verdict-pts">${fmtPts(m.points_exact)}</div>
-      </div>
-      <div class="verdict-confetti">★ EXACT SCORE ★</div>
-    </div>`;
-  } else if (m.verdict === "result") {
-    verdictBlock = `<div class="verdict verdict-right">
-      <div class="verdict-row">
-        <div class="verdict-pred-label">Your call</div>
-        <div class="verdict-pred-score right">${m.predicted_a}–${m.predicted_b}</div>
-        <div class="verdict-pts">${fmtPts(m.points_result)}</div>
-      </div>
-      <div class="verdict-note">✓ Right result</div>
-    </div>`;
-  } else { // missed
-    verdictBlock = `<div class="verdict verdict-wrong">
-      <div class="verdict-row">
-        <div class="verdict-pred-label">Your call</div>
-        <div class="verdict-pred-score wrong">${m.predicted_a}–${m.predicted_b}</div>
-        <div class="verdict-pts-zero">0</div>
-      </div>
-      <div class="verdict-note">✗ Not this time</div>
-    </div>`;
-  }
-
-  const stageLabel = m.stage ? `<span class="scores-stage-tag">${esc(m.stage)}</span>` : "";
-  const dpTag = m.double_points ? `<span class="scores-dp-tag">★ DOUBLE</span>` : "";
-
-  return `
-    <div class="fixture-completed scores-item">
-      <div class="scores-item-meta">
-        ${stageLabel}${dpTag}
-      </div>
-      <div class="match-final-label">★ FINAL SCORE ★</div>
-      <div class="match-final">
-        <div class="mf-team">
-          <div class="mf-flag">${esc(m.flag_a) || "🏴"}</div>
-          <div class="mf-name">${esc(m.team_a)}</div>
-        </div>
-        <div class="mf-scoreboard">
-          <div class="mf-score">${m.actual_a}</div>
-          <div class="mf-dash">–</div>
-          <div class="mf-score">${m.actual_b}</div>
-        </div>
-        <div class="mf-team">
-          <div class="mf-flag">${esc(m.flag_b) || "🏴"}</div>
-          <div class="mf-name">${esc(m.team_b)}</div>
-        </div>
-      </div>
-      ${isDraw
-        ? `<div class="mf-winner">Honours even</div>`
-        : `<div class="mf-winner">${esc(winnerFlag)} <strong>${esc(winnerLabel)}</strong> wins</div>`}
-      ${renderScorersBlock(m)}
-      ${verdictBlock}
-      ${renderLotteryBlock(m)}
-    </div>`;
+function ptsSpan(v, { allowNegative = false } = {}) {
+  if (v == null) return `<span class="sc-dash">–</span>`;
+  const cls = v > 0 ? "pos" : (allowNegative && v < 0 ? "neg" : "zero");
+  const sign = v > 0 ? "+" : "";
+  return `<span class="sc-pts ${cls}">${sign}${v}</span>`;
 }
 
-// Penalty Lottery breakdown for a finished knockout that went to pens: who
-// backed the winning side (+stake), who backed the loser (−stake), and how many
-// predicted the draw but sat the gamble out. "You" is highlighted. Empty unless
-// the match actually went to pens (m.lottery is null otherwise).
-function renderLotteryBlock(m) {
-  const L = m.lottery;
-  if (!L) return "";
-  const names = (arr) => arr
-    .map((p) => p.is_me ? `<span class="lot-me">${esc(p.name)} (you)</span>` : esc(p.name))
-    .join(", ");
-  const stake = L.stake || 0;
-  const winLine = L.backed_winner.length
-    ? `<div class="lot-row lot-won"><span class="lot-side">${esc(L.winner_flag)} ${esc(L.winner_name)} <span class="lot-delta">+${stake}</span></span><span class="lot-names">${names(L.backed_winner)}</span></div>`
-    : "";
-  const loseLine = L.backed_loser.length
-    ? `<div class="lot-row lot-lost"><span class="lot-side">${esc(L.loser_flag)} ${esc(L.loser_name)} <span class="lot-delta">−${stake}</span></span><span class="lot-names">${names(L.backed_loser)}</span></div>`
-    : "";
-  const satLine = L.sat_out
-    ? `<div class="lot-sat">🙅 ${L.sat_out} predicted the draw but sat it out</div>`
-    : "";
-  const empty = (!L.gamblers && !L.sat_out)
-    ? `<div class="lot-sat">No one called the draw.</div>`
-    : "";
-  return `<div class="lottery-block">
-    <div class="lottery-head">🎲 Penalty Lottery — ${esc(L.winner_flag)} <strong>${esc(L.winner_name)}</strong> won the shootout</div>
-    ${winLine}${loseLine}${satLine}${empty}
-  </div>`;
-}
+function renderMatchRow(m) {
+  const stage = esc(stageAbbr(m.stage));
+  const dp = m.double_points ? `<span class="sc-dp" title="Double points fixture">★2×</span>` : "";
+  const matchLabel = `${esc(m.flag_a) || "🏴"} ${esc(m.team_a)}<span class="sc-vs">v</span>${esc(m.team_b)} ${esc(m.flag_b) || "🏴"}`;
+  const predLabel = (m.predicted_a == null)
+    ? `<span class="sc-dash">–</span>`
+    : `${m.predicted_a}–${m.predicted_b}`;
 
-// Goalscorers under the final score, aligned left (team A) / right (team B)
-// to match the scoreboard columns. Empty if no scorer data for this match.
-function renderScorersBlock(m) {
-  const goals = Array.isArray(m.scorers) ? m.scorers : [];
-  if (!goals.length) return "";
-  const line = (g) => {
-    const tag = g.goalType === "PENALTY" ? " (pen.)" : g.goalType === "OWN" ? " (o.g.)" : "";
-    const min = g.minute == null ? "" : ` <span class="mf-scorers-min">${g.minute}${g.injuryTime ? "+" + g.injuryTime : ""}'</span>`;
-    return `<div>⚽ ${esc(g.player)}${tag}${min}</div>`;
-  };
-  // An own goal counts for the OPPOSING team on the scoreboard, so list it
-  // under that team's column (regular/penalty goals stay with the scorer's side).
-  const forSide = (side) => goals
-    .filter((g) => (g.goalType === "OWN" ? g.side !== side : g.side === side))
-    .sort((x, y) => (x.minute || 0) - (y.minute || 0) || (x.injuryTime || 0) - (y.injuryTime || 0));
-  const a = forSide("A").map(line).join("");
-  const b = forSide("B").map(line).join("");
-  return `<div class="mf-scorers">
-    <div class="mf-scorers-col a">${a}</div>
-    <div></div>
-    <div class="mf-scorers-col b">${b}</div>
-  </div>`;
-}
-
-// ── Completed GP card ────────────────────────────────────────────────
-function renderCompletedGp(g) {
-  const ptsBadge = `<span class="gp-pts-badge">${g.points_available} pts</span>`;
-  const gotIt = g.points_awarded !== null && g.points_awarded > 0;
-  const myAns = g.predicted_answer;
-
-  return `
-    <div class="gp-item gp-item-answered scores-item scores-gp-item">
-      <div class="scores-item-meta">
-        <span class="scores-stage-tag scores-stage-tag-gp">🎯 GENERAL</span>
-      </div>
-      <div class="gp-question-row">
-        <div class="gp-question">${esc(g.question)}</div>
-        ${ptsBadge}
-      </div>
-      <div class="gp-result-row">
-        <span class="gp-result-label">Your answer</span>
-        <span class="gp-result-value ${gotIt ? "gp-correct" : (myAns ? "gp-wrong" : "gp-none")}">${esc(myAns || "(no entry)")}</span>
-      </div>
-      <div class="gp-result-row">
-        <span class="gp-result-label">Correct answer</span>
-        <span class="gp-result-value">${esc(g.correct_answer)}</span>
-      </div>
-      <div class="gp-result-row gp-result-final">
-        <span class="gp-result-label">Points</span>
-        <span class="gp-result-value ${gotIt ? "gp-points-won" : "gp-points-zero"}">
-          ${gotIt ? `+${g.points_awarded}` : "0"}
-        </span>
-      </div>
-    </div>`;
-}
-
-// ── In-play match (locked, awaiting result) ──────────────────────────
-function renderInPlayMatch(m) {
-  const stageLabel = m.stage ? `<span class="scores-stage-tag">${esc(m.stage)}</span>` : "";
-  const dpTag = m.double_points ? `<span class="scores-dp-tag">★ DOUBLE</span>` : "";
-  const kickoff = formatKickoff(m.kickoff_utc);
-  const hasPred = m.predicted_a !== null;
-
-  const predLine = hasPred
-    ? `<div class="scores-inplay-pred">
-         Your call: <strong>${m.predicted_a}–${m.predicted_b}</strong>
-         <span class="scores-inplay-worth">worth up to ${m.points_exact} pts</span>
-       </div>`
-    : `<div class="scores-inplay-pred scores-inplay-nopred">
-         <em>You didn't predict this one</em>
-       </div>`;
-
-  // Live (in progress) vs simply locked-and-awaiting. A live match shows its
-  // running score and an "in progress" line; never a final result.
-  const isLive = m.status === "in_progress";
-  const middle = (isLive && m.live_a != null && m.live_b != null)
-    ? `<span class="scores-inplay-livescore">${m.live_a}–${m.live_b}</span>`
-    : `<span class="scores-inplay-vs">v</span>`;
-  const whenLine = isLive
-    ? `<div class="scores-inplay-when scores-inplay-live">🔴 In progress${m.minute ? ` · ${esc(m.minute)}${m.injury_time ? "+" + m.injury_time : ""}'` : ""}</div>`
-    : `<div class="scores-inplay-when">⏱ Kicked off ${kickoff}</div>`;
-  const statusLine = isLive
-    ? ""
-    : `<div class="scores-inplay-status">🔄 Awaiting result…</div>`;
-
-  return `
-    <div class="scores-inplay-card">
-      <div class="scores-item-meta">${stageLabel}${dpTag}</div>
-      <div class="scores-inplay-teams">
-        <span class="scores-inplay-flag">${esc(m.flag_a) || "🏴"}</span>
-        <span class="scores-inplay-name">${esc(m.team_a)}</span>
-        ${middle}
-        <span class="scores-inplay-name">${esc(m.team_b)}</span>
-        <span class="scores-inplay-flag">${esc(m.flag_b) || "🏴"}</span>
-      </div>
-      ${whenLine}
-      ${predLine}
-      ${statusLine}
-    </div>`;
-}
-
-// ── In-play GP ───────────────────────────────────────────────────────
-// All in-play GPs have a passed deadline (open editable GPs stay on the Make Picks page).
-function renderInPlayGp(g) {
-  const ptsBadge = `<span class="gp-pts-badge">${g.points_available} pts</span>`;
-  const hasAns = g.predicted_answer !== null;
-
-  let body = "";
-  if (hasAns) {
-    body = `
-      <div class="gp-current-answer">
-        <span class="gp-result-label">Your answer:</span>
-        <strong>${esc(g.predicted_answer)}</strong>
-      </div>
-      <div class="scores-inplay-status">🔒 Locked · awaiting result…</div>`;
+  let resultLabel, ptsLabel, bonusLabel;
+  if (m.status === "final") {
+    resultLabel = fmtScorePair(m.actual_a, m.actual_b);
+    ptsLabel = ptsSpan(m.points_awarded, { allowNegative: true });
+    bonusLabel = ptsSpan(m.bonus, { allowNegative: true });
+  } else if (m.status === "live") {
+    resultLabel = `<span class="sc-live">🔴 ${m.actual_a ?? 0}–${m.actual_b ?? 0}</span>`;
+    ptsLabel = `<span class="sc-dash">–</span>`;
+    bonusLabel = `<span class="sc-dash">–</span>`;
   } else {
-    body = `<div class="gp-locked-no-entry">⏱ Deadline passed — no entry · 0 pts</div>`;
+    resultLabel = `<span class="sc-dash">⏳ TBC</span>`;
+    ptsLabel = `<span class="sc-dash">–</span>`;
+    bonusLabel = `<span class="sc-dash">–</span>`;
   }
 
-  return `
-    <div class="gp-item gp-item-answered scores-item scores-gp-item">
-      <div class="scores-item-meta">
-        <span class="scores-stage-tag scores-stage-tag-gp">🎯 GENERAL</span>
-      </div>
-      <div class="gp-question-row">
-        <div class="gp-question">${esc(g.question)}</div>
-        ${ptsBadge}
-      </div>
-      ${body}
-    </div>`;
+  return `<tr>
+    <td class="sc-stage">${stage}${dp}</td>
+    <td class="sc-match">${matchLabel}</td>
+    <td>${predLabel}</td>
+    <td>${resultLabel}</td>
+    <td>${ptsLabel}</td>
+    <td>${bonusLabel}</td>
+  </tr>`;
 }
 
-// ── Poll (compact summary, tap to expand) ────────────────────────────
+function buildMatchTableHtml(rows, player) {
+  const body = rows.map(renderMatchRow).join("");
+  return `<div class="card scores-card">
+    <div class="card-header">
+      <h2>📋 Your match predictions</h2>
+      <span class="stage-label">${rows.length} match${rows.length !== 1 ? "es" : ""}</span>
+    </div>
+    <div class="card-body scores-card-body">
+      <div class="sc-table-wrap">
+        <table class="sc-table">
+          <thead><tr>
+            <th>Stage</th><th>Match</th><th>Your call</th><th>Result</th><th>Pts</th><th>Bonus</th>
+          </tr></thead>
+          <tbody>${body}</tbody>
+          <tfoot><tr>
+            <td colspan="4">Match total</td>
+            <td class="sc-pts">${player.match_points}</td>
+            <td></td>
+          </tr></tfoot>
+        </table>
+      </div>
+      <p class="sc-note">Pts already includes any Penalty Lottery bonus — the Bonus column just shows that gamble on its own, for knockout draws where you called the shootout.</p>
+    </div>
+  </div>`;
+}
+
+// ── General predictions table ────────────────────────────────────────
+function renderGpRow(g, i) {
+  const pred = (g.predicted_answer == null || g.predicted_answer === "")
+    ? `<span class="sc-dash">–</span>`
+    : esc(String(g.predicted_answer));
+  const correct = (g.correct_answer == null || g.correct_answer === "")
+    ? `<span class="sc-dash">–</span>`
+    : esc(String(g.correct_answer));
+  const ptsLabel = ptsSpan(g.points_awarded);
+
+  return `<tr>
+    <td class="sc-stage">${i + 1}</td>
+    <td class="sc-q">${esc(g.question)}</td>
+    <td>${pred}</td>
+    <td>${correct}</td>
+    <td>${ptsLabel}</td>
+  </tr>`;
+}
+
+function buildGpTableHtml(rows, player) {
+  const body = rows.map(renderGpRow).join("");
+  return `<div class="card scores-card">
+    <div class="card-header">
+      <h2>🎯 General predictions</h2>
+      <span class="stage-label">${rows.length} questions</span>
+    </div>
+    <div class="card-body scores-card-body">
+      <div class="sc-table-wrap">
+        <table class="sc-table sc-table-gp">
+          <thead><tr>
+            <th>#</th><th>Question</th><th>Your call</th><th>Answer</th><th>Pts</th>
+          </tr></thead>
+          <tbody>${body}</tbody>
+          <tfoot><tr>
+            <td colspan="4">General total</td>
+            <td class="sc-pts">${player.gp_points}</td>
+          </tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── Grand Guff Score ─────────────────────────────────────────────────
+function buildGrandTotalHtml(player) {
+  return `<div class="grand-total">
+    <div class="grand-total-label">🏐 Grand Guff Score</div>
+    <div class="grand-total-value">${player.total_points}</div>
+    <div class="grand-total-sub">${player.rank}${ordinal(player.rank)} of ${player.players_total}</div>
+    <div class="grand-total-breakdown">${player.match_points} from matches · ${player.gp_points} from general</div>
+  </div>`;
+}
+
+// ── Polls (compact summary, tap to expand) ───────────────────────────
+function buildPollsSectionHtml(polls) {
+  let html = `<div class="card scores-card scores-polls-card">
+    <div class="card-header">
+      <h2>🎲 Polls you voted on</h2>
+      <span class="stage-label">${polls.length} answered</span>
+    </div>
+    <div class="card-body scores-card-body">
+      <div class="scores-section-intro scores-section-intro-fun">
+        For fun — no points awarded. Tap any to see the full split.
+      </div>`;
+  for (const p of polls) html += renderPoll(p);
+  html += `</div></div>`;
+  return html;
+}
+
 function renderPoll(p) {
   const pid = esc(p.poll_id);
   const total = p.total_responses;
@@ -695,12 +551,6 @@ function togglePoll(pid) {
 }
 
 // ── Guff Report card ──────────────────────────────────────────────────
-
-function ordinal(n) {
-  const s = ["th","st","nd","rd"];
-  const v = n % 100;
-  return s[(v-20)%10] || s[v] || s[0];
-}
 
 function getGuffVerdict(rank, total) {
   if (rank === 1) return "Dominant. Clinical. Others are predicting — you are deciding. The gap will only widen.";
