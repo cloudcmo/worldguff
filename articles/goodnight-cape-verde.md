@@ -1,0 +1,9 @@
+**Group H · Out 3 July.** Drew 0–0 with Spain, drew 2–2 with Uruguay, drew 0–0 with Saudi Arabia — runners-up in the group without winning a single match, then lost 3–2 to Argentina in the Round of 32. **Three draws bought them second place in the group; nobody in this book believed it for a second.**
+
+Cape Verde's whole tournament was an argument the field kept losing. Against Spain, **eighty-six of eighty-seven** of you had the hosts-in-all-but-name seeing them off; the lone dissenter, {{Kybosh26}}, called a 2–0 Cape Verde win — wrong on the scoreline, but the only person in the entire field prepared to back them at all. It finished 0–0. Against Uruguay, the pattern held: **seventy-eight of eighty-four** backed the South Americans, and only {{Eddie}} and {{DPatz}} sided with Cape Verde again. That one finished 2–2 as well.
+
+By matchday three, against Saudi Arabia, the field had at least stopped writing them off outright — the draw was the single most popular call, but only just (28 of 79, against 26 backing Cape Verde and 25 backing Saudi outright). Four of you called the exact 0–0: {{Carl}}, {{twoshedzz}}, {{The Guvnor}} and {{Cheech Wizard}}. Three draws later, Cape Verde had more points than either Uruguay or Saudi Arabia could manage with an actual win between them, and went through second in the group — not as one of the bubble thirds everyone expected, but as runners-up, without a single victory to their name.
+
+Argentina were always going to end it, and **sixty-five of sixty-eight** of you said so; only {{Bella}} backed Cape Verde again, 2–0, wrong for the fourth game running. It finished 3–2 instead — the first time all tournament Cape Verde had shipped more than two, and, fittingly, the only game they actually lost.
+
+Goodnight, Cape Verde — the side nobody backed to win a single match, who very nearly didn't need to.
