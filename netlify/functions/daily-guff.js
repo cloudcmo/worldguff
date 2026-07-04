@@ -351,6 +351,10 @@ exports.handler = async (event) => {
         score_a: parseInt(f.score_a),
         score_b: parseInt(f.score_b),
         kickoff_utc: f.kickoff_utc,
+        team_a: f.team_a || "",
+        team_b: f.team_b || "",
+        flag_a: f.flag_a || "",
+        flag_b: f.flag_b || "",
       };
     }
   }
@@ -371,6 +375,10 @@ exports.handler = async (event) => {
       score_b: fx.score_b,
       kickoff_utc: fx.kickoff_utc,
       points_awarded: parseInt(p.points_awarded || "0"),
+      team_a: fx.team_a,
+      team_b: fx.team_b,
+      flag_a: fx.flag_a,
+      flag_b: fx.flag_b,
     });
   }
   for (const pid of Object.keys(predsByPlayer)) {
@@ -407,6 +415,72 @@ exports.handler = async (event) => {
   for (const pid of Object.keys(predsByPlayer)) {
     playerStreakMap[pid] = computeStreak(predsByPlayer[pid]);
   }
+
+  // ── All-time streak RECORDS (longest run anywhere in the tournament) ────
+  // Different from computeStreak() above, which only cares about the run
+  // happening RIGHT NOW at the trailing end. These three are record-book
+  // stats — the best (or worst) a player has EVER strung together, using
+  // the same predsByPlayer (every scored match, chronological by kickoff),
+  // so a streak from Group Stage counts exactly the same as one from the
+  // final. Needs at least 2 to count as a "streak" — a lone hit isn't one.
+  function getResultOf(a, b) { return a > b ? "H" : b > a ? "A" : "D"; }
+
+  function longestRun(playerPreds, isHit) {
+    let best = 0, bestEnd = -1, cur = 0;
+    for (let i = 0; i < playerPreds.length; i++) {
+      if (isHit(playerPreds[i])) {
+        cur++;
+        if (cur > best) { best = cur; bestEnd = i; }
+      } else {
+        cur = 0;
+      }
+    }
+    return { length: best, endIdx: bestEnd };
+  }
+
+  function matchLabel(pp) {
+    return `${pp.flag_a} ${pp.team_a} ${pp.score_a}-${pp.score_b} ${pp.team_b} ${pp.flag_b}`
+      .replace(/\s+/g, " ").trim();
+  }
+
+  const STREAK_HIT_TESTS = {
+    exact: (pp) => pp.pred_a === pp.score_a && pp.pred_b === pp.score_b,
+    result: (pp) => getResultOf(pp.pred_a, pp.pred_b) === getResultOf(pp.score_a, pp.score_b),
+    wrong: (pp) => getResultOf(pp.pred_a, pp.pred_b) !== getResultOf(pp.score_a, pp.score_b),
+  };
+
+  function buildStreakRecord(kind) {
+    const isHit = STREAK_HIT_TESTS[kind];
+    let bestLength = 0;
+    let holders = [];
+    for (const pid of Object.keys(predsByPlayer)) {
+      const run = longestRun(predsByPlayer[pid], isHit);
+      if (run.length === 0) continue;
+      if (run.length > bestLength) {
+        bestLength = run.length;
+        holders = [];
+      }
+      if (run.length === bestLength) {
+        const player = playerById[pid];
+        const endPred = predsByPlayer[pid][run.endIdx];
+        holders.push({
+          player_id: pid,
+          screen_name: player ? player.screen_name : "Someone",
+          length: run.length,
+          last_match: matchLabel(endPred),
+        });
+      }
+    }
+    if (bestLength < 2) return { length: 0, holders: [] }; // no real streak yet
+    holders.sort((a, b) => a.screen_name.localeCompare(b.screen_name));
+    return { length: bestLength, holders };
+  }
+
+  const streakRecords = {
+    hottest: buildStreakRecord("exact"),   // most exact scores in a row
+    form: buildStreakRecord("result"),     // most correct results (exact or not) in a row
+    unlucky: buildStreakRecord("wrong"),   // most wrong results in a row
+  };
 
   // Helper to build a per-player context object the lookahead can hand
   // to the editorial layer. Always safe to call — defaults sensibly
@@ -914,6 +988,7 @@ exports.handler = async (event) => {
     your_rivals_day: yourRivalsDay,
     favourites_table: favouritesTable,
     standings_context: standingsContext,
+    streak_records: streakRecords,
     has_anything: !!(yesterday || upcoming),
   }, cacheHeaders);
 };
