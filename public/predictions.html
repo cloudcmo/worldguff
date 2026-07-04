@@ -115,12 +115,6 @@
 </header>
 
 <main class="container">
-  <!-- WhatsApp banter group -->
-  <a href="https://chat.whatsapp.com/KeUnd2cMLln7tJpwkDsI9f?mode=gi_t" class="banter-bar" target="_blank" rel="noopener">
-    <div class="banter-text">💬 Join the <strong>WhatsApp group</strong></div>
-    <div class="banter-cta">Go <span class="banter-arrow">→</span></div>
-  </a>
-
   <!-- Points total (appears once points are earned). Tap → My Scores -->
   <a id="points-bar" href="/scores.html" style="display:none" class="points-bar points-bar-link">
     <div>
@@ -513,20 +507,6 @@ function isKnockoutStage(stage) {
   );
 }
 
-function sectionContainsKnockout(section) {
-  if (!section || !section.matches) return false;
-  return section.matches.some((m) => isKnockoutStage(m.stage));
-}
-
-function renderKnockoutNote() {
-  return `
-    <div class="card knockout-note-card" style="border-left:3px solid var(--mustard);padding:0.9rem 1rem;margin-bottom:1rem">
-      <div style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--mustard);font-weight:700;margin-bottom:0.35rem">⚠ Knockout rule</div>
-      <div style="font-family:var(--font-display);font-size:0.95rem;color:var(--ink);line-height:1.4;margin-bottom:0.3rem">Predict the score at the final whistle — after extra time, before penalties.</div>
-      <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--ink-mute);line-height:1.5">If you think it'll go to penalties, predict a draw (1-1 after extra time is a 1-1 draw for World Guff). That unlocks the optional <strong style="color:var(--ink)">🎲 Penalty Lottery</strong>: back a team to win the shootout and it's <span style="color:var(--phosphor)">+points</span> if you're right, <span style="color:var(--signal-red)">−points</span> if you're wrong — or sit it out for no risk. Your call.</div>
-    </div>`;
-}
-
 // ── Poll interspersion ───────────────────────────────────────────────
 const POLL_INTERVAL = 4;
 
@@ -591,16 +571,7 @@ function renderFixtures(fixtures) {
   const woven = weaveWithPolls(sections, pollsInList);
 
   let html = renderSortToggle(mode);
-  let knockoutNoteShown = false;
   for (const section of woven) {
-    // Insert the knockout rule note above the first section that contains
-    // any knockout-stage fixture. Both "by stage" and "by date" modes are
-    // handled: in stage mode this lands above "Round of 32"; in date mode
-    // it lands above whichever date card first contains a knockout match.
-    if (!knockoutNoteShown && sectionContainsKnockout(section)) {
-      html += renderKnockoutNote();
-      knockoutNoteShown = true;
-    }
     html += `<div class="card">
       <div class="card-header">
         <h2>${section.title}</h2>

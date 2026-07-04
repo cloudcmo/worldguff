@@ -23,19 +23,10 @@
       if (ts && (Date.now() - ts) < MONTH) {
         document.documentElement.classList.add('ath-dismissed');
       }
-      var wa = parseInt(localStorage.getItem("wg_whatsapp_dismissed") || "0");
-      if (wa && (Date.now() - wa) < MONTH) {
-        document.documentElement.classList.add('whatsapp-dismissed');
-      }
     } catch(e){}
     window.dismissAthPromo = function(){
       try { localStorage.setItem("wg_ath_dismissed", String(Date.now())); } catch(e){}
       document.documentElement.classList.add('ath-dismissed');
-    };
-    window.dismissWhatsapp = function(e){
-      if (e) { e.preventDefault(); e.stopPropagation(); }
-      try { localStorage.setItem("wg_whatsapp_dismissed", String(Date.now())); } catch(e){}
-      document.documentElement.classList.add('whatsapp-dismissed');
     };
   })();
   </script>
@@ -269,11 +260,11 @@
       white-space: nowrap;
     }
 
-    /* ── Dismiss buttons for the WhatsApp banner + prize lozenge ─ */
+    /* ── Dismiss button for the prize lozenge ────────────────────── */
     /* A small × in the top-right corner. Kept as a sibling of the link
        (not nested inside it) so the click never triggers navigation. */
-    .banter-wrap, .prize-wrap { position: relative; }
-    .banter-dismiss-btn, .prize-dismiss-btn {
+    .prize-wrap { position: relative; }
+    .prize-dismiss-btn {
       position: absolute;
       top: -0.5rem;
       right: -0.5rem;
@@ -293,13 +284,10 @@
       z-index: 5;
       transition: color 0.15s ease, border-color 0.15s ease;
     }
-    .banter-dismiss-btn:hover, .prize-dismiss-btn:hover {
-      color: var(--ink);
+    .prize-dismiss-btn:hover {
+      color: var(--vfd-orange, #f5a524);
       border-color: var(--line-strong, var(--ink-mute));
     }
-    /* The prize × picks up the lozenge's orange accent on hover. */
-    .prize-dismiss-btn:hover { color: var(--vfd-orange, #f5a524); }
-    html.whatsapp-dismissed .banter-wrap { display: none; }
 
     /* Breathing room above the Hall of Fame now it sits at the page bottom. */
     #hall-of-fame-mount { margin-top: 1rem; }
@@ -320,14 +308,6 @@
     <span class="ath-promo-text">📱 <strong>Add to home screen</strong> — World Guff in one tap</span>
     <span class="ath-promo-cta">How →</span>
   </a><button class="ath-promo-dismiss-btn" onclick="dismissAthPromo()" aria-label="Dismiss">×</button></div>
-
-  <div class="banter-wrap">
-    <a href="https://chat.whatsapp.com/KeUnd2cMLln7tJpwkDsI9f?mode=gi_t" class="banter-bar" target="_blank" rel="noopener">
-      <div class="banter-text">💬 Join the <strong>WhatsApp group</strong></div>
-      <div class="banter-cta">Go <span class="banter-arrow">→</span></div>
-    </a>
-    <button class="banter-dismiss-btn" onclick="dismissWhatsapp(event)" aria-label="Dismiss">×</button>
-  </div>
 
   <div id="live-banner-mount"></div>
   <div id="main-content"><div class="spinner"></div></div>
