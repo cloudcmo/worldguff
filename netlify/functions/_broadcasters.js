@@ -122,9 +122,22 @@ const SCHEDULE = [
   ["Argentina",            "Cape Verde",          "ITV"],
   ["Colombia",             "Ghana",               "ITV"],
 
-  // ── Round of 16 onwards: TBC ──────────────────────────────────
-  // Teams not yet known (fixtures read "Winner Match NN"); channel split
-  // announced per round. sync-broadcasters.js fills these once confirmed.
+  // ── Round of 16 ───────────────────────────────────────────────
+  // Confirmed 3 Jul 2026 (source: live-footballontv.com, cross-checked
+  // against wheresthematch.com — both list sub-channel, not just network).
+  // "Mexico v England" is deliberately NOT duplicated here: it's already
+  // confirmed as "BBC One" via the `broadcasters` sheet tab (auto-added by
+  // sync-broadcasters.js from worldcuptvguide.co.uk), which getBroadcaster()
+  // checks first anyway.
+  ["Canada",               "Morocco",             "ITV1"],
+  ["Paraguay",             "France",              "BBC One"],
+  ["Brazil",               "Norway",              "ITV1"],
+  ["Portugal",             "Spain",               "BBC One"],
+  ["USA",                  "Belgium",             "BBC One"],
+
+  // ── Round of 16 (remaining) / Quarter-final onwards: TBC ────────
+  // Teams not yet known (fixtures read "Winner Match NN") or channel not yet
+  // announced; sync-broadcasters.js fills these into the sheet once confirmed.
 ];
 
 // Normalise a team name for matching: lowercase, strip diacritics, collapse
