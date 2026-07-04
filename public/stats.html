@@ -1463,6 +1463,45 @@ function renderPredictability(matches) {
     </div>`;
 }
 
+// ── Streak records: best/worst runs anyone's EVER put together ──────────
+// Tournament-wide (not day-scoped, unlike Snakes & Ladders above/below it),
+// so these three sit above the daily Snakes & Ladders card even though the
+// data comes from the same /daily-guff payload. Reuses the sl-row/gn-card
+// styling since the shape (icon + name + headline number + small aside) is
+// identical to Snakes & Ladders.
+function renderStreakCard(icon, title, sub, record, color) {
+  if (!record || !record.length) {
+    return `
+      <div class="gn-card">
+        <div class="gn-head"><h2>${icon} ${title}</h2><span class="sub">${sub}</span></div>
+        <div class="gn-body"><div class="stat-empty">Too early to tell — check back after a few more rounds.</div></div>
+      </div>`;
+  }
+  const shown = record.holders.slice(0, 5);
+  const rows = shown.map(h => `
+    <div class="sl-row">
+      <span class="sl-icon">${icon}</span>
+      <span class="sl-name">${esc(h.screen_name)}</span>
+      <span class="sl-move" style="color:${color}">${h.length} in a row</span>
+      <span class="sl-new">${esc(h.last_match)}</span>
+    </div>`).join("");
+  const more = record.holders.length > shown.length
+    ? `<div class="spread-more">+${record.holders.length - shown.length} more tied on ${record.length}</div>`
+    : "";
+  return `
+    <div class="gn-card">
+      <div class="gn-head"><h2>${icon} ${title}</h2><span class="sub">${sub}</span></div>
+      <div class="gn-body">${rows}${more}</div>
+    </div>`;
+}
+
+function renderStreakRecords(records) {
+  if (!records) return "";
+  return renderStreakCard("🔥", "Hottest Streak", "Most exact scores in a row", records.hottest, "var(--vfd-orange)")
+    + renderStreakCard("📈", "Form Streak", "Most correct results in a row, exact or not", records.form, "var(--phosphor)")
+    + renderStreakCard("🥶", "Unluckiest Streak", "Most wrong results in a row", records.unlucky, "var(--signal-red)");
+}
+
 // ── Snakes & Ladders: biggest climb and fall of the day ─────────────────
 function renderSnakesLadders(d) {
   const c = d.top_climber, f = d.top_faller;
@@ -1509,14 +1548,22 @@ async function load() {
       html += renderFavouritesTable(data.favourites_table);
     }
 
+    // Streak records are tournament-wide (not scoped to yesterday), so build
+    // them once and slot them in above Snakes & Ladders inside the Guff
+    // Numbers section — but still show them even on a day with no "yesterday"
+    // recap, since the record itself doesn't depend on there being one.
+    const streakCards = renderStreakRecords(data.streak_records);
+
     if (data.yesterday) {
       const d = data.yesterday;
       const items = buildYesterdayItems(d, standings).slice(0, 4); // 3–5 tight bullets
       const strip = renderScoresStrip(d.matches);
       html += renderGuffSection(d.heading, d.label, strip, items, "");
       // Guff Numbers — charts derived from the field's own predictions.
-      const charts = renderWisdomOfGuff(d.matches) + renderPredictability(d.matches) + renderSnakesLadders(d);
+      const charts = renderWisdomOfGuff(d.matches) + renderPredictability(d.matches) + streakCards + renderSnakesLadders(d);
       if (charts) html += `<div class="section-rule">The Guff Numbers</div>${charts}`;
+    } else if (streakCards) {
+      html += `<div class="section-rule">The Guff Numbers</div>${streakCards}`;
     }
 
     if (data.upcoming) {
