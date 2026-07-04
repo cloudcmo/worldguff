@@ -1,5 +1,6 @@
 const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
+const { stageBaselines, isDoublePoints } = require("./_scoring");
 
 // Pull the goal events out of a fixture's events_json (written by the live
 // sync / backfill). Returns [] if absent or unparseable, so callers can rely
@@ -157,6 +158,10 @@ exports.handler = async (event) => {
   // Build a fixtureMap once for exact-count tiebreak
   const fixtureMap = Object.fromEntries(fixtures.map((f) => [f.fixture_id, f]));
 
+  // Per-stage baseline points_result — see _scoring.js for why "double points"
+  // must be relative to each stage's own normal rate, not a fixed number.
+  const baselines = stageBaselines(fixtures);
+
   // ── Compute board (mirrors leaderboard.js logic exactly) ────────────
   const board = players
     .filter((p) => p.player_id)
@@ -250,7 +255,7 @@ exports.handler = async (event) => {
 
     const points_result = parseInt(f.points_result || "2");
     const points_exact = parseInt(f.points_exact || "5");
-    const double_points = points_result >= 4 || points_exact >= 10;
+    const double_points = isDoublePoints(f, baselines);
 
     // Only matches that are locked are relevant for the scores page.
     // Pre-kickoff matches don't appear on My Scores at all.

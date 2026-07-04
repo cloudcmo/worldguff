@@ -1,6 +1,7 @@
 const { getRanges, toObjects, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
 const { getBroadcaster } = require("./_broadcasters");
+const { stageBaselines, isDoublePoints } = require("./_scoring");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
@@ -27,6 +28,10 @@ exports.handler = async (event) => {
   const gpResponses = toObjects(gpResponseRows);
   const broadcasterOverrides = toObjects(broadcasterRows).filter(r => r.slug_key && r.broadcaster);
 
+  // Per-stage baseline points_result — see _scoring.js for why "double points"
+  // must be relative to each stage's own normal rate, not a fixed number.
+  const baselines = stageBaselines(fixtures);
+
   const myPreds = predictions.filter((p) => p.player_id === user.player_id);
   const myGpResponses = gpResponses.filter((r) => r.player_id === user.player_id);
 
@@ -43,7 +48,7 @@ exports.handler = async (event) => {
 
       const points_result = parseInt(f.points_result || "2");
       const points_exact = parseInt(f.points_exact || "5");
-      const double_points = points_result >= 4 || points_exact >= 10;
+      const double_points = isDoublePoints(f, baselines);
 
       // Advancement bonus on offer for this fixture (knockouts only). Sent so
       // the predictions page can show the "+N" next to the shootout picker.
