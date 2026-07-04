@@ -106,6 +106,7 @@
     #cf-overlay .cf-form { white-space: nowrap; }
     #cf-overlay .cf-row .delta { color: ${C.green}; }
     #cf-overlay .cf-row .delta.zero { color: ${C.grey}; }
+    #cf-overlay .cf-row .delta.negative { color: ${C.red}; }
     #cf-overlay .cf-form span { display: inline-block; width: 0.9em; text-align: center; }
     #cf-overlay .cf-form .f-e { color: ${C.cyan}; }   /* exact score — bullseye */
     #cf-overlay .cf-form .f-r { color: ${C.yellow}; } /* right result */
@@ -295,15 +296,22 @@
 
       const board = data.leaderboard || [];
       const active = board.filter((p) => p.active);
-      const label = (data.game_day_label || "SO FAR").toUpperCase();
-      const matches = data.game_day_match_count || 0;
+      // Same fixture window as the form dots (last5_count of them), not a
+      // calendar day — so the +N number always lines up with the W/L icons
+      // shown right next to it. See leaderboard.js for the full reasoning.
+      const windowCount = data.last5_count || 0;
+      const windowLabel = windowCount && windowCount < 5
+        ? `LAST ${windowCount} PLAYED`
+        : "LAST 5 PLAYED";
 
       const rows = active.map((p) => {
         const rank = p.rank || "-";
         const real = p.real_name ? ` <span class="real">(${esc(p.real_name.toLowerCase())})</span>` : "";
         const form = (p.form || []).map(formIcon).join(" ");
-        const delta = p.delta == null ? "" :
-          (p.delta > 0 ? `<span class="delta">+${p.delta}</span>` : `<span class="delta zero">+0</span>`);
+        const delta = p.last5_points == null ? "" :
+          p.last5_points > 0 ? `<span class="delta">+${p.last5_points}</span>` :
+          p.last5_points < 0 ? `<span class="delta negative">${p.last5_points}</span>` :
+          `<span class="delta zero">+0</span>`;
         return `<div class="cf-row">
           <span class="rank">${rank}</span>
           <span class="name">${esc(p.screen_name)}${real}</span>
@@ -314,7 +322,7 @@
 
       render(
         mount,
-        header([`${label}: ${matches} MATCH${matches === 1 ? "" : "ES"}`, "+PTS IN GREEN"]) +
+        header([windowLabel, "+PTS IN GREEN"]) +
         '<div class="cf-body">' + (rows || '<p class="cf-grey">NO ACTIVE PLAYERS YET.</p>') + '</div>' +
         footer()
       );
