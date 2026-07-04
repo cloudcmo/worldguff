@@ -145,7 +145,6 @@ function buildNav() {
         { href: "/scores.html",      name: "scores",      label: "🙋 Me" },
         { href: "/stats.html",       name: "stats",       label: "📊 Stats" },
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
-        { href: "/players.html",     name: "players",     label: "⭐ Faves" },
         { href: "/goodnight.html",     name: "archive",     label: "🌙 Goodnight" },
         // Mobile menu only — a prompt to install the PWA + enable notifications.
         { href: "/add-to-home.html", name: "add-to-home", label: "📲 Get the app", mobileOnly: true },
@@ -572,7 +571,7 @@ window.ecSubmit = async function() {
 // Idempotent: won't double-inject if the footer is already present.
 
 const FOOTER_LINKS = [
-  { href: "/goodnight.html", label: "🌙 Goodnight" },
+  { href: "/players.html", label: "⭐ Faves" },
   { href: "/scotland.html", label: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland" },
   { href: "/about.html",   label: "ℹ️ About" },
   { href: "mailto:worldguff@kidaxo.resend.app?subject=World%20Guff%20feedback", label: "✉️ Feedback" },
