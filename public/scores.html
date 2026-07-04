@@ -73,7 +73,7 @@
 
     /* ── Me page: personal tables ─────────────────────────────────────── */
     .sc-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: -0.2rem -0.1rem 0; }
-    .sc-table { width: 100%; min-width: 540px; border-collapse: collapse; font-size: 0.82rem; }
+    .sc-table { width: 100%; min-width: 400px; border-collapse: collapse; font-size: 0.82rem; }
     .sc-table-gp { min-width: 460px; }
     .sc-table th, .sc-table td {
       padding: 0.55rem 0.6rem;
@@ -90,9 +90,19 @@
       border-bottom: 1px solid var(--line-strong);
     }
     .sc-table td.sc-match, .sc-table td.sc-q { white-space: normal; }
-    .sc-table td.sc-match { min-width: 190px; }
+    /* Match column holds flag + 3-letter code (e.g. "🇬🇧 ENG v DRC 🇨🇩") on
+       every screen size now, not full country names, so it no longer needs
+       to be one of the widest columns — this is most of the mobile width
+       fix. Full name is still available on tap/hover via the title attr. */
+    .sc-table td.sc-match { min-width: 96px; }
+    .sc-flag { margin: 0 0.2rem; }
+    .sc-flag:first-child { margin-left: 0; }
+    .sc-team-code { cursor: help; }
     .sc-table td.sc-q { min-width: 200px; color: var(--ink); }
     .sc-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+    /* Short header labels ("You" / "Res.") stay hidden until the mobile
+       breakpoint below, where every remaining pixel of column width helps. */
+    .sc-th-short { display: none; }
     .sc-table tfoot td {
       border-top: 2px solid var(--line-strong);
       border-bottom: none;
@@ -104,7 +114,6 @@
     }
     .sc-stage { font-family: var(--font-mono); font-size: 0.72rem; color: var(--vfd-orange); font-weight: 700; }
     .sc-vs { color: var(--ink-faint); margin: 0 0.25rem; }
-    .sc-dp { font-size: 0.6rem; color: var(--vfd-orange); margin-left: 0.3rem; white-space: nowrap; }
     .sc-pts { font-family: var(--font-display); font-weight: 700; }
     .sc-pts.pos { color: var(--phosphor); }
     .sc-pts.zero { color: var(--ink-mute); }
@@ -158,8 +167,20 @@
     }
 
     @media (max-width: 480px) {
-      .sc-table { font-size: 0.75rem; }
-      .sc-table th, .sc-table td { padding: 0.45rem 0.45rem; }
+      /* The 400px/460px min-width floors below were set for desktop layout
+         but never relaxed here — that, not column content, was forcing the
+         table wider than an iPhone's viewport no matter how much the
+         content itself got trimmed. Dropping them to 0 lets the table
+         actually shrink to fit; flags are also dropped here since a
+         3-letter code + tiny flag emoji per side is still more than a
+         narrow phone needs. */
+      .sc-table { font-size: 0.75rem; min-width: 0; }
+      .sc-table-gp { min-width: 0; }
+      .sc-table td.sc-match { min-width: 0; }
+      .sc-table th, .sc-table td { padding: 0.45rem 0.35rem; }
+      .sc-flag { display: none; }
+      .sc-th-full { display: none; }
+      .sc-th-short { display: inline; }
       .grand-total-value { font-size: 2.8rem; }
     }
   </style>
@@ -352,10 +373,46 @@ function ptsSpan(v, { allowNegative = false } = {}) {
   return `<span class="sc-pts ${cls}">${sign}${v}</span>`;
 }
 
+// Short, commonly-recognised codes rather than strict FIFA/IOC ones where
+// the two differ (DRC not COD, KSA not SAU) — picked for what a casual
+// player recognises fastest, not for federation-form correctness. Used on
+// every screen size (not just mobile) so the match column stays a fixed,
+// predictable width instead of needing a separate compact layout.
+const TEAM_CODE = {
+  "Algeria": "ALG", "Argentina": "ARG", "Australia": "AUS", "Austria": "AUT",
+  "Belgium": "BEL", "Bosnia & Herzegovina": "BIH", "Brazil": "BRA", "Canada": "CAN",
+  "Cape Verde": "CPV", "Colombia": "COL", "Croatia": "CRO", "Curaçao": "CUR",
+  "Czechia": "CZE", "DR Congo": "DRC", "Ecuador": "ECU", "Egypt": "EGY",
+  "England": "ENG", "France": "FRA", "Germany": "GER", "Ghana": "GHA",
+  "Haiti": "HAI", "Iran": "IRN", "Iraq": "IRQ", "Ivory Coast": "CIV",
+  "Japan": "JPN", "Jordan": "JOR", "Mexico": "MEX", "Morocco": "MAR",
+  "Netherlands": "NED", "New Zealand": "NZL", "Norway": "NOR", "Panama": "PAN",
+  "Paraguay": "PAR", "Portugal": "POR", "Qatar": "QAT", "Saudi Arabia": "KSA",
+  "Scotland": "SCO", "Senegal": "SEN", "South Africa": "RSA", "South Korea": "KOR",
+  "Spain": "ESP", "Sweden": "SWE", "Switzerland": "SUI", "Tunisia": "TUN",
+  "Türkiye": "TUR", "USA": "USA", "Uruguay": "URU", "Uzbekistan": "UZB",
+};
+function teamCode(name) {
+  if (!name) return "";
+  // Fallback for anything not in the table yet (e.g. a still-unresolved
+  // "Winner Match 101" placeholder, which shouldn't reach this page since
+  // a fixture only appears here once locked/played, but better a rough
+  // 3-letter guess than a blank cell if one ever slips through).
+  return TEAM_CODE[name] || name.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
+}
+
 function renderMatchRow(m) {
   const stage = esc(stageAbbr(m.stage));
-  const dp = m.double_points ? `<span class="sc-dp" title="Double points fixture">★2×</span>` : "";
-  const matchLabel = `${esc(m.flag_a) || "🏴"} ${esc(m.team_a)}<span class="sc-vs">v</span>${esc(m.team_b)} ${esc(m.flag_b) || "🏴"}`;
+  // The ★2× double-points badge used to live in this cell but was one of
+  // the things forcing the table wider than an iPhone screen, so it's
+  // gone — the info isn't lost though, it's on the cell's title (tap/hover)
+  // along with the full stage name, since "R32" alone doesn't say much.
+  const stageTitle = esc(m.stage || "") + (m.double_points ? " · Double points" : "");
+  const matchLabel = `<span class="sc-flag">${esc(m.flag_a) || "🏴"}</span>`
+    + `<span class="sc-team-code" title="${esc(m.team_a)}">${esc(teamCode(m.team_a))}</span>`
+    + `<span class="sc-vs">v</span>`
+    + `<span class="sc-team-code" title="${esc(m.team_b)}">${esc(teamCode(m.team_b))}</span>`
+    + `<span class="sc-flag">${esc(m.flag_b) || "🏴"}</span>`;
   const predLabel = (m.predicted_a == null)
     ? `<span class="sc-dash">–</span>`
     : `${m.predicted_a}–${m.predicted_b}`;
@@ -376,7 +433,7 @@ function renderMatchRow(m) {
   }
 
   return `<tr>
-    <td class="sc-stage">${stage}${dp}</td>
+    <td class="sc-stage" title="${stageTitle}">${stage}</td>
     <td class="sc-match">${matchLabel}</td>
     <td>${predLabel}</td>
     <td>${resultLabel}</td>
@@ -396,7 +453,10 @@ function buildMatchTableHtml(rows, player) {
       <div class="sc-table-wrap">
         <table class="sc-table">
           <thead><tr>
-            <th>Stage</th><th>Match</th><th>Your call</th><th>Result</th><th>Pts</th><th>Bonus</th>
+            <th title="Round">R</th><th>Match</th>
+            <th><span class="sc-th-full">Your call</span><span class="sc-th-short">You</span></th>
+            <th><span class="sc-th-full">Result</span><span class="sc-th-short">Res.</span></th>
+            <th>Pts</th><th>Bonus</th>
           </tr></thead>
           <tbody>${body}</tbody>
           <tfoot><tr>
@@ -441,7 +501,9 @@ function buildGpTableHtml(rows, player) {
       <div class="sc-table-wrap">
         <table class="sc-table sc-table-gp">
           <thead><tr>
-            <th>#</th><th>Question</th><th>Your call</th><th>Answer</th><th>Pts</th>
+            <th>#</th><th>Question</th>
+            <th><span class="sc-th-full">Your call</span><span class="sc-th-short">You</span></th>
+            <th>Answer</th><th>Pts</th>
           </tr></thead>
           <tbody>${body}</tbody>
           <tfoot><tr>
