@@ -112,7 +112,6 @@
     }
     .sc-stage { font-family: var(--font-mono); font-size: 0.72rem; color: var(--vfd-orange); font-weight: 700; }
     .sc-vs { color: var(--ink-faint); margin: 0 0.25rem; }
-    .sc-dp { font-size: 0.6rem; color: var(--vfd-orange); margin-left: 0.3rem; white-space: nowrap; }
     .sc-pts { font-family: var(--font-display); font-weight: 700; }
     .sc-pts.pos { color: var(--phosphor); }
     .sc-pts.zero { color: var(--ink-mute); }
@@ -392,7 +391,11 @@ function teamCode(name) {
 
 function renderMatchRow(m) {
   const stage = esc(stageAbbr(m.stage));
-  const dp = m.double_points ? `<span class="sc-dp" title="Double points fixture">★2×</span>` : "";
+  // The ★2× double-points badge used to live in this cell but was one of
+  // the things forcing the table wider than an iPhone screen, so it's
+  // gone — the info isn't lost though, it's on the cell's title (tap/hover)
+  // along with the full stage name, since "R32" alone doesn't say much.
+  const stageTitle = esc(m.stage || "") + (m.double_points ? " · Double points" : "");
   const matchLabel = `<span class="sc-flag">${esc(m.flag_a) || "🏴"}</span> `
     + `<span class="sc-team-code" title="${esc(m.team_a)}">${esc(teamCode(m.team_a))}</span>`
     + `<span class="sc-vs">v</span>`
@@ -418,7 +421,7 @@ function renderMatchRow(m) {
   }
 
   return `<tr>
-    <td class="sc-stage">${stage}${dp}</td>
+    <td class="sc-stage" title="${stageTitle}">${stage}</td>
     <td class="sc-match">${matchLabel}</td>
     <td>${predLabel}</td>
     <td>${resultLabel}</td>
@@ -438,7 +441,7 @@ function buildMatchTableHtml(rows, player) {
       <div class="sc-table-wrap">
         <table class="sc-table">
           <thead><tr>
-            <th>Stage</th><th>Match</th>
+            <th title="Round">R</th><th>Match</th>
             <th><span class="sc-th-full">Your call</span><span class="sc-th-short">You</span></th>
             <th><span class="sc-th-full">Result</span><span class="sc-th-short">Res.</span></th>
             <th>Pts</th><th>Bonus</th>
