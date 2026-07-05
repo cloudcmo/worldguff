@@ -130,6 +130,13 @@ function typeMeta(type) {
   return TYPE_META[type] || { icon: "🚴", label: "Stage" };
 }
 
+// Flag shown in the event title — the finish town's country. Falls back to
+// no flag (rather than a wrong guess) for a country code we don't recognise.
+const COUNTRY_FLAG = { ES: "🇪🇸", FR: "🇫🇷" };
+function countryFlag(country) {
+  return COUNTRY_FLAG[country] || "";
+}
+
 /* ── Description building ──────────────────────────────────────────── */
 
 function jerseyLine(jerseys) {
@@ -169,7 +176,10 @@ function buildDescription(stg) {
 function buildEvent(stg, dtstamp) {
   if (!stg.date || !stg.start || !stg.finish) return null;
   const meta = typeMeta(stg.type);
-  const summary = `Stage ${stg.stage} from ${stg.start} to ${stg.finish}`;
+  // e.g. "🇫🇷 3: Granollers to Les Angles"
+  const flag = countryFlag(stg.country);
+  const flagPrefix = flag ? `${flag} ` : "";
+  const summary = `${flagPrefix}${stg.stage}: ${stg.start} to ${stg.finish}`;
 
   const lines = [
     "BEGIN:VEVENT",

@@ -9,16 +9,66 @@
     "notes": "Team time trial with individual finish times (new rules) — the Tour's first TTT since 1971. Flat for 15km before a 1.1km climb up Montjuïc and a steep 800m ramp to the line.",
     "results": {
       "top10": [
-        {"pos": 1, "rider": "Jonas Vingegaard", "team": "Visma-Lease a Bike", "time": "21:47"},
-        {"pos": 2, "rider": "Filippo Ganna", "team": "Netcompany Ineos", "time": "+8\""},
-        {"pos": 3, "rider": "Tadej Pogačar", "team": "UAE Team Emirates-XRG", "time": "+12\""},
-        {"pos": 4, "rider": "Juan Ayuso", "team": "Lidl-Trek", "time": "+16\""},
-        {"pos": 5, "rider": "Remco Evenepoel", "team": "Red Bull-Bora-hansgrohe", "time": "+19\""},
-        {"pos": 6, "rider": "Isaac del Toro", "team": "UAE Team Emirates-XRG", "time": "+26\""},
-        {"pos": 7, "rider": "Davide Piganzoli", "team": "Visma-Lease a Bike", "time": "+28\""},
-        {"pos": 8, "rider": "Florian Lipowitz", "team": "Red Bull-Bora-hansgrohe", "time": "+35\""},
-        {"pos": 9, "rider": "Tobias Foss", "team": "Netcompany Ineos", "time": "+38\""},
-        {"pos": 10, "rider": "Paul Seixas", "team": "Decathlon CMA CGM", "time": "+39\""}
+        {
+          "pos": 1,
+          "rider": "Jonas Vingegaard",
+          "team": "Visma-Lease a Bike",
+          "time": "21:47"
+        },
+        {
+          "pos": 2,
+          "rider": "Filippo Ganna",
+          "team": "Netcompany Ineos",
+          "time": "+8\""
+        },
+        {
+          "pos": 3,
+          "rider": "Tadej Pogačar",
+          "team": "UAE Team Emirates-XRG",
+          "time": "+12\""
+        },
+        {
+          "pos": 4,
+          "rider": "Juan Ayuso",
+          "team": "Lidl-Trek",
+          "time": "+16\""
+        },
+        {
+          "pos": 5,
+          "rider": "Remco Evenepoel",
+          "team": "Red Bull-Bora-hansgrohe",
+          "time": "+19\""
+        },
+        {
+          "pos": 6,
+          "rider": "Isaac del Toro",
+          "team": "UAE Team Emirates-XRG",
+          "time": "+26\""
+        },
+        {
+          "pos": 7,
+          "rider": "Davide Piganzoli",
+          "team": "Visma-Lease a Bike",
+          "time": "+28\""
+        },
+        {
+          "pos": 8,
+          "rider": "Florian Lipowitz",
+          "team": "Red Bull-Bora-hansgrohe",
+          "time": "+35\""
+        },
+        {
+          "pos": 9,
+          "rider": "Tobias Foss",
+          "team": "Netcompany Ineos",
+          "time": "+38\""
+        },
+        {
+          "pos": 10,
+          "rider": "Paul Seixas",
+          "team": "Decathlon CMA CGM",
+          "time": "+39\""
+        }
       ],
       "jerseys": {
         "yellow": "Jonas Vingegaard (Visma-Lease a Bike)",
@@ -26,7 +76,8 @@
         "polka_dot": "Tadej Pogačar (UAE Team Emirates-XRG)",
         "white": "Juan Ayuso (Lidl-Trek)"
       }
-    }
+    },
+    "country": "ES"
   },
   {
     "stage": 2,
@@ -36,7 +87,8 @@
     "distance_km": 178,
     "type": "medium",
     "notes": "Finishes with three laps of a Montjuïc circuit including the Cat. climb Côte du Château de Montjuïc (1.6km at 9.3%) — harder than stage 1's finish and well suited to puncheurs.",
-    "results": null
+    "results": null,
+    "country": "ES"
   },
   {
     "stage": 3,
@@ -46,7 +98,8 @@
     "distance_km": 196,
     "type": "mountain",
     "notes": "Crosses from Spain into France over the Pyrenean Col de Toses (Cat.1, 9.3km at 6.5%) and Col du Calvaire, with an uphill finish into Les Angles kicking to 6.5% in the final 1.7km.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 4,
@@ -56,7 +109,8 @@
     "distance_km": 182,
     "type": "medium",
     "notes": "Rolling, attritional transitional stage through the Ariège foothills — no summit finish, but a lot of up-and-down before the day's out.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 5,
@@ -66,7 +120,8 @@
     "distance_km": 158,
     "type": "sprint",
     "notes": "A rare pure bunch-sprint opportunity, tucked in just before the high Pyrenees.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 6,
@@ -76,7 +131,8 @@
     "distance_km": 186,
     "type": "mountain",
     "notes": "The big Pyrenean day: Col d'Aspin then the Col du Tourmalet (its 91st Tour appearance, the most of any climb in race history), summit 40km out, before an 18.7km drag to a maiden Tour finish beneath the Cirque de Gavarnie.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 7,
@@ -86,7 +142,8 @@
     "distance_km": 175,
     "type": "sprint",
     "notes": "Flat sprint stage into Bordeaux.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 8,
@@ -96,7 +153,8 @@
     "distance_km": 182,
     "type": "sprint",
     "notes": "Flat sprint stage through the Dordogne.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 9,
@@ -106,7 +164,8 @@
     "distance_km": 185,
     "type": "medium",
     "notes": "Around 3,400m of climbing with barely a flat metre through Corrèze — no summit finish, but constant punchy rises reward positioning.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 10,
@@ -116,7 +175,8 @@
     "distance_km": 167,
     "type": "mountain",
     "notes": "Mountain stage through the volcanic Massif Central, straight after the first rest day.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 11,
@@ -126,7 +186,8 @@
     "distance_km": 161,
     "type": "sprint",
     "notes": "Flat sprint stage.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 12,
@@ -136,7 +197,8 @@
     "distance_km": 181,
     "type": "sprint",
     "notes": "Flat sprint stage starting from the Magny-Cours F1 circuit.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 13,
@@ -146,7 +208,8 @@
     "distance_km": 205,
     "type": "medium",
     "notes": "The longest stage of the race — hilly, rolling terrain through the Jura and Franche-Comté.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 14,
@@ -156,7 +219,8 @@
     "distance_km": 155,
     "type": "mountain",
     "notes": "Vosges mountain stage; no true summit finish but a brutal closing kick (up to 9.4%) — an underrated, selective day.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 15,
@@ -166,7 +230,8 @@
     "distance_km": 184,
     "type": "mountain",
     "notes": "First-ever Tour finish atop the Plateau de Solaison, a new summit climb of 11.3km at 9% — the steepest finishing climb of the race.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 16,
@@ -176,7 +241,8 @@
     "distance_km": 26,
     "type": "time_trial",
     "notes": "The Tour's only individual time trial, coming late enough in the race to shake up the GC.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 17,
@@ -186,7 +252,8 @@
     "distance_km": 175,
     "type": "sprint",
     "notes": "Flat/rolling sprint stage through the pre-Alps.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 18,
@@ -196,7 +263,8 @@
     "distance_km": 185,
     "type": "mountain",
     "notes": "Summit finish via the Col de Manse and Col du Festre, then a steady 7.1km at 6.7% to the line.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 19,
@@ -206,7 +274,8 @@
     "distance_km": 128,
     "type": "mountain",
     "notes": "Short but explosive: Col Bayard, Col du Noyer and Col d'Ornon before the first of two Alpe d'Huez summit finishes this Tour.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 20,
@@ -216,7 +285,8 @@
     "distance_km": 171,
     "type": "mountain",
     "notes": "The queen stage: Col de la Croix de Fer, Col du Télégraphe, Col du Galibier and the rarely-used Col de Sarenne, before a second consecutive Alpe d'Huez finish — never done before in 113 editions.",
-    "results": null
+    "results": null,
+    "country": "FR"
   },
   {
     "stage": 21,
@@ -226,6 +296,7 @@
     "distance_km": 130,
     "type": "sprint",
     "notes": "The final, largely ceremonial stage, settled by a bunch sprint on the Champs-Élysées.",
-    "results": null
+    "results": null,
+    "country": "FR"
   }
 ]
