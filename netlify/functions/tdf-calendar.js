@@ -176,10 +176,10 @@ function buildDescription(stg) {
 function buildEvent(stg, dtstamp) {
   if (!stg.date || !stg.start || !stg.finish) return null;
   const meta = typeMeta(stg.type);
-  // e.g. "🇫🇷 3: Granollers to Les Angles"
+  // e.g. "🏔️ 🇫🇷 3: Granollers to Les Angles"
   const flag = countryFlag(stg.country);
   const flagPrefix = flag ? `${flag} ` : "";
-  const summary = `${flagPrefix}${stg.stage}: ${stg.start} to ${stg.finish}`;
+  const summary = `${meta.icon} ${flagPrefix}${stg.stage}: ${stg.start} to ${stg.finish}`;
 
   const lines = [
     "BEGIN:VEVENT",
