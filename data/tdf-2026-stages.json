@@ -87,7 +87,76 @@
     "distance_km": 178,
     "type": "medium",
     "notes": "Finishes with three laps of a Montjuïc circuit including the Cat. climb Côte du Château de Montjuïc (1.6km at 9.3%) — harder than stage 1's finish and well suited to puncheurs.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Isaac del Toro",
+          "team": "UAE Team Emirates-XRG",
+          "time": "3:40:01"
+        },
+        {
+          "pos": 2,
+          "rider": "Tadej Pogačar",
+          "team": "UAE Team Emirates-XRG",
+          "time": "+0\""
+        },
+        {
+          "pos": 3,
+          "rider": "Remco Evenepoel",
+          "team": "Red Bull-Bora-hansgrohe",
+          "time": "+0\""
+        },
+        {
+          "pos": 4,
+          "rider": "Jonas Vingegaard",
+          "team": "Visma-Lease a Bike",
+          "time": "+0\""
+        },
+        {
+          "pos": 5,
+          "rider": "Mattias Skjelmose",
+          "team": "Lidl-Trek",
+          "time": "+3\""
+        },
+        {
+          "pos": 6,
+          "rider": "Tobias Halland Johannessen",
+          "team": "Uno-X Mobility",
+          "time": "+3\""
+        },
+        {
+          "pos": 7,
+          "rider": "Romain Grégoire",
+          "team": "Groupama-FDJ United",
+          "time": "+3\""
+        },
+        {
+          "pos": 8,
+          "rider": "Lenny Martinez",
+          "team": "Bahrain-Victorious",
+          "time": "+3\""
+        },
+        {
+          "pos": 9,
+          "rider": "Paul Seixas",
+          "team": "Decathlon CMA CGM",
+          "time": "+3\""
+        },
+        {
+          "pos": 10,
+          "rider": "Tom Pidcock",
+          "team": "Pinarello Q36.5",
+          "time": "+3\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Jonas Vingegaard (Visma-Lease a Bike)",
+        "green": "Isaac del Toro (UAE Team Emirates-XRG)",
+        "polka_dot": "Alex Molenaar (Caja Rural-Seguros RGA)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "ES"
   },
   {
