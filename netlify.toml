@@ -57,8 +57,18 @@
   to = "/.netlify/functions/calendar"
   status = 200
 
+[[redirects]]
+  from = "/tdf-2026"
+  to = "/tdf-2026.html"
+  status = 200
+
+[[redirects]]
+  from = "/tdf-2026.ics"
+  to = "/.netlify/functions/tdf-calendar"
+  status = 200
+
 [functions]
-  included_files = ["articles/**"]
+  included_files = ["articles/**", "data/**"]
 
 # Daily Guff snapshots retired — "Goodnight" replaces the old archive, so no
 # new daily editions are generated. The _snapshot function stays deployable for

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tour de France 2026 — Stage Calendar</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0a0e1a">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .ath-container { max-width: 640px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+    .ath-eyebrow {
+      font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.22em;
+      text-transform: uppercase; color: var(--mustard); margin-bottom: 0.6rem;
+    }
+    .ath-eyebrow::before { content: "// "; color: var(--signal-red); font-weight: 700; }
+    .ath-heading {
+      font-family: var(--font-display); font-weight: 900; font-size: clamp(1.6rem, 6vw, 2.1rem);
+      line-height: 1.1; letter-spacing: 0.06em; color: var(--ink); text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+    .ath-heading .accent { color: var(--mustard); }
+    .ath-intro {
+      font-family: var(--font-mono); font-size: 0.92rem; line-height: 1.55;
+      color: var(--ink-mute); margin-bottom: 1.5rem; letter-spacing: 0.01em;
+    }
+    .ath-intro strong { color: var(--phosphor); font-weight: 600; }
+    .cal-url-box {
+      display: flex; align-items: stretch; gap: 0; margin-bottom: 2rem;
+      border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+      overflow: hidden; background: var(--bg-recess);
+    }
+    .cal-url-text {
+      flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 0.78rem;
+      color: var(--phosphor); padding: 0.7rem 0.9rem; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center;
+      letter-spacing: 0.01em;
+    }
+    .cal-url-copy {
+      flex-shrink: 0; border: none; background: var(--mustard); color: var(--bg-deep);
+      font-family: var(--font-display); font-weight: 700; font-size: 0.72rem;
+      letter-spacing: 0.12em; text-transform: uppercase; padding: 0 1.1rem;
+      cursor: pointer; transition: background 0.12s;
+    }
+    .cal-url-copy:hover { background: var(--vfd-orange); }
+    .cal-url-copy.copied { background: var(--phosphor); }
+    .ath-tabs {
+      display: flex; gap: 4px; background: var(--bg-recess); border: 1px solid var(--line);
+      padding: 4px; border-radius: var(--r-pill); margin-bottom: 1.5rem;
+    }
+    .ath-tab-btn {
+      flex: 1; padding: 0.6rem 0.4rem; border: none; background: transparent;
+      font-family: var(--font-display); font-size: 0.66rem; letter-spacing: 0.1em;
+      text-transform: uppercase; cursor: pointer; color: var(--ink-mute);
+      border-radius: var(--r-pill); transition: all 0.12s; font-weight: 700;
+    }
+    .ath-tab-btn:hover { color: var(--ink); }
+    .ath-tab-btn.active { background: var(--mustard); color: var(--bg-deep); }
+    .ath-steps { display: flex; flex-direction: column; gap: 0.85rem; }
+    .ath-step {
+      display: flex; gap: 0.85rem; align-items: flex-start; background: var(--bg-panel);
+      border: 1px solid var(--line); border-radius: var(--r-card); padding: 1rem 1.1rem;
+      position: relative;
+    }
+    .ath-step:nth-child(1) { border-left: 3px solid var(--signal-red); }
+    .ath-step:nth-child(2) { border-left: 3px solid var(--mustard); }
+    .ath-step:nth-child(3) { border-left: 3px solid var(--phosphor); }
+    .ath-step:nth-child(4) { border-left: 3px solid var(--lavender); }
+    .ath-step-num {
+      width: 36px; height: 36px; background: var(--bg-recess); color: var(--vfd-orange);
+      font-family: var(--font-display); font-weight: 900; font-size: 1.2rem;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      line-height: 1; border: 1px solid var(--line); border-radius: 50%;
+      text-shadow: 0 0 6px rgba(255, 149, 66, 0.5);
+    }
+    .ath-step-body { flex: 1; min-width: 0; }
+    .ath-step-title {
+      font-family: var(--font-display); font-weight: 700; font-size: 0.95rem;
+      letter-spacing: 0.05em; color: var(--ink); margin-bottom: 0.4rem;
+    }
+    .ath-step-desc {
+      font-family: var(--font-mono); font-size: 0.85rem; color: var(--ink-mute);
+      line-height: 1.55; letter-spacing: 0.01em;
+    }
+    .ath-step-desc strong { color: var(--mustard); font-weight: 600; }
+    .ath-pill {
+      display: inline-block; background: var(--signal-red); color: var(--ink);
+      font-family: var(--font-mono); font-weight: 700; font-size: 0.74rem;
+      padding: 0.18rem 0.6rem; border-radius: var(--r-pill); letter-spacing: 0.04em;
+      vertical-align: middle; margin: 0 0.15rem; white-space: nowrap;
+    }
+    .ath-pill.light { background: var(--bg-recess); color: var(--mustard); border: 1px solid var(--mustard); }
+    .ath-tab-content { display: none; }
+    .ath-tab-content.active { display: block; animation: fade-in 0.25s ease; }
+    @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .cal-subscribe-btn {
+      display: block; text-align: center; margin-top: 1.25rem; padding: 0.85rem 1rem;
+      background: var(--phosphor); color: var(--bg-deep); font-family: var(--font-display);
+      font-weight: 900; font-size: 0.82rem; letter-spacing: 0.12em; text-transform: uppercase;
+      border-radius: var(--r-pill); text-decoration: none; transition: all 0.12s;
+    }
+    .cal-subscribe-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .ath-done {
+      margin-top: 2rem; padding: 1.1rem 1.25rem; background: var(--bg-panel);
+      border: 1px solid var(--line); border-left: 3px solid var(--lavender);
+      border-radius: var(--r-card);
+    }
+    .ath-done-title {
+      font-family: var(--font-display); font-weight: 700; font-size: 0.8rem;
+      letter-spacing: 0.12em; text-transform: uppercase; color: var(--lavender); margin-bottom: 0.4rem;
+    }
+    .ath-done-sub {
+      font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink-mute);
+      letter-spacing: 0.01em; line-height: 1.55;
+    }
+    /* ── Stage list table ─────────────────────────────────────── */
+    .tdf-stages {
+      margin: 2rem 0; border: 1px solid var(--line); border-radius: var(--r-card);
+      overflow: hidden; font-family: var(--font-mono); font-size: 0.78rem;
+    }
+    .tdf-row {
+      display: grid; grid-template-columns: 2.4rem 4.4rem 1fr 2.6rem; gap: 0.6rem;
+      padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--line); align-items: center;
+      color: var(--ink-mute);
+    }
+    .tdf-row:last-child { border-bottom: none; }
+    .tdf-row.head {
+      background: var(--bg-recess); color: var(--mustard); font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.66rem;
+    }
+    .tdf-row .num { color: var(--phosphor); font-weight: 700; }
+    .tdf-row .rest { grid-column: 1 / -1; text-align: center; font-style: italic; opacity: 0.7; }
+    .ath-back {
+      display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 1.5rem;
+      font-family: var(--font-display); font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-mute);
+      text-decoration: none; padding: 0.6rem 1.1rem; border: 1px solid var(--line-strong);
+      border-radius: var(--r-pill); transition: all 0.12s;
+    }
+    .ath-back:hover { color: var(--mustard); border-color: var(--mustard); transform: translateY(-1px); }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
+    <nav id="nav-links" class="nav-links"></nav>
+    <div id="nav-user"></div>
+  </div>
+</header>
+
+<main class="ath-container">
+  <div class="ath-eyebrow">Not part of World Guff — just a calendar</div>
+  <h1 class="ath-heading">Tour de France 2026 <span class="accent">stage calendar</span></h1>
+  <p class="ath-intro">Subscribe once and all <strong>21 stages</strong> drop into your calendar as one event per day — start town, finish town, and whether it's a <strong>mountain</strong> 🏔️, <strong>medium/hilly</strong> ⛰️, <strong>sprint</strong> 🚀 or <strong>time trial</strong> ⏱️ stage. The top 10 finishers and jersey holders fill in automatically the morning after each stage.</p>
+
+  <div class="cal-url-box">
+    <span class="cal-url-text" id="cal-url">https://guffbot.co.uk/tdf-2026.ics</span>
+    <button class="cal-url-copy" id="cal-copy" onclick="copyUrl()">Copy</button>
+  </div>
+
+  <div class="ath-tabs">
+    <button class="ath-tab-btn active" id="tab-apple-btn" onclick="showTab('apple')">📱 iPhone / Mac</button>
+    <button class="ath-tab-btn" id="tab-google-btn" onclick="showTab('google')">📆 Google</button>
+    <button class="ath-tab-btn" id="tab-outlook-btn" onclick="showTab('outlook')">📧 Outlook</button>
+  </div>
+
+  <div class="ath-tab-content active" id="tab-apple">
+    <div class="ath-steps">
+      <div class="ath-step">
+        <div class="ath-step-num">1</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Tap subscribe</div>
+          <div class="ath-step-desc">On your iPhone or iPad, tap the button below and your Calendar app will offer to add the feed.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">2</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Confirm</div>
+          <div class="ath-step-desc">Tap <span class="ath-pill">Subscribe</span> in the top-right. Done.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">3</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">On a Mac instead?</div>
+          <div class="ath-step-desc">In Calendar: <strong>File → New Calendar Subscription</strong>, paste the URL above, click Subscribe. Set auto-refresh to <strong>Every day</strong>.</div>
+        </div>
+      </div>
+    </div>
+    <a class="cal-subscribe-btn" id="apple-sub-btn" href="webcal://guffbot.co.uk/tdf-2026.ics">📅 Subscribe on this device</a>
+  </div>
+
+  <div class="ath-tab-content" id="tab-google">
+    <div class="ath-steps">
+      <div class="ath-step">
+        <div class="ath-step-num">1</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Copy the feed URL</div>
+          <div class="ath-step-desc">Use the <strong>Copy</strong> button above.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">2</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Open Google Calendar on a computer</div>
+          <div class="ath-step-desc">Subscriptions can only be added on desktop (<strong>calendar.google.com</strong>), then they sync to your phone.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">3</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Add by URL</div>
+          <div class="ath-step-desc">Next to <strong>"Other calendars"</strong>, click <span class="ath-pill light">+</span> → <span class="ath-pill light">From URL</span>, paste the link, click <span class="ath-pill">Add calendar</span>.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ath-tab-content" id="tab-outlook">
+    <div class="ath-steps">
+      <div class="ath-step">
+        <div class="ath-step-num">1</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Copy the feed URL</div>
+          <div class="ath-step-desc">Use the <strong>Copy</strong> button above.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">2</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Open Outlook calendar</div>
+          <div class="ath-step-desc">Go to <strong>Add calendar → Subscribe from web</strong>.</div>
+        </div>
+      </div>
+      <div class="ath-step">
+        <div class="ath-step-num">3</div>
+        <div class="ath-step-body">
+          <div class="ath-step-title">Paste &amp; import</div>
+          <div class="ath-step-desc">Paste the URL, name it "Tour de France 2026", click <span class="ath-pill">Import</span>.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ath-done">
+    <div class="ath-done-title">⏳ One thing to know</div>
+    <div class="ath-done-sub">Calendar apps refresh subscriptions on their own clock (often once a day). So a stage's results might take a few hours to appear after they're published. This calendar is completely separate from World Guff's scoring — it's just a friends' Tour de France schedule.</div>
+  </div>
+
+  <div class="tdf-stages">
+    <div class="tdf-row head"><div>#</div><div>Date</div><div>Route</div><div>Type</div></div>
+    <div class="tdf-row"><div class="num">1</div><div>Jul 4</div><div>Barcelona → Barcelona</div><div>⏱️</div></div>
+    <div class="tdf-row"><div class="num">2</div><div>Jul 5</div><div>Tarragona → Barcelona</div><div>⛰️</div></div>
+    <div class="tdf-row"><div class="num">3</div><div>Jul 6</div><div>Granollers → Les Angles</div><div>🏔️</div></div>
+    <div class="tdf-row"><div class="num">4</div><div>Jul 7</div><div>Carcassonne → Foix</div><div>⛰️</div></div>
+    <div class="tdf-row"><div class="num">5</div><div>Jul 8</div><div>Lannemezan → Pau</div><div>🚀</div></div>
+    <div class="tdf-row"><div class="num">6</div><div>Jul 9</div><div>Pau → Gavarnie-Gèdre</div><div>🏔️</div></div>
+    <div class="tdf-row"><div class="num">7</div><div>Jul 10</div><div>Hagetmau → Bordeaux</div><div>🚀</div></div>
+    <div class="tdf-row"><div class="num">8</div><div>Jul 11</div><div>Périgueux → Bergerac</div><div>🚀</div></div>
+    <div class="tdf-row"><div class="num">9</div><div>Jul 12</div><div>Malemort → Ussel</div><div>⛰️</div></div>
+    <div class="tdf-row"><div class="rest">Rest day — Jul 13 (Cantal)</div></div>
+    <div class="tdf-row"><div class="num">10</div><div>Jul 14</div><div>Aurillac → Le Lioran</div><div>🏔️</div></div>
+    <div class="tdf-row"><div class="num">11</div><div>Jul 15</div><div>Vichy → Nevers</div><div>🚀</div></div>
+    <div class="tdf-row"><div class="num">12</div><div>Jul 16</div><div>Magny-Cours → Chalon-sur-Saône</div><div>🚀</div></div>
+    <div class="tdf-row"><div class="num">13</div><div>Jul 17</div><div>Dole → Belfort</div><div>⛰️</div></div>
+    <div class="tdf-row"><div class="num">14</div><div>Jul 18</div><div>Mulhouse → Le Markstein Fellering</div><div>🏔️</div></div>
+    <div class="tdf-row"><div class="num">15</div><div>Jul 19</div><div>Champagnole → Plateau de Solaison</div><div>🏔️</div></div>
+    <div class="tdf-row"><div class="rest">Rest day — Jul 20 (Haute-Savoie)</div></div>
+    <div class="tdf-row"><div class="num">16</div><div>Jul 21</div><div>Évian-les-Bains → Thonon-les-Bains</div><div>⏱️</div></div>
+    <div class="tdf-row"><div class="num">17</div><div>Jul 22</div><div>Chambéry → Voiron</div><div>🚀</div></div>
+    <div class="tdf-row"><div class="num">18</div><div>Jul 23</div><div>Voiron → Orcières-Merlette</div><div>🏔️</div></div>
+    <div class="tdf-row"><div class="num">19</div><div>Jul 24</div><div>Gap → Alpe d'Huez</div><div>🏔️</div></div>
+    <div class="tdf-row"><div class="num">20</div><div>Jul 25</div><div>Le Bourg-d'Oisans → Alpe d'Huez</div><div>🏔️</div></div>
+    <div class="tdf-row"><div class="num">21</div><div>Jul 26</div><div>Thoiry → Paris (Champs-Élysées)</div><div>🚀</div></div>
+  </div>
+
+  <a class="ath-back" href="/">← World Guff home</a>
+</main>
+
+<script src="/js/app.js"></script>
+<script>
+  if (typeof buildNav === 'function') buildNav();
+
+  (function () {
+    var ua = navigator.userAgent || "";
+    if (/Android/.test(ua)) showTab('google');
+    else if (/iPhone|iPad|iPod|Macintosh/.test(ua)) showTab('apple');
+  })();
+
+  function showTab(name) {
+    ['apple', 'google', 'outlook'].forEach(function (n) {
+      document.getElementById('tab-' + n + '-btn').classList.toggle('active', n === name);
+      document.getElementById('tab-' + n).classList.toggle('active', n === name);
+    });
+  }
+
+  function copyUrl() {
+    var url = document.getElementById('cal-url').textContent.trim();
+    var btn = document.getElementById('cal-copy');
+    var done = function () {
+      btn.textContent = 'Copied ✓';
+      btn.classList.add('copied');
+      setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+    function fallbackCopy() {
+      var t = document.createElement('textarea');
+      t.value = url; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      document.body.removeChild(t);
+    }
+  }
+</script>
+</body>
+</html>
