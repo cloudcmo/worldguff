@@ -167,7 +167,76 @@
     "distance_km": 196,
     "type": "mountain",
     "notes": "Crosses from Spain into France over the Pyrenean Col de Toses (Cat.1, 9.3km at 6.5%) and Col du Calvaire, with an uphill finish into Les Angles kicking to 6.5% in the final 1.7km.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Tadej Pogačar",
+          "team": "UAE Team Emirates-XRG",
+          "time": "4:45:11"
+        },
+        {
+          "pos": 2,
+          "rider": "Jonas Vingegaard",
+          "team": "Visma-Lease a Bike",
+          "time": "+2\""
+        },
+        {
+          "pos": 3,
+          "rider": "Richard Carapaz",
+          "team": "EF Education-EasyPost",
+          "time": "+2\""
+        },
+        {
+          "pos": 4,
+          "rider": "Paul Seixas",
+          "team": "Decathlon CMA CGM",
+          "time": "+2\""
+        },
+        {
+          "pos": 5,
+          "rider": "Tobias Halland Johannessen",
+          "team": "Uno-X Mobility",
+          "time": "+4\""
+        },
+        {
+          "pos": 6,
+          "rider": "Lennert Van Eetvelt",
+          "team": "Intermarché-Lotto",
+          "time": "+4\""
+        },
+        {
+          "pos": 7,
+          "rider": "Florian Lipowitz",
+          "team": "Red Bull-Bora-hansgrohe",
+          "time": "+4\""
+        },
+        {
+          "pos": 8,
+          "rider": "Remco Evenepoel",
+          "team": "Red Bull-Bora-hansgrohe",
+          "time": "+4\""
+        },
+        {
+          "pos": 9,
+          "rider": "Isaac del Toro",
+          "team": "UAE Team Emirates-XRG",
+          "time": "+4\""
+        },
+        {
+          "pos": 10,
+          "rider": "Juan Ayuso",
+          "team": "Lidl-Trek",
+          "time": "+4\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "polka_dot": "Alex Baudin (EF Education-EasyPost)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "FR"
   },
   {
