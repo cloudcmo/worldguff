@@ -1,5 +1,21 @@
 [
   {
+    "slug": "goodnight-mexico",
+    "type": "goodnight",
+    "flag": "🇲🇽",
+    "title": "Hasta La Vista, Mexico",
+    "date": "2026-07-06",
+    "standfirst": "Only six of sixty-one backed them to beat England — and England did it a man down for over half an hour anyway."
+  },
+  {
+    "slug": "goodnight-brazil",
+    "type": "goodnight",
+    "flag": "🇧🇷",
+    "title": "Goodnight, Brazil",
+    "date": "2026-07-05",
+    "standfirst": "Read correctly four times running, often to the exact goal — until Norway, backed by just eleven of sixty-two, and a stoppage-time penalty that changed nothing."
+  },
+  {
     "slug": "goodnight-canada",
     "type": "goodnight",
     "flag": "🇨🇦",
