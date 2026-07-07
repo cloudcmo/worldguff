@@ -131,6 +131,27 @@ function isPlaceholderTeamName(name) {
   return false;
 }
 
+// A knockout tie can only be legitimately FINISHED level (0-0, 1-1, etc.)
+// once it has gone through extra time or penalties — score.duration will be
+// EXTRA_TIME or PENALTY_SHOOTOUT by then, and score.winner will be resolved.
+// If the API reports status FINISHED for a level knockout scoreline while
+// duration is still REGULAR (winner unresolved), that combination is
+// self-contradictory for a knockout fixture: normal time cannot end a tie
+// level. Treat it as a still-in-play match rather than trusting the FINISHED
+// label — this stops a momentary provider glitch (status flips to FINISHED
+// for a beat right at 90', before the feed moves the match into extra time)
+// from firing the full-time push and permanently stamping notified_at before
+// the game has actually ended.
+function isUnresolvedKnockoutDraw(apiMatch, sheetRow, apiHome, apiAway) {
+  if (apiMatch.status !== "FINISHED") return false;
+  if (!isKnockoutStage(sheetRow.stage)) return false;
+  if (apiHome == null || apiAway == null || apiHome !== apiAway) return false;
+  const scoreInfo = apiMatch.score || {};
+  const duration = scoreInfo.duration || "REGULAR";
+  const winner = scoreInfo.winner || "";
+  return duration === "REGULAR" && winner !== "HOME_TEAM" && winner !== "AWAY_TEAM";
+}
+
 function getResult(a, b) {
   if (a > b) return "H";
   if (b > a) return "A";
@@ -614,12 +635,17 @@ exports.handler = async (event, context) => {
       const minute = apiMatch.minute || null;
       const injuryTime = apiMatch.injuryTime || null;
 
+      // See isUnresolvedKnockoutDraw above — guards a knockout tie briefly
+      // (and wrongly) reported FINISHED at 90' before extra time kicks in.
+      const unresolvedDraw = isUnresolvedKnockoutDraw(apiMatch, sheetRow, apiHome, apiAway);
+      const effectiveStatus = unresolvedDraw ? "IN_PLAY" : status;
+
       // ── Full-time notification candidate ───────────────────
       // A match that has just FINISHED and hasn't been notified yet. Bounded
       // to recently-finished so enabling the feature never floods old results.
       if (
         idxNotifiedAt !== -1 &&
-        status === "FINISHED" &&
+        effectiveStatus === "FINISHED" &&
         apiHome != null && apiAway != null &&
         !String(sheetRow.notified_at || "").trim()
       ) {
@@ -637,7 +663,7 @@ exports.handler = async (event, context) => {
       }
 
       if (
-        (status === "LIVE" || status === "IN_PLAY" || status === "PAUSED") &&
+        (effectiveStatus === "LIVE" || effectiveStatus === "IN_PLAY" || effectiveStatus === "PAUSED") &&
         apiHome != null &&
         apiAway != null
       ) {
@@ -649,7 +675,7 @@ exports.handler = async (event, context) => {
           flag_b: sheetRow.flag_b || "",
           score_a: apiHome,
           score_b: apiAway,
-          status,
+          status: effectiveStatus,
           minute: minute || "?",
           injuryTime: injuryTime || null,
         });
@@ -675,7 +701,7 @@ exports.handler = async (event, context) => {
       // (A/B) and whether it took penalties. The API's score.winner reflects
       // the overall result including any shootout, which is exactly the
       // "who advances" answer we score the advancement pick against.
-      if (isKnockoutStage(sheetRow.stage) && status === "FINISHED") {
+      if (isKnockoutStage(sheetRow.stage) && effectiveStatus === "FINISHED") {
         const apiScore = apiMatch.score || {};
         const winner = apiScore.winner || "";
         const duration = apiScore.duration || "";
