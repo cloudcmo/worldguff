@@ -247,7 +247,76 @@
     "distance_km": 182,
     "type": "medium",
     "notes": "Rolling, attritional transitional stage through the Ariège foothills — no summit finish, but a lot of up-and-down before the day's out.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Mads Pedersen",
+          "team": "Lidl-Trek",
+          "time": "4:10:45"
+        },
+        {
+          "pos": 2,
+          "rider": "Quinn Simmons",
+          "team": "Lidl-Trek",
+          "time": "+0\""
+        },
+        {
+          "pos": 3,
+          "rider": "Raúl García Pierna",
+          "team": "Movistar Team",
+          "time": "+0\""
+        },
+        {
+          "pos": 4,
+          "rider": "Marco Frigo",
+          "team": "NSN Cycling Team",
+          "time": "+0\""
+        },
+        {
+          "pos": 5,
+          "rider": "Ramses Debruyne",
+          "team": "Alpecin-Premier Tech",
+          "time": "+0\""
+        },
+        {
+          "pos": 6,
+          "rider": "Kévin Vauquelin",
+          "team": "Netcompany Ineos",
+          "time": "+0\""
+        },
+        {
+          "pos": 7,
+          "rider": "Sean Quinn",
+          "team": "EF Education-EasyPost",
+          "time": "+0\""
+        },
+        {
+          "pos": 8,
+          "rider": "Torstein Træen",
+          "team": "Uno-X Mobility",
+          "time": "+0\""
+        },
+        {
+          "pos": 9,
+          "rider": "Pablo Castrillo",
+          "team": "Movistar Team",
+          "time": "+0\""
+        },
+        {
+          "pos": 10,
+          "rider": "Mathias Vacek",
+          "team": "Lidl-Trek",
+          "time": "+0\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Torstein Træen (Uno-X Mobility)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Alex Baudin (EF Education-EasyPost)",
+        "white": "Mathias Vacek (Lidl-Trek)"
+      }
+    },
     "country": "FR"
   },
   {
