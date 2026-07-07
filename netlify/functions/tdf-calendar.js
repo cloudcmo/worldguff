@@ -6,11 +6,16 @@
    the repo, and emits one all-day VEVENT per stage:
 
      SUMMARY:     "Stage X from <start> to <finish>"  (exact format requested)
-     DESCRIPTION: stage-type icon + one-line note, then top-10 + jersey
-                  holders once a stage has finished (results land the
-                  following morning via a scheduled task — see the
-                  daily-update job that PATCHes this same JSON file and
-                  pushes straight to main).
+     DESCRIPTION: stage-type icon + one-line note, then a bulleted top-10
+                  and bulleted jersey-holder list once a stage has finished
+                  (results land the following morning via a scheduled
+                  task — see the daily-update job that PATCHes this same
+                  JSON file and pushes straight to main). Sections are
+                  separated by blank lines, list items by "• " bullets —
+                  all via real "\n" line breaks, which escText() turns
+                  into the literal iCal "\n" escape so calendar apps
+                  render them back as line breaks rather than one run-on
+                  paragraph.
 
    This is a "secret" page: not linked from any nav, noindex, unguessable
    only by not being advertised. See public/tdf-2026.html for the human
@@ -139,36 +144,43 @@ function countryFlag(country) {
 
 /* ── Description building ──────────────────────────────────────────── */
 
-function jerseyLine(jerseys) {
-  if (!jerseys) return "";
+// Each returns an array of lines (a heading line followed by one bullet
+// line per item) so buildDescription can join everything with real
+// newlines — escText() turns those into the literal "\n" escape iCal
+// requires, and calendar clients render that back as a line break.
+function jerseyLines(jerseys) {
+  if (!jerseys) return [];
   const parts = [];
   if (jerseys.yellow) parts.push(`🟡 ${jerseys.yellow}`);
   if (jerseys.green) parts.push(`🟢 ${jerseys.green}`);
   if (jerseys.polka_dot) parts.push(`🔴 ${jerseys.polka_dot}`);
   if (jerseys.white) parts.push(`⚪ ${jerseys.white}`);
-  return parts.length ? "Jerseys after this stage — " + parts.join(" · ") : "";
+  if (!parts.length) return [];
+  return ["Jerseys after this stage:", ...parts.map((p) => `• ${p}`)];
 }
 
-function top10Line(top10) {
-  if (!Array.isArray(top10) || !top10.length) return "";
-  const rows = top10.map((r) => `${r.pos}. ${r.rider} (${r.team}) ${r.time}`);
-  return "Top 10 — " + rows.join(", ");
+function top10Lines(top10) {
+  if (!Array.isArray(top10) || !top10.length) return [];
+  const rows = top10.map((r) => `• ${r.pos}. ${r.rider} (${r.team}) ${r.time}`);
+  return ["Top 10:", ...rows];
 }
 
 function buildDescription(stg) {
   const meta = typeMeta(stg.type);
-  const bits = [];
-  bits.push(`${meta.icon} ${meta.label} · ${stg.distance_km}km`);
-  if (stg.notes) bits.push(stg.notes);
+  const sections = [];
+  sections.push(`${meta.icon} ${meta.label} · ${stg.distance_km}km`);
+  if (stg.notes) sections.push(stg.notes);
   if (stg.results) {
-    const t10 = top10Line(stg.results.top10);
-    const jl = jerseyLine(stg.results.jerseys);
-    if (t10) bits.push(t10);
-    if (jl) bits.push(jl);
+    const t10 = top10Lines(stg.results.top10);
+    const jl = jerseyLines(stg.results.jerseys);
+    if (t10.length) sections.push(t10.join("\n"));
+    if (jl.length) sections.push(jl.join("\n"));
   } else {
-    bits.push("Results land here the morning after the stage finishes.");
+    sections.push("Results land here the morning after the stage finishes.");
   }
-  return bits.join("\n");
+  // Blank line between sections (type/distance, notes, top 10, jerseys) so
+  // the bulleted lists don't run straight into the preceding paragraph.
+  return sections.join("\n\n");
 }
 
 /* ── Event building ────────────────────────────────────────────────── */
@@ -259,4 +271,15 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports._test = { buildICS, buildEvent, buildDescription, typeMeta, icalDate, nextDay, fold, escText };
+module.exports._test = {
+  buildICS,
+  buildEvent,
+  buildDescription,
+  top10Lines,
+  jerseyLines,
+  typeMeta,
+  icalDate,
+  nextDay,
+  fold,
+  escText,
+};
