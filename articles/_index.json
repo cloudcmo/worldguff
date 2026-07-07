@@ -1,5 +1,21 @@
 [
   {
+    "slug": "goodnight-usa",
+    "type": "goodnight",
+    "flag": "🇺🇸",
+    "title": "Goodnight, USA",
+    "date": "2026-07-07",
+    "standfirst": "A near coin-flip in the book — thirty-one for USA, twenty-one for Belgium — settled twice over by Charles De Ketelaere before half-time."
+  },
+  {
+    "slug": "goodnight-portugal",
+    "type": "goodnight",
+    "flag": "🇵🇹",
+    "title": "Goodnight, Portugal",
+    "date": "2026-07-06",
+    "standfirst": "Backed almost unanimously for four rounds running — until the one game it mattered, when only one of sixty-three still believed."
+  },
+  {
     "slug": "goodnight-mexico",
     "type": "goodnight",
     "flag": "🇲🇽",
