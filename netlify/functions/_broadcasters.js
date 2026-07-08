@@ -1,8 +1,9 @@
 // UK broadcaster lookup for World Cup 2026 fixtures.
 // Returns "BBC One", "BBC Two", "ITV1", or "ITV4" for known group-stage
-// matches; null for knockout fixtures (TBC until the draw resolves).
+// matches; null for fixtures not yet confirmed.
 //
 // Source: https://worldcuptvguide.co.uk/ — verified 16 June 2026.
+// Knockout rounds added as confirmed: R32 (28 Jun), R16 (3 Jul), QF (8 Jul).
 // Channels are subject to change; always double-check on the day.
 //
 // Team names use the canonical sheet names (post TEAM_NAME_OVERRIDES):
@@ -135,9 +136,22 @@ const SCHEDULE = [
   ["Portugal",             "Spain",               "BBC One"],
   ["USA",                  "Belgium",             "BBC One"],
 
-  // ── Round of 16 (remaining) / Quarter-final onwards: TBC ────────
-  // Teams not yet known (fixtures read "Winner Match NN") or channel not yet
-  // announced; sync-broadcasters.js fills these into the sheet once confirmed.
+  // ── Quarter-finals ────────────────────────────────────────────
+  // Matchups verified directly against fixtures m097–m100 in the sheet
+  // (already populated with real teams, not placeholders). Channels
+  // confirmed 8 Jul 2026 (source: live-footballontv.com, cross-checked
+  // against tntsports.co.uk for kickoff dates/times, which match the
+  // sheet's kickoff_utc exactly). All four sub-channels are confirmed
+  // (ITV1 x3, BBC One x1) — no network-only entries needed here.
+  ["France",               "Morocco",             "ITV1"],     // Thu 9 Jul, 20:00 UTC
+  ["Spain",                "Belgium",             "BBC One"],  // Fri 10 Jul, 19:00 UTC
+  ["Norway",               "England",             "ITV1"],     // Sat 11 Jul, 21:00 UTC
+  ["Argentina",            "Switzerland",         "ITV1"],     // Sun 12 Jul, 01:00 UTC
+
+  // ── Semi-final / Third place / Final: TBC ───────────────────────
+  // Not yet confirmed as of 8 Jul 2026 (live-footballontv.com lists all
+  // three as "TBC" for channel). sync-broadcasters.js fills these into the
+  // sheet once confirmed.
 ];
 
 // Normalise a team name for matching: lowercase, strip diacritics, collapse
