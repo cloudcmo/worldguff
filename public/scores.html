@@ -127,6 +127,22 @@
       margin-top: 0.7rem;
       line-height: 1.5;
     }
+    .sc-show-more-row td { padding: 0; border-bottom: none; }
+    .sc-show-more-btn {
+      display: block;
+      width: 100%;
+      padding: 0.6rem;
+      background: transparent;
+      border: none;
+      border-top: 1px dashed var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-mute);
+      cursor: pointer;
+      text-align: center;
+    }
+    .sc-show-more-btn:hover { color: var(--ink); background: rgba(255, 255, 255, 0.03); }
 
     /* ── Grand Guff Score ─────────────────────────────────────────────── */
     .grand-total {
@@ -430,12 +446,33 @@ function renderMatchRow(m) {
   </tr>`;
 }
 
+// Rows arrive most-recent-match-first (my-scores.js sorts newest kickoff
+// first). The table only shows the latest SC_INITIAL_ROWS by default — with
+// 90+ matches played, the full list is mostly scroll — and reveals the rest
+// on tap. Total/count labels always reflect the FULL set, not just what's
+// currently visible.
+const SC_INITIAL_ROWS = 5;
+
 function buildMatchTableHtml(rows, player) {
-  const body = rows.map(renderMatchRow).join("");
+  const total = rows.length;
+  const initialRows = rows.slice(0, SC_INITIAL_ROWS);
+  const restRows = rows.slice(SC_INITIAL_ROWS);
+  const initialBody = initialRows.map(renderMatchRow).join("");
+  const restBody = restRows.map(renderMatchRow).join("");
+  const showMoreRow = restRows.length
+    ? `<tbody>
+        <tr class="sc-show-more-row"><td colspan="6">
+          <button type="button" class="sc-show-more-btn" id="sc-show-more-btn"
+            data-total="${total}" onclick="toggleMatchHistory()">
+            Show all ${total} matches ▾
+          </button>
+        </td></tr>
+      </tbody>`
+    : "";
   return `<div class="card scores-card">
     <div class="card-header">
       <h2>📋 Your match predictions</h2>
-      <span class="stage-label">${rows.length} match${rows.length !== 1 ? "es" : ""}</span>
+      <span class="stage-label">${total} match${total !== 1 ? "es" : ""}</span>
     </div>
     <div class="card-body scores-card-body">
       <div class="sc-table-wrap">
@@ -446,7 +483,9 @@ function buildMatchTableHtml(rows, player) {
             <th><span class="sc-th-full">Result</span><span class="sc-th-short">Res.</span></th>
             <th>Pts</th><th>Bonus</th>
           </tr></thead>
-          <tbody>${body}</tbody>
+          <tbody>${initialBody}</tbody>
+          <tbody id="sc-match-more" hidden>${restBody}</tbody>
+          ${showMoreRow}
           <tfoot><tr>
             <td colspan="4">Match total</td>
             <td class="sc-pts">${player.match_points}</td>
@@ -454,9 +493,19 @@ function buildMatchTableHtml(rows, player) {
           </tr></tfoot>
         </table>
       </div>
-      <p class="sc-note">Pts already includes any Penalty Lottery bonus — the Bonus column just shows that gamble on its own, for knockout draws where you called the shootout.</p>
+      <p class="sc-note">Most recent match first. Pts already includes any Penalty Lottery bonus — the Bonus column just shows that gamble on its own, for knockout draws where you called the shootout.</p>
     </div>
   </div>`;
+}
+
+function toggleMatchHistory() {
+  const more = document.getElementById("sc-match-more");
+  const btn = document.getElementById("sc-show-more-btn");
+  if (!more || !btn) return;
+  const total = btn.dataset.total;
+  const nowShowing = more.hidden; // about to become visible
+  more.hidden = !nowShowing;
+  btn.textContent = nowShowing ? "Show fewer ▴" : `Show all ${total} matches ▾`;
 }
 
 // ── General predictions table ────────────────────────────────────────
