@@ -127,22 +127,40 @@
       margin-top: 0.7rem;
       line-height: 1.5;
     }
-    .sc-show-more-row td { padding: 0; border-bottom: none; }
+    .sc-show-more-row td { padding: 0.7rem 0; border-bottom: none; text-align: center; }
     .sc-show-more-btn {
-      display: block;
-      width: 100%;
-      padding: 0.6rem;
-      background: transparent;
-      border: none;
-      border-top: 1px dashed var(--line);
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      letter-spacing: 0.04em;
-      color: var(--ink-mute);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 1.1rem;
+      background: rgba(245, 165, 36, 0.1);
+      border: 1px solid var(--mustard);
+      border-radius: var(--r-pill, 999px);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.05em;
+      color: var(--mustard);
       cursor: pointer;
       text-align: center;
+      transition: background 0.14s ease, transform 0.1s ease;
     }
-    .sc-show-more-btn:hover { color: var(--ink); background: rgba(255, 255, 255, 0.03); }
+    .sc-show-more-btn:hover { background: rgba(245, 165, 36, 0.2); }
+    .sc-show-more-btn:active { transform: scale(0.97); }
+    .sc-show-more-btn .sc-show-more-plus {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.2rem;
+      height: 1.2rem;
+      border-radius: 50%;
+      background: var(--mustard);
+      color: var(--bg-deep, #0a0e1a);
+      font-size: 0.85rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .sc-show-more-btn.sc-expanded .sc-show-more-plus { transform: rotate(45deg); }
 
     /* ── Grand Guff Score ─────────────────────────────────────────────── */
     .grand-total {
@@ -463,8 +481,9 @@ function buildMatchTableHtml(rows, player) {
     ? `<tbody>
         <tr class="sc-show-more-row"><td colspan="6">
           <button type="button" class="sc-show-more-btn" id="sc-show-more-btn"
-            data-total="${total}" onclick="toggleMatchHistory()">
-            Show all ${total} matches ▾
+            data-total="${total}" data-rest="${restRows.length}" onclick="toggleMatchHistory()">
+            <span class="sc-show-more-plus">+</span>
+            <span id="sc-show-more-label">${restRows.length} more match${restRows.length !== 1 ? "es" : ""}</span>
           </button>
         </td></tr>
       </tbody>`
@@ -501,11 +520,13 @@ function buildMatchTableHtml(rows, player) {
 function toggleMatchHistory() {
   const more = document.getElementById("sc-match-more");
   const btn = document.getElementById("sc-show-more-btn");
-  if (!more || !btn) return;
-  const total = btn.dataset.total;
+  const label = document.getElementById("sc-show-more-label");
+  if (!more || !btn || !label) return;
+  const rest = btn.dataset.rest;
   const nowShowing = more.hidden; // about to become visible
   more.hidden = !nowShowing;
-  btn.textContent = nowShowing ? "Show fewer ▴" : `Show all ${total} matches ▾`;
+  btn.classList.toggle("sc-expanded", nowShowing);
+  label.textContent = nowShowing ? "Show fewer" : `${rest} more match${rest !== "1" ? "es" : ""}`;
 }
 
 // ── General predictions table ────────────────────────────────────────
