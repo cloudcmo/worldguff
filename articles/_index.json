@@ -1,5 +1,21 @@
 [
   {
+    "slug": "goodnight-egypt",
+    "type": "goodnight",
+    "flag": "🇪🇬",
+    "title": "Goodnight, Egypt",
+    "date": "2026-07-07",
+    "standfirst": "Fifty-seven of fifty-nine backed an Argentina win — but not one saw Egypt's own two-goal lead coming first."
+  },
+  {
+    "slug": "goodnight-colombia",
+    "type": "goodnight",
+    "flag": "🇨🇴",
+    "title": "Goodnight, Colombia",
+    "date": "2026-07-07",
+    "standfirst": "Thirty-four of sixty-three backed them to beat Switzerland outright. Alistair was the only one who saw the shootout coming too."
+  },
+  {
     "slug": "goodnight-usa",
     "type": "goodnight",
     "flag": "🇺🇸",
