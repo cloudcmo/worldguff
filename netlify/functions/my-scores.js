@@ -458,7 +458,10 @@ exports.handler = async (event) => {
         bonus,
       };
     })
-    .sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
+    // Most recent match first — the Me page leads with what just happened,
+    // not the tournament opener (which stops mattering to look at once
+    // you're 90 matches in). Changed 8 Jul 2026, was chronological ascending.
+    .sort((a, b) => new Date(b.kickoff_utc) - new Date(a.kickoff_utc));
 
   // ── Me page: general predictions table ──────────────────────────────
   // ALL general predictions (not just locked ones) so the page always
