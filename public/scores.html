@@ -214,9 +214,6 @@
     </div>
   </div>
 
-  <!-- Notifications toggle (rendered only when supported + enabled server-side) -->
-  <div id="notify-card"></div>
-
   <!-- Main content (sections appended here) -->
   <div id="main-content"><div class="spinner"></div></div>
 
@@ -225,9 +222,6 @@
     <span class="cal-promo-text">📅 <strong>Fixtures in your calendar</strong> — every match, scores after full-time</span>
     <span class="cal-promo-cta">Subscribe →</span>
   </a></div>
-
-  <!-- Notifications card drops here once switched on or tucked away -->
-  <div id="notify-card-bottom"></div>
 
 </main>
 
@@ -809,7 +803,6 @@ function triggerGuffDownload(canvas) {
 }
 
 load();
-initNotify("notify-card", "notify-card-bottom");
 </script>
 </body>
 </html>
