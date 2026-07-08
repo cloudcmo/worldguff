@@ -146,18 +146,18 @@ function buildNav() {
         { href: "/stats.html",       name: "stats",       label: "📊 Stats" },
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/goodnight.html",     name: "archive",     label: "🌙 Goodnight" },
-        // Mobile menu only — a prompt to install the PWA + enable notifications.
+        { href: "https://guffbot.co.uk/calendar.html", name: "calendar", label: "📅 Calendar" },
+        // Mobile menu only — a prompt to install the PWA.
         { href: "/add-to-home.html", name: "add-to-home", label: "📲 Get the app", mobileOnly: true },
         ...(user.is_admin
           ? [{ href: "/admin.html", name: "admin", label: "⚙️ Admin" }]
           : []),
-        { href: "https://worldguff.teemill.com/", label: "👕 T-shirts", mobileLabel: "👕 World Guff T-shirts", external: true },
       ]
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/goodnight.html",     name: "archive",     label: "🌙 Goodnight" },
+        { href: "https://guffbot.co.uk/calendar.html", name: "calendar", label: "📅 Calendar" },
         { href: "/login.html",       name: "login",       label: "Login" },
-        { href: "https://worldguff.teemill.com/", label: "👕 T-shirts", mobileLabel: "👕 World Guff T-shirts", external: true },
       ];
 
   // Render one link's <a>. Two per-surface tweaks for external links:
@@ -165,8 +165,9 @@ function buildNav() {
   //     version in the roomy burger panel (mobileLabel).
   //   - the ↗ "leaves-the-site" arrow is shown ONLY in the burger panel; on
   //     the desktop bar it pushed the label onto a third wrapped line.
-  // Current external nav item: the T-shirt shop. (Pub Quiz used to live
-  // here too but moved to the site-wide footer to keep the bar uncluttered.)
+  // No external items currently live in the main nav — Pub Quiz and
+  // T-shirts both moved to the site-wide footer to keep the bar uncluttered
+  // — but the branch is kept below for whenever one returns.
   const renderLink = (l, isMobile) => {
     const label = (isMobile && l.mobileLabel) ? l.mobileLabel : l.label;
     if (l.external) {
@@ -559,10 +560,10 @@ window.ecSubmit = async function() {
 };
 
 // ── Site footer ───────────────────────────────────────────────────────
-// Auto-injected on every page. Three quiet links — Archive, About,
-// Feedback — plus a small copyright/version line. Sits at the bottom of
-// the page flow, deliberately understated so it doesn't compete with
-// the content above.
+// Auto-injected on every page. A row of quiet links — Faves, Scotland,
+// About, Feedback, Pub Quiz, T-shirts, Stop notifications — plus a small
+// copyright/version line. Sits at the bottom of the page flow, deliberately
+// understated so it doesn't compete with the content above.
 //
 // Visual treatment matches the masthead vocabulary: Special Elite for
 // the link row, muted opacity, restrained spacing. Footer is single-row
@@ -576,6 +577,11 @@ const FOOTER_LINKS = [
   { href: "/about.html",   label: "ℹ️ About" },
   { href: "mailto:worldguff@kidaxo.resend.app?subject=World%20Guff%20feedback", label: "✉️ Feedback" },
   { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", external: true },
+  { href: "https://worldguff.teemill.com/", label: "👕 T-shirts", external: true },
+  // No opt-IN control lives in the UI any more (the notify-card lozenges were
+  // retired) — this is purely an escape hatch for anyone already subscribed
+  // from earlier in the tournament. See stopNotifications() below.
+  { label: "🔕 Stop notifications", action: "stopNotifications" },
 ];
 
 function injectFooter() {
@@ -641,6 +647,9 @@ function injectFooter() {
   footer.className = "site-footer";
   const linkHTML = FOOTER_LINKS
     .map((l) => {
+      if (l.action) {
+        return `<a href="#" class="site-footer-link" onclick="${l.action}();return false;">${l.label}</a>`;
+      }
       const cls = l.external
         ? "site-footer-link site-footer-external"
         : "site-footer-link";
@@ -678,162 +687,30 @@ if (document.readyState === "loading") {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
-   Push notifications toggle (shared by Live Match + My Scores).
+   Push notifications — footer escape hatch only.
 
-   initNotify(containerId) renders a "🔔 Post-match notifications" lozenge into
-   the given element. The server config is fetched once and cached, so it's
-   cheap to call again after a page re-render (e.g. the live page re-rendering
-   on each poll). Stays hidden until VAPID keys are configured server-side.
+   The promotional "🔔 Post-match notifications" lozenges (formerly rendered
+   into #notify-card / #lm-notify-top etc. via initNotify()) have been
+   retired site-wide — there's no opt-IN control left in the UI. This is
+   the one remaining control: a quiet footer link, wired up in FOOTER_LINKS
+   above, that lets anyone already subscribed from earlier in the tournament
+   switch it off on this device.
    ──────────────────────────────────────────────────────────────────────── */
-function _urlBase64ToUint8Array(base64String) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(base64);
-  const arr = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-  return arr;
-}
-
-let _pushCfg = undefined; // undefined = not fetched, null = fetch failed
-let _notifySlots = null;  // { topId, bottomId } — remembered for re-placement
-
-// Per-device flag: the user tucked the (off) card away to the page foot.
-function notifyDismissed() {
-  try { return localStorage.getItem("wg_notify_demoted") === "1"; } catch (e) { return false; }
-}
-function setNotifyDismissed(v) {
-  try { v ? localStorage.setItem("wg_notify_demoted", "1") : localStorage.removeItem("wg_notify_demoted"); } catch (e) {}
-}
-
-// initNotify(topId, bottomId): renders the "🔔 Post-match notifications"
-// lozenge. It only sits in the prominent top slot while notifications are OFF
-// and the user hasn't tucked it away; once ON (or tucked) it drops to the
-// bottom slot. Passing a single id keeps the old single-slot behaviour.
-async function initNotify(topId, bottomId) {
-  bottomId = bottomId || topId;
-  _notifySlots = { topId, bottomId };
-  const topEl = document.getElementById(topId);
-  const botEl = bottomId === topId ? topEl : document.getElementById(bottomId);
-  if (!topEl && !botEl) return;
-  const clearBoth = () => { if (topEl) topEl.innerHTML = ""; if (botEl && botEl !== topEl) botEl.innerHTML = ""; };
-
-  const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  if (!supported) {
-    // iOS only allows web push for the installed PWA. Show the hint in the top
-    // slot (informational, not a live toggle); clear the bottom.
-    if (botEl && botEl !== topEl) botEl.innerHTML = "";
-    if (topEl) topEl.innerHTML = `<div class="notify-card"><div class="notify-text"><strong>🔔 Post-match notifications</strong><br><span class="notify-sub">Add World Guff to your home screen to get post-match pings. <a href="/add-to-home">How →</a></span></div></div>`;
+async function stopNotifications() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    toast("Push notifications aren't supported in this browser", "error");
     return;
   }
-  if (_pushCfg === undefined) {
-    try { _pushCfg = await api("/push-subscribe"); } catch (e) { _pushCfg = null; }
-  }
-  if (!_pushCfg || !_pushCfg.vapid_ready || !_pushCfg.public_key) { clearBoth(); return; }
-  placeNotify(!!_pushCfg.subscribed);
-}
-
-// Decide which slot the card belongs in and render it there, clearing the
-// other. Bottom when ON or tucked away; top (prominent) otherwise.
-function placeNotify(on) {
-  if (!_notifySlots) return;
-  const { topId, bottomId } = _notifySlots;
-  const atBottom = on || notifyDismissed();
-  const targetId = atBottom ? bottomId : topId;
-  const otherId = atBottom ? topId : bottomId;
-  if (otherId !== targetId) {
-    const other = document.getElementById(otherId);
-    if (other) other.innerHTML = "";
-  }
-  renderNotify(targetId, on, atBottom);
-}
-
-function renderNotify(containerId, on, atBottom) {
-  const card = document.getElementById(containerId);
-  if (!card) return;
-  // The × (tuck away) only shows when the card is OFF and still prominent.
-  const showClose = !on && !atBottom;
-  card.innerHTML = `
-    <div class="notify-card ${on ? "on" : ""}${atBottom ? " is-tucked" : ""}">
-      <div class="notify-text">
-        <strong>🔔 Post-match notifications</strong><br>
-        <span class="notify-sub">${on
-          ? "On — your points & league position land after each match."
-          : "Get your Guff points and league position the moment a match ends."}</span>
-      </div>
-      <div class="notify-actions">
-        <button class="btn notify-btn" id="${containerId}-btn">${on ? "Turn off" : "Turn on"}</button>
-        ${on ? `<button class="btn notify-test" id="${containerId}-test">Send a test</button>` : ""}
-      </div>
-      ${showClose ? `<button class="notify-close" id="${containerId}-close" aria-label="Move to bottom of page" title="Tuck away">×</button>` : ""}
-    </div>`;
-  const btn = document.getElementById(containerId + "-btn");
-  if (btn) btn.onclick = on ? () => disableNotify(containerId) : () => enableNotify(containerId);
-  const test = document.getElementById(containerId + "-test");
-  if (test) test.onclick = () => testNotify(test);
-  const close = document.getElementById(containerId + "-close");
-  if (close) close.onclick = () => { setNotifyDismissed(true); placeNotify(on); };
-}
-
-async function testNotify(btn) {
-  btn.disabled = true;
-  const label = btn.textContent;
-  btn.textContent = "…";
-  try {
-    const res = await api("/push-subscribe", { method: "POST", body: JSON.stringify({ test: true }) });
-    if (res && res.ok) toast("Test sent — check your notifications 🔔");
-    else {
-      const detail = (res && res.reason) || JSON.stringify(res && res.result);
-      const kp = res && res.key_pair ? ` [keys: ${res.key_pair}]` : "";
-      toast("Test not delivered: " + detail + kp, "error");
-    }
-  } catch (e) {
-    toast("Test failed: " + e.message, "error");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = label;
-  }
-}
-
-async function enableNotify(containerId) {
-  const btn = document.getElementById(containerId + "-btn");
-  if (btn) { btn.disabled = true; btn.textContent = "…"; }
-  try {
-    const perm = await Notification.requestPermission();
-    if (perm !== "granted") { toast("Notifications are blocked in your browser settings", "error"); placeNotify(false); return; }
-    const reg = await navigator.serviceWorker.register("/sw.js");
-    await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: _urlBase64ToUint8Array(_pushCfg.public_key),
-      });
-    }
-    await api("/push-subscribe", { method: "POST", body: JSON.stringify({ subscription: sub.toJSON ? sub.toJSON() : sub }) });
-    if (_pushCfg) _pushCfg.subscribed = true;
-    toast("Notifications on 🔔");
-    placeNotify(true);  // drops the card to the bottom slot
-  } catch (e) {
-    toast("Couldn't enable notifications: " + e.message, "error");
-    placeNotify(false);
-  }
-}
-
-async function disableNotify(containerId) {
-  const btn = document.getElementById(containerId + "-btn");
-  if (btn) { btn.disabled = true; btn.textContent = "…"; }
   try {
     const reg = await navigator.serviceWorker.getRegistration();
     const sub = reg && (await reg.pushManager.getSubscription());
-    if (sub) {
-      await api("/push-subscribe", { method: "DELETE", body: JSON.stringify({ endpoint: sub.endpoint }) });
-      await sub.unsubscribe();
-    }
-    if (_pushCfg) _pushCfg.subscribed = false;
-    toast("Notifications off");
-    placeNotify(false);  // back up to the top slot unless tucked away
+    if (!sub) { toast("You're not subscribed on this device"); return; }
+    await api("/push-subscribe", { method: "DELETE", body: JSON.stringify({ endpoint: sub.endpoint }) });
+    await sub.unsubscribe();
+    toast("Notifications turned off");
   } catch (e) {
     toast("Couldn't turn off notifications: " + e.message, "error");
-    placeNotify(true);
   }
 }
+// Exposed for the footer link's inline onclick.
+window.stopNotifications = stopNotifications;

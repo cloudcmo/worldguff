@@ -697,40 +697,6 @@
     .lm-countdown-broadcaster .bc-itv  { color: var(--vfd-orange); font-weight: 700; }
     .lm-countdown-broadcaster .bc-muted { color: var(--ink-mute); }
 
-    /* ── Pub Quiz Daily cross-promo lozenge ─────────────────── */
-    /* Shown beneath the countdown while we wait for the next match.
-       GuffBot in full authoritarian mode, plugging the sister game.
-       Tinted mustard to match the countdown theme it sits under. */
-    a.lm-pqd-lozenge {
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
-      max-width: 460px;
-      margin: 1.25rem auto 0;
-      padding: 0.85rem 1rem;
-      background: rgba(245, 165, 36, 0.06);
-      border: 1px solid var(--mustard);
-      border-radius: var(--r-card);
-      box-shadow: 0 0 16px rgba(245, 165, 36, 0.12);
-      text-decoration: none;
-      cursor: pointer;
-      text-align: left;
-      transition: background 0.15s ease, box-shadow 0.15s ease;
-    }
-    a.lm-pqd-lozenge:hover {
-      background: rgba(245, 165, 36, 0.12);
-      box-shadow: 0 0 22px rgba(245, 165, 36, 0.22);
-    }
-    .lm-pqd-bot { font-size: 1.7rem; flex-shrink: 0; }
-    .lm-pqd-copy {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      line-height: 1.5;
-      color: var(--ink);
-      letter-spacing: 0.02em;
-    }
-    .lm-pqd-copy strong { color: var(--mustard); font-weight: 700; }
-
     /* ── Standby view ──────────────────────────────────────── */
     .lm-standby-card {
       background: var(--bg-panel);
@@ -1094,7 +1060,6 @@ function rerenderCurrent() {
   } else {
     return;
   }
-  initNotify("lm-notify-top", "lm-notify-bottom");
 }
 
 // Apply a reaction toggle to the in-memory data, re-render immediately, then
@@ -1436,9 +1401,7 @@ function renderLive(data) {
   }
   return `
     <div class="lm-state-header is-live">${headerText}</div>
-    <div id="lm-notify-top"></div>
     ${data.matches.map(m => renderLiveMatch(m, data.last_sync_at, n > 1)).join("")}
-    <div id="lm-notify-bottom"></div>
   `;
 }
 
@@ -1500,12 +1463,6 @@ function renderMyPredCountdown(f) {
   return `<a class="lm-cd-pred is-empty" href="/predictions.html"><span class="lm-yp-label">No prediction yet</span><span class="lm-cd-pred-cta">tap to predict ›</span></a>`;
 }
 
-const PQD_LOZENGE_HTML = `
-    <a href="https://pubquizdaily.com" class="lm-pqd-lozenge" target="_blank" rel="noopener">
-      <span class="lm-pqd-bot">🤖</span>
-      <span class="lm-pqd-copy">Human, if your chimp brain requires stimulation, then you are to go to re-education camp and play my fully compliant other game, <strong>Pub Quiz Daily</strong>.</span>
-    </a>`;
-
 function renderCountdown(data) {
   // next_matches = every fixture in the next 24h. Fall back to the single
   // next_match for older API responses.
@@ -1516,8 +1473,6 @@ function renderCountdown(data) {
   const primary = matches[0];
   const rest = matches.slice(1);
 
-  // The PQD plug always sits directly under the immediate next match;
-  // any later fixtures stack below it.
   const restHTML = rest.length ? `
     <div class="lm-cd-subhead">Also in the next 24 hours</div>
     <div class="lm-cd-more">${rest.map(countdownCard).join("")}</div>
@@ -1525,11 +1480,8 @@ function renderCountdown(data) {
 
   return `
     <div class="lm-state-header is-countdown">Next Dose of Football</div>
-    <div id="lm-notify-top"></div>
     ${countdownCard(primary)}
-    ${PQD_LOZENGE_HTML}
     ${restHTML}
-    <div id="lm-notify-bottom"></div>
   `;
 }
 
@@ -1630,7 +1582,6 @@ async function pollScores() {
 
     if (changed) {
       document.getElementById("lm-content").innerHTML = renderLive(currentData);
-      initNotify("lm-notify-top", "lm-notify-bottom"); // re-render the toggle after the in-place update
     }
     if (anyMissing && (liveStatus.live || []).length > 0) {
       // A match we're showing dropped out of a HEALTHY live array — it really
@@ -1713,7 +1664,6 @@ async function loadState() {
     content.innerHTML = renderStandby();
     stateTimer = setInterval(loadState, STATE_POLL_MS);
   }
-  initNotify("lm-notify-top", "lm-notify-bottom"); // (re)render the notifications toggle if present
 }
 
 document.addEventListener("visibilitychange", () => {
