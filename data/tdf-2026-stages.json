@@ -327,7 +327,76 @@
     "distance_km": 158,
     "type": "sprint",
     "notes": "A rare pure bunch-sprint opportunity, tucked in just before the high Pyrenees.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Olav Kooij",
+          "team": "Decathlon CMA CGM",
+          "time": "3:29:07"
+        },
+        {
+          "pos": 2,
+          "rider": "Max Kanter",
+          "team": "XDS Astana Team",
+          "time": "+0\""
+        },
+        {
+          "pos": 3,
+          "rider": "Tim Merlier",
+          "team": "Soudal Quick-Step",
+          "time": "+0\""
+        },
+        {
+          "pos": 4,
+          "rider": "Huub Artz",
+          "team": "Lotto-Intermarché",
+          "time": "+0\""
+        },
+        {
+          "pos": 5,
+          "rider": "Jasper Philipsen",
+          "team": "Alpecin-Premier Tech",
+          "time": "+0\""
+        },
+        {
+          "pos": 6,
+          "rider": "Biniam Girmay",
+          "team": "NSN Cycling Team",
+          "time": "+0\""
+        },
+        {
+          "pos": 7,
+          "rider": "Mads Pedersen",
+          "team": "Lidl-Trek",
+          "time": "+0\""
+        },
+        {
+          "pos": 8,
+          "rider": "Milan Fretin",
+          "team": "Cofidis",
+          "time": "+0\""
+        },
+        {
+          "pos": 9,
+          "rider": "Anthony Turgis",
+          "team": "TotalEnergies",
+          "time": "+0\""
+        },
+        {
+          "pos": 10,
+          "rider": "Søren Wærenskjold",
+          "team": "Uno-X Mobility",
+          "time": "+0\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Torstein Træen (Uno-X Mobility)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Alex Baudin (EF Education-EasyPost)",
+        "white": "Mathias Vacek (Lidl-Trek)"
+      }
+    },
     "country": "FR"
   },
   {
