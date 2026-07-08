@@ -1,6 +1,13 @@
 const { getRange, toObjects, isTrue, respond } = require("./_sheets");
 const Guffbot = require("./guffbot.js");
 const { stageBaselines, isDoublePoints } = require("./_scoring");
+const {
+  londonDateKey,
+  guffDayKey,
+  guffDayLabel,
+  guffDayWeekday,
+  currentGuffDayKey,
+} = require("./_guffday");
 
 // Optional auth — if a valid token is present we add per-user rivals data.
 // If not, the public response (yesterday + upcoming) still works fine.
@@ -9,59 +16,6 @@ try {
   ({ verifyToken } = require("./_auth"));
 } catch (e) {
   verifyToken = () => null;
-}
-
-// ── Date helpers (London-local for grouping) ────────────────────────
-function londonDateKey(utcStr) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(new Date(utcStr));
-  const y = parts.find((p) => p.type === "year").value;
-  const m = parts.find((p) => p.type === "month").value;
-  const d = parts.find((p) => p.type === "day").value;
-  return `${y}-${m}-${d}`;
-}
-
-// ── Guff-day boundary (07:00 UK time) ───────────────────────────────
-// A "guff day" runs from 07:00 UK on calendar day N to 06:59 UK on
-// calendar day N+1, so a match kicking off at 02:00 or 05:00 UK Friday
-// belongs to Thursday's guff day. We achieve this by shifting the time
-// back 7 hours before extracting the London-local date.
-const GUFF_DAY_OFFSET_HOURS = 7;
-
-function guffDayKey(utcStr) {
-  const shifted = new Date(new Date(utcStr).getTime() - GUFF_DAY_OFFSET_HOURS * 3600 * 1000);
-  return londonDateKey(shifted.toISOString());
-}
-
-// The label shown to users — e.g. "Thursday, 11 June" — should reflect the
-// guff day, not the calendar day. We pick a representative timestamp inside
-// the guff day (12:00 UK on the shifted date) and format that.
-function guffDayLabel(guffDayKeyStr) {
-  // guffDayKeyStr is "YYYY-MM-DD" already in London-local terms.
-  // Build a noon-UTC timestamp for that date; noon is safely inside the
-  // London day regardless of BST/GMT.
-  const noonUtc = `${guffDayKeyStr}T12:00:00Z`;
-  return new Date(noonUtc).toLocaleDateString("en-GB", {
-    timeZone: "Europe/London",
-    weekday: "long", day: "numeric", month: "long",
-  });
-}
-
-// Short weekday name for "Up Next: Saturday" style labels.
-function guffDayWeekday(guffDayKeyStr) {
-  const noonUtc = `${guffDayKeyStr}T12:00:00Z`;
-  return new Date(noonUtc).toLocaleDateString("en-GB", {
-    timeZone: "Europe/London",
-    weekday: "long",
-  });
-}
-
-// What's the current guff day right now? Same shift as guffDayKey.
-function currentGuffDayKey() {
-  const nowShifted = new Date(Date.now() - GUFF_DAY_OFFSET_HOURS * 3600 * 1000);
-  return londonDateKey(nowShifted.toISOString());
 }
 
 function londonDateLabel(utcStr) {
@@ -481,6 +435,75 @@ exports.handler = async (event) => {
     form: buildStreakRecord("result"),     // most correct results (exact or not) in a row
     unlucky: buildStreakRecord("wrong"),   // most wrong results in a row
   };
+
+  // ── Persons of Interest: cumulative points history (auth only) ─────────
+  // Powers a line chart on the Stats page: the viewer's cumulative points
+  // by guff day, plotted against the same series for the people they've
+  // favourited (or, if they haven't favourited anyone yet, the current
+  // leader — so the chart is never just empty). This never spoils future
+  // predictions: it's entirely retrospective, points already awarded on
+  // matches already played, grouped by the day they landed.
+  //
+  // Built from predsByPlayer (already sorted by kickoff ascending), so no
+  // extra Sheets reads. Additive field only — every other response field
+  // is unchanged, since archive snapshots and other pages depend on this
+  // payload's existing shape.
+  let poiHistory = null;
+  if (user) {
+    const myFavouriteIds = favourites
+      .filter((f) => f.player_id === user.player_id)
+      .map((f) => f.favourite_player_id)
+      .filter((pid) => playerById[pid]);
+
+    let comparisonIds = myFavouriteIds;
+    if (!comparisonIds.length) {
+      const leader = standingsNow.find((s) => s.player_id !== user.player_id);
+      comparisonIds = leader ? [leader.player_id] : [];
+    }
+
+    const seriesIds = [user.player_id, ...comparisonIds].filter(
+      (pid, i, arr) => playerById[pid] && arr.indexOf(pid) === i
+    );
+
+    // Union of every guff day that had at least one scored match, across
+    // the whole field — so every player's line is plotted on the same
+    // day axis, with flat stretches on days they had nothing on.
+    const allDayKeys = new Set();
+    for (const fx of Object.values(scoredFixtures)) {
+      allDayKeys.add(guffDayKey(fx.kickoff_utc));
+    }
+    const dayKeys = [...allDayKeys].sort();
+
+    if (dayKeys.length > 0) {
+      const series = seriesIds.map((pid) => {
+        const byDay = {};
+        for (const pp of predsByPlayer[pid] || []) {
+          const k = guffDayKey(pp.kickoff_utc);
+          byDay[k] = (byDay[k] || 0) + pp.points_awarded;
+        }
+        let running = 0;
+        const points = dayKeys.map((k) => {
+          running += byDay[k] || 0;
+          return running;
+        });
+        const player = playerById[pid];
+        return {
+          player_id: pid,
+          screen_name: player ? player.screen_name : "Someone",
+          is_you: pid === user.player_id,
+          is_fallback_leader: !myFavouriteIds.length && pid !== user.player_id,
+          points,
+        };
+      });
+
+      poiHistory = {
+        day_keys: dayKeys,
+        day_labels: dayKeys.map((k) => guffDayWeekday(k).slice(0, 3) + " " + k.slice(8, 10)),
+        series,
+        used_fallback_leader: !myFavouriteIds.length,
+      };
+    }
+  }
 
   // Helper to build a per-player context object the lookahead can hand
   // to the editorial layer. Always safe to call — defaults sensibly
@@ -989,6 +1012,7 @@ exports.handler = async (event) => {
     favourites_table: favouritesTable,
     standings_context: standingsContext,
     streak_records: streakRecords,
+    poi_history: poiHistory,
     has_anything: !!(yesterday || upcoming),
   }, cacheHeaders);
 };
