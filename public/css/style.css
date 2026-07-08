@@ -1789,11 +1789,14 @@ html.ath-dismissed .ath-promo-wrap { display: none !important; }
   .ath-promo-cta { font-size: 0.66rem; }
 }
 
-/* ── Calendar subscribe lozenge (.cal-promo) ────────────────────
-   Phosphor-green sibling of the mustard .ath-promo. Used by the
-   "Fixtures in your calendar" block at the foot of leaderboard / scores /
-   stats. Visible to everyone (not mobile-gated) — unlike the add-to-home
-   promo, subscribing to the calendar is just as useful on desktop. */
+/* ── Lozenge link (.cal-promo) ───────────────────────────────────
+   Phosphor-green sibling of the mustard .ath-promo. The "Fixtures in
+   your calendar" lozenges that used to sit at the foot of leaderboard /
+   scores / stats were removed 8 Jul 2026 once /calendar moved into the
+   main nav (buildNav in app.js) — advertising it separately on every
+   page was redundant. The class lives on because leaderboard.html still
+   uses it for the opt-in "1980s mode" (Ceefax skin) lozenge. Visible to
+   everyone (not mobile-gated) — unlike the add-to-home promo. */
 .cal-promo-wrap {
   max-width: 580px;
   margin: 2.5rem auto 0;
