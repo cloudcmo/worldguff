@@ -24,75 +24,17 @@
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--ink);
-      margin: 0.5rem 0 1.5rem;
+      margin: 0.5rem 0 0.35rem;
       padding-bottom: 0.6rem;
       border-bottom: 2px solid var(--line);
     }
-
-    /* ── Games-played strip (one clear line per match) ────────── */
-    .games-strip {
-      margin-bottom: 1.4rem;
-      border-left: 3px solid var(--peach);
-      background: var(--bg-panel);
-      border-radius: 0 var(--r-tight) var(--r-tight) 0;
-      overflow: hidden;
-    }
-    .games-strip.upcoming { border-left-color: var(--mustard); }
-    .games-strip-row {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.5rem 0.85rem;
+    .stats-sub {
       font-family: var(--font-mono);
-      font-size: 0.92rem;
-      color: var(--ink);
-      border-bottom: 1px dashed var(--line);
-    }
-    .games-strip-row:last-child { border-bottom: none; }
-    .gs-flag { font-size: 1.1rem; flex-shrink: 0; }
-    .gs-team { font-weight: 600; }
-    .gs-team.right { flex: 1; text-align: left; }
-    .gs-team.left { flex: 1; text-align: right; }
-    .gs-score {
-      flex-shrink: 0;
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 1rem;
-      color: var(--vfd-orange);
-      padding: 0.1rem 0.55rem;
-      background: var(--bg-recess);
-      border: 1px solid var(--line);
-      border-radius: var(--r-tight);
-      letter-spacing: 0.05em;
-    }
-    .gs-vs { flex-shrink: 0; color: var(--ink-faint); font-size: 0.78rem; letter-spacing: 0.1em; }
-    .gs-time { flex-shrink: 0; color: var(--mustard); font-weight: 700; font-size: 0.85rem; }
-
-    /* ── Compact verdict/today bullets ────────────────────────── */
-    .guff-bullets {
-      list-style: none;
-      padding: 0;
-      margin: 0 0 0.5rem;
-    }
-    .guff-bullet {
-      position: relative;
-      padding: 0.45rem 0 0.45rem 1.2rem;
-      border-bottom: 1px dashed var(--line);
-      font-family: var(--font-mono);
-      font-size: 0.86rem;
-      line-height: 1.55;
+      font-size: 0.78rem;
       color: var(--ink-mute);
+      margin: 0 0 1.4rem;
+      letter-spacing: 0.02em;
     }
-    .guff-bullet:last-child { border-bottom: none; }
-    .guff-bullet::before {
-      content: "▸";
-      position: absolute;
-      left: 0;
-      color: var(--mustard);
-      font-weight: 700;
-    }
-    .guff-bullet strong { color: var(--ink); font-weight: 700; }
-    .guff-bullet em { font-style: normal; color: var(--mustard); font-weight: 700; }
 
     /* ── Golden Guff + cards tables ───────────────────────────── */
     .stat-card {
@@ -154,730 +96,91 @@
     .stat-assists { padding: 0.6rem 1rem; font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-mute); line-height: 1.7; border-top: 1px dashed var(--line); }
     .stat-assists strong { color: var(--ink); }
 
-    /* (Scotland Party-ometer removed — Scotland now has its own page at
-       /scotland.html, which owns all Scotland-progress messaging.) */
+    /* ── Section rule divider ─────────────────────────────────── */
+    .section-rule{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin:1.75rem 0 .9rem;border-top:1px solid var(--line);padding-top:.7rem;display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;flex-wrap:wrap;}
+    .section-rule .banter{font-family:var(--font-mono);font-style:normal;font-size:.66rem;letter-spacing:.01em;text-transform:none;color:var(--ink-faint);}
 
-    /* ── Section header ──────────────────────────────────────── */
-    .section-head {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      margin: 1.5rem 0 1rem;
-    }
-    .section-head .tab-pill {
-      width: 36px;
-      height: 14px;
-      border-radius: var(--r-pill);
-      flex-shrink: 0;
-    }
-    .section-head .tab-pill.lookback { background: var(--peach); }
-    .section-head .tab-pill.lookahead { background: var(--mustard); }
-    .section-head h2 {
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 0.85rem;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--ink);
-      flex: 1;
-    }
-    .section-head .date-tag {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.06em;
-      color: var(--ink-mute);
-      white-space: nowrap;
-    }
+    /* ── Guff Numbers cards (predictability / streaks / snakes) ─────── */
+    .gn-card{background:var(--bg-panel);border:1px solid var(--line);border-radius:var(--r-card);margin-bottom:1.25rem;overflow:hidden;}
+    .gn-head{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;padding:.85rem 1rem;border-bottom:1px solid var(--line);}
+    .gn-head h2{font-family:var(--font-display);font-weight:900;font-size:.9rem;letter-spacing:.1em;text-transform:uppercase;margin:0;color:var(--ink);}
+    .gn-head .sub{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.04em;color:var(--ink-mute);white-space:nowrap;}
+    .gn-body{padding:.5rem 1rem 1rem;}
+    .gn-subhead{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);margin:.9rem 0 .5rem;}
+    .gn-subhead:first-child{margin-top:.3rem;}
 
-    /* ── Editorial headline ─────────────────────────────────── */
-    .editorial {
-      font-family: var(--font-mono);
-      font-size: 1rem;
-      line-height: 1.55;
-      color: var(--ink);
-      padding: 0.8rem 1rem;
-      background: var(--bg-panel);
-      border-left: 3px solid var(--peach);
-      border-radius: 0 var(--r-card) var(--r-card) 0;
-      margin-bottom: 1rem;
-      letter-spacing: 0.01em;
-    }
-    .editorial.lookahead { border-left-color: var(--mustard); }
-    .editorial::before { content: "// "; color: var(--peach); font-weight: 700; }
-    .editorial.lookahead::before { color: var(--mustard); }
-    .editorial em {
-      font-style: normal;
-      font-weight: 700;
-      color: var(--mustard);
-    }
-    .editorial.lookahead em { color: var(--phosphor); }
+    /* Predictability Index — hit-rate bars */
+    .pi-row{margin-bottom:.7rem;}.pi-row:last-child{margin-bottom:.2rem;}
+    .pi-top{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;margin-bottom:.25rem;}
+    .pi-top .match{color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .pi-top .pct{font-family:var(--font-display);font-weight:900;flex-shrink:0;}
+    .pi-tag{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);margin-left:.5rem;}
+    .pi-stage{font-size:.64rem;color:var(--ink-faint);margin-left:.4rem;}
+    .pi-track{height:8px;background:var(--bg-recess);border-radius:4px;overflow:hidden;}
+    .pi-fill{height:100%;border-radius:4px;}
 
-    /* ── Per-match editorial ───────────────────────────────────
-       When an editorial sits directly above a single match preview
-       (set via class="editorial lookahead match-editorial"), pull it
-       closer to the card below so they read as a coupled unit, and
-       add a touch more top spacing to separate from the previous
-       match's block. */
-    .match-editorial {
-      margin-top: 1.25rem;
-      margin-bottom: 0.4rem;
-    }
-    /* Kill the gap between editorial and preview when they're adjacent */
-    .match-editorial + .preview {
-      margin-top: 0;
-    }
+    /* Chalk Rating — single big stat */
+    .chalk-wrap{display:flex;align-items:center;gap:1.1rem;padding:.4rem 0 .7rem;}
+    .chalk-num{font-family:var(--font-display);font-weight:900;font-size:2.4rem;color:var(--phosphor);line-height:1;text-shadow:0 0 12px rgba(108,240,138,.35);flex-shrink:0;}
+    .chalk-text{font-family:var(--font-mono);font-size:.82rem;color:var(--ink-mute);line-height:1.5;}
+    .chalk-text strong{color:var(--ink);}
 
-    /* ── Recap cards ────────────────────────────────────────── */
-    .recap {
-      background: var(--bg-panel);
-      border: 1px solid var(--line);
-      border-radius: var(--r-card);
-      padding: 1rem 1.1rem;
-      margin-bottom: 0.85rem;
-      position: relative;
-    }
-    .recap.shock {
-      border-color: var(--signal-red);
-      background:
-        repeating-linear-gradient(135deg, transparent 0, transparent 18px, rgba(255,59,72,0.04) 18px, rgba(255,59,72,0.04) 19px),
-        var(--bg-panel);
-    }
+    /* Snakes & Ladders */
+    .sl-row{display:flex;align-items:center;gap:.7rem;padding:.55rem 0;border-bottom:1px dashed var(--line);font-size:.86rem;}
+    .sl-row:last-child{border-bottom:none;}
+    .sl-icon{font-size:1.2rem;flex-shrink:0;}
+    .sl-name{flex:1;color:var(--ink);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .sl-move{font-weight:700;font-size:.82rem;font-family:var(--font-mono);flex-shrink:0;}
+    .sl-new{color:var(--ink-mute);font-size:.74rem;flex-shrink:0;text-align:right;}
 
-    .recap-headline {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--ink-mute);
-      margin-bottom: 0.6rem;
-    }
-    .recap-headline .badge-shock {
-      display: inline-block;
-      padding: 0.15rem 0.5rem;
-      background: var(--signal-red);
-      color: var(--ink);
-      border-radius: var(--r-pill);
-      letter-spacing: 0.18em;
-      margin-right: 0.4rem;
-    }
-    .recap-headline .badge-stage {
-      color: var(--mustard);
-    }
+    /* ── Persons of Interest: cumulative line chart ─────────────────── */
+    .poi{background:linear-gradient(160deg,rgba(245,165,36,.12),rgba(245,165,36,.02) 55%),var(--bg-panel-2);border:1px solid var(--mustard);border-radius:var(--r-card);margin-bottom:1.5rem;box-shadow:0 0 22px rgba(245,165,36,.10);overflow:hidden;}
+    .poi-head{padding:.85rem 1rem;border-bottom:1px solid var(--line);}
+    .poi-head h2{font-family:var(--font-display);font-weight:900;font-size:.9rem;letter-spacing:.1em;text-transform:uppercase;margin:0 0 .3rem;color:var(--ink);}
+    .poi-head .sub{font-family:var(--font-mono);font-size:.7rem;color:var(--ink-mute);}
+    .poi-body{padding:.7rem 1rem 1rem;}
+    .poi-chart-wrap{width:100%;}
+    .poi-chart-wrap svg{width:100%;height:auto;display:block;}
+    .poi-axis-label{font-family:var(--font-mono);font-size:8px;fill:var(--ink-faint);}
+    .poi-gridline{stroke:var(--line);stroke-width:1;}
+    .poi-legend{display:flex;flex-wrap:wrap;gap:.5rem .9rem;margin-top:.8rem;padding-top:.7rem;border-top:1px dashed var(--line);}
+    .poi-legend-item{display:flex;align-items:center;gap:.4rem;font-family:var(--font-mono);font-size:.76rem;color:var(--ink);}
+    .poi-swatch{width:.8rem;height:.8rem;border-radius:2px;flex-shrink:0;}
+    .poi-legend-pts{font-family:var(--font-display);font-weight:900;color:var(--ink);}
+    .poi-legend-delta{font-size:.68rem;margin-left:.15rem;}
+    .poi-delta-up{color:var(--phosphor);}
+    .poi-delta-down{color:var(--signal-red);}
+    .poi-you-tag{color:var(--mustard);font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;}
+    .poi-note{font-family:var(--font-mono);font-size:.68rem;color:var(--ink-faint);margin-top:.6rem;font-style:italic;}
+    .poi-empty{padding:1rem 0;font-family:var(--font-mono);font-size:.8rem;color:var(--ink-mute);text-align:center;}
 
-    .recap-score {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 0.85rem;
-      margin-bottom: 0.85rem;
-      padding: 0.55rem;
-      background: var(--bg-recess);
-      border: 1px solid var(--line);
-      border-radius: var(--r-card);
-    }
-    .rs-team {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 0.9rem;
-      letter-spacing: 0.04em;
-      color: var(--ink);
-    }
-    .rs-team.right { flex-direction: row-reverse; text-align: right; justify-content: flex-start; }
-    .rs-team .flag { font-size: 1.4rem; }
-    .rs-team.winner { color: var(--mustard); }
-    .rs-score {
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-    .rs-num {
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 1.7rem;
-      color: var(--vfd-orange);
-      text-shadow: 0 0 10px rgba(255,149,66,0.45);
-      line-height: 1;
-      min-width: 1.3em;
-      text-align: center;
-    }
-    .rs-dash {
-      font-family: var(--font-display);
-      font-size: 1.3rem;
-      color: var(--signal-red);
-      font-weight: 900;
-    }
+    /* ── Best Comebacks ──────────────────────────────────────────── */
+    .cb-row{display:flex;align-items:center;gap:.65rem;padding:.55rem 0;border-bottom:1px dashed var(--line);}
+    .cb-row:last-child{border-bottom:none;}
+    .cb-deficit{flex-shrink:0;font-family:var(--font-display);font-weight:900;font-size:1rem;color:var(--signal-red);background:var(--bg-recess);border:1px solid var(--line);border-radius:var(--r-tight);padding:.15rem .5rem;min-width:2.4rem;text-align:center;}
+    .cb-body{flex:1;min-width:0;}
+    .cb-headline{font-family:var(--font-mono);font-size:.84rem;color:var(--ink);line-height:1.4;}
+    .cb-headline strong{color:var(--phosphor);font-weight:700;}
+    .cb-meta{font-family:var(--font-mono);font-size:.68rem;color:var(--ink-faint);margin-top:.15rem;}
 
-    .recap-stat-line {
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      line-height: 1.5;
-      color: var(--ink-mute);
-      margin-bottom: 0.4rem;
-    }
-    .recap-stat-line strong {
-      color: var(--ink);
-      font-weight: 600;
-    }
-    .recap-stat-line .pct-good { color: var(--phosphor); font-weight: 700; }
-    .recap-stat-line .pct-meh  { color: var(--ink-mute); }
-    .recap-stat-line .pct-bad  { color: var(--signal-red); font-weight: 700; }
+    /* ── Late Goals ──────────────────────────────────────────────── */
+    .lg-row{display:flex;align-items:center;gap:.65rem;padding:.5rem 0;border-bottom:1px dashed var(--line);font-family:var(--font-mono);font-size:.84rem;}
+    .lg-row:last-child{border-bottom:none;}
+    .lg-minute{flex-shrink:0;font-family:var(--font-display);font-weight:900;font-size:.92rem;color:var(--vfd-orange);min-width:3.6rem;text-align:right;}
+    .lg-body{flex:1;min-width:0;}
+    .lg-player{color:var(--ink);font-weight:700;}
+    .lg-meta{color:var(--ink-mute);font-size:.74rem;margin-top:.1rem;}
+    .lg-og{color:var(--ink-faint);font-style:italic;}
 
-    .bullseye-list {
-      margin-top: 0.55rem;
-      padding-top: 0.55rem;
-      border-top: 1px dashed var(--line);
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      color: var(--ink);
-      line-height: 1.5;
-    }
-    .bullseye-list .label {
-      color: var(--phosphor);
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      font-size: 0.7rem;
-      margin-right: 0.45rem;
-    }
-    .bullseye-list .name {
-      display: inline-block;
-      padding: 0.2rem 0.55rem;
-      background: rgba(108, 240, 138, 0.1);
-      border: 1px solid var(--phosphor);
-      color: var(--phosphor);
-      border-radius: var(--r-pill);
-      margin: 0.15rem 0.25rem 0.15rem 0;
-      font-weight: 700;
-      font-size: 0.78rem;
-    }
-
-    /* ── Highlight callouts ─────────────────────────────────── */
-    .callouts {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 0.7rem;
-      margin: 1rem 0 1.5rem;
-    }
-    .callout {
-      background: var(--bg-panel);
-      border: 1px solid var(--line);
-      border-radius: var(--r-card);
-      padding: 0.85rem 1rem;
-      position: relative;
-    }
-    .callout-label {
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      font-weight: 700;
-      margin-bottom: 0.35rem;
-    }
-    .callout-line {
-      font-family: var(--font-display);
-      font-size: 1rem;
-      letter-spacing: 0.04em;
-      color: var(--ink);
-      line-height: 1.3;
-    }
-    .callout-meta {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      letter-spacing: 0.04em;
-      color: var(--ink-mute);
-      margin-top: 0.3rem;
-    }
-    .callout.star    { border-top: 2px solid var(--phosphor); }
-    .callout.star    .callout-label { color: var(--phosphor); }
-    .callout.climber { border-top: 2px solid var(--mustard); }
-    .callout.climber .callout-label { color: var(--mustard); }
-    .callout.faller  { border-top: 2px solid var(--signal-red); }
-    .callout.faller  .callout-label { color: var(--signal-red); }
-    .callout.goalfest { border-top: 2px solid var(--vfd-orange); }
-    .callout.goalfest .callout-label { color: var(--vfd-orange); }
-    .callout.chalk    { border-top: 2px solid var(--peach); }
-    .callout.chalk    .callout-label { color: var(--peach); }
-    .callout.shock    { border-top: 2px solid var(--lavender); }
-    .callout.shock    .callout-label { color: var(--lavender); }
-    .callout.banker   { border-top: 2px solid var(--phosphor); }
-    .callout.banker   .callout-label { color: var(--phosphor); }
-    .callout.swing    { border-top: 2px solid var(--lavender); }
-    .callout.swing    .callout-label { color: var(--lavender); }
-
-    .callout-arrow {
-      display: inline-block;
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 0.95rem;
-      margin-right: 0.3rem;
-    }
-    .callout-arrow.up    { color: var(--phosphor); }
-    .callout-arrow.down  { color: var(--signal-red); }
-
-    /* ── Your Rivals' Day ───────────────────────────────────── */
-    .rivals-section {
-      margin: 1.2rem 0 1.4rem;
-    }
-    .rivals-head {
-      display: flex;
-      align-items: baseline;
-      gap: 0.6rem;
-      margin-bottom: 0.7rem;
-    }
-    .rivals-head .icon {
-      font-family: var(--font-mono);
-      font-size: 0.62rem;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--mustard);
-      font-weight: 700;
-    }
-    .rivals-head .title {
-      font-family: var(--font-display);
-      font-size: 1.05rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--ink);
-    }
-    .rivals-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 0.7rem;
-    }
-    .rival-card {
-      background: var(--bg-panel);
-      border: 1px solid var(--line);
-      border-radius: var(--r-card);
-      padding: 0.85rem 1rem;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-    }
-    /* They beat you — red tint */
-    .rival-card.lost {
-      border-top: 2px solid var(--signal-red);
-      background: linear-gradient(180deg, color-mix(in srgb, var(--signal-red) 6%, var(--bg-panel)) 0%, var(--bg-panel) 30%);
-    }
-    /* You beat them — green tint */
-    .rival-card.won {
-      border-top: 2px solid var(--phosphor);
-      background: linear-gradient(180deg, color-mix(in srgb, var(--phosphor) 6%, var(--bg-panel)) 0%, var(--bg-panel) 30%);
-    }
-    /* Tied — neutral */
-    .rival-card.tied {
-      border-top: 2px solid var(--ink-mute);
-    }
-    .rival-card-row1 {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-    .rival-name {
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 1.05rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--ink);
-      line-height: 1;
-    }
-    .rival-real {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      color: var(--ink-faint);
-      font-weight: 400;
-      text-transform: none;
-      letter-spacing: 0.02em;
-      margin-left: 0.35rem;
-    }
-    .rival-pts {
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 1.4rem;
-      line-height: 1;
-      color: var(--ink);
-    }
-    .rival-card.lost .rival-pts { color: var(--signal-red); }
-    .rival-card.won  .rival-pts { color: var(--phosphor); }
-    .rival-meta {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.04em;
-      color: var(--ink-mute);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .rival-meta .sep { color: var(--ink-faint); }
-    .rival-rank-up    { color: var(--phosphor); }
-    .rival-rank-down  { color: var(--signal-red); }
-    .rival-rank-flat  { color: var(--ink-faint); }
-    .rival-takeaway {
-      font-family: var(--font-display);
-      font-size: 0.92rem;
-      line-height: 1.35;
-      color: var(--ink);
-      letter-spacing: 0.01em;
-      padding-top: 0.4rem;
-      border-top: 1px dashed var(--line);
-    }
-
-    /* ── Preview cards (upcoming) ───────────────────────────── */
-    .preview {
-      background: var(--bg-panel);
-      border: 1px solid var(--line);
-      border-radius: var(--r-card);
-      padding: 1rem 1.1rem;
-      margin-bottom: 0.85rem;
-      position: relative;
-    }
-    .preview.double-points {
-      border-color: var(--signal-red);
-      background:
-        repeating-linear-gradient(135deg, transparent 0, transparent 18px, rgba(255,59,72,0.04) 18px, rgba(255,59,72,0.04) 19px),
-        var(--bg-panel);
-    }
-
-    .preview-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.12em;
-      color: var(--ink-mute);
-      margin-bottom: 0.55rem;
-      text-transform: uppercase;
-    }
-    .preview-meta .stage { color: var(--mustard); }
-    .preview-meta .double-flag {
-      color: var(--signal-red);
-      font-weight: 900;
-      letter-spacing: 0.18em;
-      animation: priority-pulse 1.6s ease-in-out infinite;
-    }
-    .preview-meta .ko-time {
-      font-family: var(--font-display);
-      color: var(--vfd-orange);
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      font-size: 0.85rem;
-      text-shadow: 0 0 6px rgba(255, 149, 66, 0.35);
-    }
-
-    .preview-teams {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 0.85rem;
-      margin-bottom: 0.85rem;
-    }
-    .pv-team {
-      display: flex;
-      align-items: center;
-      gap: 0.55rem;
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 0.95rem;
-      letter-spacing: 0.04em;
-      color: var(--ink);
-    }
-    .pv-team.right { flex-direction: row-reverse; text-align: right; justify-content: flex-start; }
-    .pv-team .flag { font-size: 1.5rem; }
-    .pv-vs {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--ink-faint);
-      letter-spacing: 0.15em;
-    }
-
-    /* Consensus bar — three segments H | D | A */
-    .consensus-bar {
-      display: flex;
-      height: 22px;
-      border-radius: var(--r-pill);
-      overflow: hidden;
-      border: 1px solid var(--line);
-      background: var(--bg-recess);
-      margin-bottom: 0.5rem;
-    }
-    .cb-seg {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      font-weight: 700;
-      color: var(--bg-deep);
-      letter-spacing: 0.04em;
-      transition: flex 0.4s ease;
-      min-width: 0;
-      overflow: hidden;
-      white-space: nowrap;
-    }
-    .cb-seg.home { background: var(--mustard); }
-    .cb-seg.draw { background: var(--lavender); }
-    .cb-seg.away { background: var(--peach); }
-    .cb-seg.zero { background: transparent; flex: 0 !important; }
-
-    .consensus-legend {
-      display: flex;
-      justify-content: space-between;
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.06em;
-      color: var(--ink-mute);
-      margin-bottom: 0.55rem;
-    }
-    .consensus-legend > div { flex: 1; }
-    .consensus-legend > div.home { text-align: left; }
-    .consensus-legend > div.draw { text-align: center; }
-    .consensus-legend > div.away { text-align: right; }
-    .consensus-legend strong { color: var(--ink); font-weight: 600; }
-
-    .preview-aside {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--ink-mute);
-      padding-top: 0.55rem;
-      border-top: 1px dashed var(--line);
-      letter-spacing: 0.02em;
-    }
-    .guffbot-line {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      margin-top: 0.55rem;
-      padding-top: 0.55rem;
-      border-top: 1px dashed var(--line);
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      letter-spacing: 0.02em;
-    }
-    .guffbot-line .guffbot-bot {
-      flex-shrink: 0;
-      font-size: 0.95rem;
-      filter: drop-shadow(0 0 3px rgba(255, 59, 72, 0.4));
-    }
-    .guffbot-line .guffbot-text { color: var(--phosphor); }
-    .guffbot-line .guffbot-vs-crowd { color: var(--ink-mute); }
-    .preview-aside strong { color: var(--ink); }
-    .preview-aside .pop-score {
-      display: inline-block;
-      padding: 0.15rem 0.5rem;
-      background: var(--bg-recess);
-      border: 1px solid var(--line);
-      border-radius: var(--r-tight);
-      color: var(--vfd-orange);
-      font-family: var(--font-display);
-      font-weight: 900;
-      letter-spacing: 0.04em;
-    }
-
-    /* ── Prediction spread (what everyone picked) ───────────── */
-    .spread {
-      padding-top: 0.6rem;
-      margin-top: 0.55rem;
-      border-top: 1px dashed var(--line);
-    }
-    .spread-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-family: var(--font-mono);
-      font-size: 0.64rem;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--ink-mute);
-      margin-bottom: 0.5rem;
-    }
-    .spread-head .coverage { color: var(--ink-faint); letter-spacing: 0.06em; }
-    .spread-row {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      margin-bottom: 0.4rem;
-    }
-    .spread-score {
-      flex-shrink: 0;
-      min-width: 3.1rem;
-      text-align: center;
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 0.92rem;
-      letter-spacing: 0.03em;
-      padding: 0.18rem 0.45rem;
-      background: var(--bg-recess);
-      border: 1px solid var(--line);
-      border-radius: var(--r-tight);
-      color: var(--ink);
-    }
-    .spread-score.top { color: var(--vfd-orange); }
-    .spread-track {
-      flex: 1;
-      height: 13px;
-      background: var(--bg-deep);
-      border: 1px solid var(--line);
-      border-radius: var(--r-pill);
-      overflow: hidden;
-    }
-    .spread-fill {
-      display: block;
-      height: 13px;
-      min-width: 6px;
-      border-radius: var(--r-pill);
-      transition: width 0.4s ease;
-    }
-    .spread-fill.home { background: var(--mustard); }
-    .spread-fill.draw { background: var(--lavender); }
-    .spread-fill.away { background: var(--peach); }
-    .spread-count {
-      flex-shrink: 0;
-      min-width: 1.8rem;
-      text-align: right;
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      color: var(--ink-mute);
-    }
-    .spread-more {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--ink-faint);
-      letter-spacing: 0.04em;
-      margin-top: 0.15rem;
-    }
-    .spread-outlier {
-      margin-top: 0.55rem;
-      padding: 0.45rem 0.65rem;
-      background: rgba(184, 164, 240, 0.07);
-      border: 1px dashed var(--lavender);
-      border-radius: var(--r-tight);
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      color: var(--ink);
-      letter-spacing: 0.01em;
-      line-height: 1.45;
-    }
-    .spread-outlier .bold-score {
-      font-family: var(--font-display);
-      font-weight: 900;
-      color: var(--lavender);
-      letter-spacing: 0.03em;
-    }
-    .spread-coverage-line {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--ink-mute);
-      text-align: right;
-      margin-top: 0.5rem;
-    }
-
-    /* ── Inline preview insights (replaces per-match editorial) ── */
-    .preview-insights {
-      margin: 0.35rem 0;
-      border-top: 1px dashed var(--line);
-      padding-top: 0.45rem;
-    }
-    .preview-insight {
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      color: var(--ink);
-      line-height: 1.55;
-      margin-bottom: 0.15rem;
-    }
-    .preview-insight::before { content: "→ "; color: var(--mustard); font-weight: 700; }
-
-    /* ── Column / editorial format ──────────────────────────── */
-    .guff-col-section {
-      margin-bottom: 2.5rem;
-    }
-    .guff-col-head {
-      display: flex;
-      align-items: baseline;
-      gap: 1rem;
-      border-bottom: 2px solid var(--ink);
-      padding-bottom: 0.45rem;
-      margin-bottom: 1rem;
-    }
-    .guff-col-head h2 {
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 0.9rem;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--ink);
-      flex: 1;
-      margin: 0;
-    }
-    .guff-col-head .date-tag {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      color: var(--ink-mute);
-      white-space: nowrap;
-    }
-
-    /* Compact scores / fixtures strip */
-    .scores-strip {
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      color: var(--ink-mute);
-      margin-bottom: 1.4rem;
-      line-height: 1.7;
-      padding: 0.5rem 0.75rem;
-      border-left: 3px solid var(--line);
-      background: var(--bg-panel);
-      border-radius: 0 var(--r-tight) var(--r-tight) 0;
-    }
-    .strip-score {
-      color: var(--vfd-orange);
-      font-weight: 700;
-    }
-    .strip-time {
-      color: var(--mustard);
-      font-weight: 600;
-    }
-
-    /* Numbered items */
-    .guff-items { }
-    .guff-item {
-      display: grid;
-      grid-template-columns: 2.2rem 1fr;
-      gap: 0 0.6rem;
-      margin-bottom: 1.4rem;
-      align-items: start;
-    }
-    .guff-item-num {
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 1.6rem;
-      color: var(--mustard);
-      line-height: 1;
-      padding-top: 0.08rem;
-      opacity: 0.75;
-    }
-    .guff-item-headline {
-      font-family: var(--font-display);
-      font-weight: 900;
-      font-size: 0.8rem;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
-      color: var(--ink);
-      margin-bottom: 0.3rem;
-    }
-    .guff-item-body {
-      font-family: var(--font-mono);
-      font-size: 0.84rem;
-      line-height: 1.62;
-      color: var(--ink-mute);
-    }
-    .guff-item-body strong { color: var(--ink); font-weight: 700; }
-    .guff-item-body em { font-style: normal; color: var(--mustard); font-weight: 700; }
+    /* ── Penalty Lottery chart ───────────────────────────────────── */
+    .pen-row{display:flex;align-items:center;gap:.6rem;padding:.4rem 0;}
+    .pen-name{flex:0 0 8rem;font-family:var(--font-mono);font-size:.78rem;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .pen-track{flex:1;display:flex;align-items:center;height:16px;position:relative;background:var(--bg-recess);border:1px solid var(--line);border-radius:var(--r-tight);overflow:hidden;}
+    .pen-mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line-strong,var(--line));}
+    .pen-bar{position:absolute;top:1px;bottom:1px;border-radius:2px;}
+    .pen-bar.pos{background:var(--phosphor);}
+    .pen-bar.neg{background:var(--signal-red);}
+    .pen-net{flex:0 0 2.6rem;text-align:right;font-family:var(--font-display);font-weight:900;font-size:.86rem;}
 
     /* ── Empty state ────────────────────────────────────────── */
     .guff-empty {
@@ -887,73 +190,6 @@
       color: var(--ink-mute);
     }
     .guff-empty .icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
-
-    @media (max-width: 480px) {
-      .guff-item { grid-template-columns: 1.8rem 1fr; }
-      .guff-item-num { font-size: 1.3rem; }
-      .rivals-grid { grid-template-columns: 1fr; }
-    }
-    /* ── Persons of Interest: collapsed mini league table ─────── */
-    .poi{background:linear-gradient(160deg,rgba(245,165,36,.12),rgba(245,165,36,.02) 55%),var(--bg-panel-2);border:1px solid var(--mustard);border-radius:var(--r-card);margin-bottom:1.5rem;box-shadow:0 0 22px rgba(245,165,36,.10);overflow:hidden;}
-    .poi-head{display:flex;align-items:center;gap:.6rem;padding:.85rem 1rem;cursor:pointer;user-select:none;}
-    .poi-head h2{font-family:var(--font-display);font-weight:900;font-size:.9rem;letter-spacing:.1em;text-transform:uppercase;margin:0;flex:1;color:var(--ink);}
-    .poi-summary{font-family:var(--font-mono);font-size:.72rem;color:var(--mustard);white-space:nowrap;}
-    .poi-chev{color:var(--ink-mute);font-size:.8rem;transition:transform .2s ease;}
-    .poi.open .poi-chev{transform:rotate(90deg);}
-    .poi-table{display:none;border-top:1px solid var(--line);}
-    .poi.open .poi-table{display:block;}
-    .poi-row{display:flex;align-items:center;gap:.6rem;padding:.5rem 1rem;border-bottom:1px dashed var(--line);font-family:var(--font-mono);font-size:.86rem;}
-    .poi-row:last-child{border-bottom:none;}
-    .poi-row.you{background:rgba(245,165,36,.14);}
-    .poi-pos{width:2.2rem;text-align:right;color:var(--ink-faint);font-weight:700;flex-shrink:0;}
-    .poi-row.you .poi-pos{color:var(--mustard);}
-    .poi-name{flex:1;min-width:0;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    .poi-name .tag{color:var(--ink-faint);font-weight:400;font-size:.72rem;}
-    .poi-pts{flex-shrink:0;font-family:var(--font-display);font-weight:900;font-size:.95rem;color:var(--vfd-orange);min-width:2.6rem;text-align:right;}
-    .poi-move{flex-shrink:0;width:2.9rem;text-align:right;font-weight:700;font-size:.82rem;font-family:var(--font-mono);}
-    .mv-up{color:var(--phosphor);}.mv-down{color:var(--signal-red);}.mv-flat{color:var(--ink-faint);}
-    .poi-foot{padding:.5rem 1rem .7rem;font-family:var(--font-mono);font-size:.68rem;color:var(--ink-mute);}
-
-    /* ── Section rule divider ─────────────────────────────────── */
-    .section-rule{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin:1.75rem 0 .9rem;border-top:1px solid var(--line);padding-top:.7rem;}
-
-    /* ── Guff Numbers cards (wog / pi / sl) ───────────────────── */
-    .gn-card{background:var(--bg-panel);border:1px solid var(--line);border-radius:var(--r-card);margin-bottom:1.25rem;overflow:hidden;}
-    .gn-head{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;padding:.85rem 1rem;border-bottom:1px solid var(--line);}
-    .gn-head h2{font-family:var(--font-display);font-weight:900;font-size:.9rem;letter-spacing:.1em;text-transform:uppercase;margin:0;color:var(--ink);}
-    .gn-head .sub{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.04em;color:var(--ink-mute);white-space:nowrap;}
-    .gn-body{padding:.5rem 1rem 1rem;}
-
-    /* Wisdom of the Guff — stacked split bars */
-    .wog-legend{display:flex;gap:1rem;font-size:.64rem;color:var(--ink-mute);text-transform:uppercase;letter-spacing:.06em;padding:.5rem 0 .8rem;flex-wrap:wrap;}
-    .wog-legend span{display:inline-flex;align-items:center;gap:.3rem;}
-    .wog-sw{width:.7rem;height:.7rem;border-radius:2px;display:inline-block;}
-    .wog-sw.h{background:var(--mustard);}.wog-sw.d{background:var(--line-strong);}.wog-sw.a{background:var(--lavender);}
-    .wog-item{margin-bottom:.95rem;}.wog-item:last-child{margin-bottom:.2rem;}
-    .wog-label{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;margin-bottom:.35rem;}
-    .wog-label .res{color:var(--ink);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    .wog-label .out{color:var(--ink-mute);font-size:.72rem;white-space:nowrap;flex-shrink:0;}
-    .wog-bar{display:flex;height:20px;border-radius:var(--r-tight);overflow:hidden;border:1px solid var(--line);}
-    .wog-seg{display:flex;align-items:center;justify-content:center;font-size:.64rem;color:var(--bg-deep);font-weight:700;min-width:0;overflow:hidden;font-family:var(--font-mono);}
-    .wog-seg.h{background:var(--mustard);}.wog-seg.d{background:var(--line-strong);color:var(--ink);}.wog-seg.a{background:var(--lavender);}
-    .wog-seg.won{box-shadow:inset 0 0 0 2px var(--phosphor);}
-
-    /* Predictability Index — hit-rate bars */
-    .pi-row{margin-bottom:.7rem;}.pi-row:last-child{margin-bottom:.2rem;}
-    .pi-top{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;margin-bottom:.25rem;}
-    .pi-top .match{color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    .pi-top .pct{font-family:var(--font-display);font-weight:900;flex-shrink:0;}
-    .pi-tag{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);margin-left:.5rem;}
-    .pi-track{height:8px;background:var(--bg-recess);border-radius:4px;overflow:hidden;}
-    .pi-fill{height:100%;border-radius:4px;}
-
-    /* Snakes & Ladders */
-    .sl-row{display:flex;align-items:center;gap:.7rem;padding:.55rem 0;border-bottom:1px dashed var(--line);font-size:.86rem;}
-    .sl-row:last-child{border-bottom:none;}
-    .sl-icon{font-size:1.2rem;flex-shrink:0;}
-    .sl-name{flex:1;color:var(--ink);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    .sl-move{font-weight:700;font-size:.82rem;font-family:var(--font-mono);flex-shrink:0;}
-    .sl-new{color:var(--ink-mute);font-size:.74rem;flex-shrink:0;}
   </style>
 </head>
 <body>
@@ -967,7 +203,10 @@
 
 <main class="container">
   <h1 class="stats-page-title">📊 Stats</h1>
+  <p class="stats-sub">The tournament so far — numbers, not spoilers. Nothing here reveals what anyone's predicted for matches still to be played.</p>
 
+  <div id="poi-slot"></div>
+  <div id="guff-numbers-slot"></div>
   <div id="content"><div class="spinner"></div></div>
   <div id="tournament-stats"></div>
 
@@ -988,12 +227,8 @@ function esc(s) {
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
-
-// ── Editorial copy generators ────────────────────────────────
-// Rotated each load for variety.
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
-// ── Helpers ────────────────────────────────────────────────────────────
 function ordinal(n) {
   if (!n) return "—";
   const s = ["th","st","nd","rd"];
@@ -1001,474 +236,126 @@ function ordinal(n) {
   return n + (s[(v-20)%10] || s[v] || s[0]);
 }
 
-function isTopHalf(rank, totalPlayers) {
-  if (!rank || !totalPlayers) return false;
-  return rank <= Math.ceil(totalPlayers / 2);
+// ── Light GuffBot banter — sprinkled under section headers ─────────────
+const BANTER = {
+  poi: ["GuffBot has cross-referenced your trajectory against theirs. The file is thicker than expected.",
+        "Comparative performance surveillance. Now rendered in colour.",
+        "The Ledger remembers every day. This chart just shows its working."],
+  predictability: ["Consensus achieved on some. Consensus embarrassed on others.",
+        "GuffBot rates the crowd's judgement. The crowd has not asked for this.",
+        "Some results were obvious in hindsight. GuffBot insists it knew all along."],
+  snakes: ["Movement logged. Motives remain unclear.",
+        "The board does not care how you got there. Only that you did."],
+  drama: ["Filed under: matches GuffBot briefly considered abandoning.",
+        "Momentum reversed. The paperwork did not keep up."],
+  lategoals: ["Ninety minutes was a suggestion, not a limit.",
+        "GuffBot does not enjoy suspense. GuffBot has learned to tolerate it."],
+  record: ["The Full Tournament Record. Compiled without sentiment.",
+        "Every goal, every card, every gamble. GuffBot forgets nothing."],
+};
+function banterLine(key) {
+  const pool = BANTER[key];
+  return pool ? pick(pool) : "";
+}
+function banter(key) {
+  const line = banterLine(key);
+  return line ? `<span class="banter">🤖 “${esc(line)}”</span>` : "";
 }
 
-// ── Games strips (one clear line per match) ─────────────────────────────
-function renderScoresStrip(matches) {
-  const rows = matches.map(m => `
-    <div class="games-strip-row">
-      <span class="gs-flag">${m.flag_a || "🏴"}</span>
-      <span class="gs-team left">${esc(m.team_a)}</span>
-      <span class="gs-score">${m.score_a}–${m.score_b}</span>
-      <span class="gs-team right">${esc(m.team_b)}</span>
-      <span class="gs-flag">${m.flag_b || "🏴"}</span>
-    </div>`).join("");
-  return `<div class="games-strip">${rows}</div>`;
-}
+// ══════════════════════════════════════════════════════════════════════
+// PERSONS OF INTEREST — cumulative points line chart (you vs favourites)
+// ══════════════════════════════════════════════════════════════════════
+const LINE_COLORS = ["var(--vfd-orange)", "var(--lavender)", "var(--peach)", "var(--mustard)", "var(--signal-red)"];
 
-function renderFixturesStrip(matches) {
-  const rows = matches.map(m => `
-    <div class="games-strip-row">
-      <span class="gs-flag">${m.flag_a || "🏴"}</span>
-      <span class="gs-team left">${esc(m.team_a)}</span>
-      <span class="gs-vs">v</span>
-      <span class="gs-team right">${esc(m.team_b)}</span>
-      <span class="gs-flag">${m.flag_b || "🏴"}</span>
-      <span class="gs-time">${esc(m.kickoff_time)}</span>
-    </div>`).join("");
-  return `<div class="games-strip upcoming">${rows}</div>`;
-}
-
-// ── Item list renderer — compact bullets (headline + brief body) ────────
-function renderItems(items) {
-  return `<ul class="guff-bullets">${items.map(item =>
-    `<li class="guff-bullet"><strong>${esc(item.headline)}</strong> — ${item.body}</li>`
-  ).join("")}</ul>`;
-}
-
-// ── YESTERDAY items ────────────────────────────────────────────────────
-function buildYesterdayItems(d, standings) {
-  const items = [];
-  const total = standings.total_players || 1;
-  const used = new Set();
-
-  function add(headline, body) {
-    if (items.length < 5) items.push({ headline, body });
-  }
-
-  // Top-5 map for cross-referencing bullseyes/recaps with standings
-  const top5Names = new Set((standings.top5 || []).map(p => p.screen_name));
-  const rankByName = {};
-  for (const p of (standings.top5 || [])) rankByName[p.screen_name] = p.rank;
-
-  // 1. SHOCK
-  if (d.shock) {
-    const m = d.shock;
-    const rightCount = m.exact_count + m.result_count;
-    const callers = [...(m.bullseyes || []), ...(m.result_callers || [])];
-    const topCaller = callers.find(n => top5Names.has(n));
-    let callerLine;
-    if (rightCount === 0) {
-      callerLine = "Not one Guffer called it.";
-    } else if (rightCount === 1) {
-      const name = callers[0];
-      const rankStr = rankByName[name] ? `, currently ${ordinal(rankByName[name])}` : "";
-      callerLine = `Only <strong>${esc(name)}</strong>${rankStr} called it.`;
-    } else if (topCaller) {
-      callerLine = `<strong>${rightCount}</strong> of ${total} Guffers called it, including <strong>${esc(topCaller)}</strong>.`;
-    } else {
-      callerLine = `<strong>${rightCount}</strong> of ${total} Guffers called it.`;
-    }
-    used.add(callers[0]);
-    add(
-      `Shock: ${m.team_a} ${m.score_a}–${m.score_b} ${m.team_b}`,
-      `${m.consensus_pct}% of the field backed ${esc(m.consensus_label)}. ${callerLine}`
-    );
-  }
-
-  // 2. STAR OF THE DAY
-  if (d.star && !used.has(d.star.name)) {
-    const s = d.star;
-    used.add(s.name);
-    const moveStr = s.delta > 0
-      ? `Up ${s.delta} place${s.delta !== 1 ? "s" : ""}, now ${ordinal(s.rank_now)}.`
-      : s.delta < 0
-      ? `Down ${Math.abs(s.delta)} place${Math.abs(s.delta) !== 1 ? "s" : ""}, now ${ordinal(s.rank_now)}.`
-      : s.rank_now ? `Holds at ${ordinal(s.rank_now)}.` : "";
-    add(
-      `${s.name}'s day`,
-      `<strong>${s.points_today}</strong> points — the best return of the day. ${moveStr}`
-    );
-  }
-
-  // 3. TABLE STATE
-  if (standings.is_mature && standings.leader) {
-    const L = standings.leader;
-    const R = standings.runner_up;
-    const gap = standings.leader_gap;
-    const top5 = standings.top5 || [];
-    const spread5 = top5.length >= 5 ? top5[0].points - top5[4].points : gap;
-
-    if (!used.has(L.screen_name)) {
-      used.add(L.screen_name);
-      if (gap === 0 && R) {
-        add(
-          `Deadlock at the top`,
-          `<strong>${esc(L.screen_name)}</strong> and <strong>${esc(R.screen_name)}</strong> are tied on ${L.points} points.`
-        );
-      } else if (gap >= 10) {
-        add(
-          `${esc(L.screen_name)} pulling away`,
-          `The lead is now <strong>${gap} points</strong>. ${R ? `<strong>${esc(R.screen_name)}</strong> is the nearest challenger.` : ""}`
-        );
-      } else if (gap <= 3 && R) {
-        add(
-          `${esc(R.screen_name)} closing in`,
-          `Just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> separates <strong>${esc(L.screen_name)}</strong> from <strong>${esc(R.screen_name)}</strong>. The title race is entirely alive.`
-        );
-      } else {
-        add(
-          `The table`,
-          `<strong>${esc(L.screen_name)}</strong> leads by ${gap}. ${top5.length >= 5 ? `Five Guffers are within <strong>${spread5}</strong> points of the top.` : ""}`
-        );
-      }
-    }
-  }
-
-  // 4. EXACT SCORE HEROES
-  const allBullseyes = d.matches.flatMap(m => m.bullseyes || []);
-  if (allBullseyes.length > 0 && items.length < 5) {
-    const topBullseye = allBullseyes.find(n => top5Names.has(n) && !used.has(n))
-                     || allBullseyes.find(n => !used.has(n));
-    if (topBullseye) {
-      used.add(topBullseye);
-      const rankStr = rankByName[topBullseye] ? `, ${ordinal(rankByName[topBullseye])} in the table` : "";
-      if (allBullseyes.length === 1) {
-        const match = d.matches.find(m => (m.bullseyes || []).includes(topBullseye));
-        const scoreStr = match ? ` — ${esc(match.team_a)} ${match.score_a}–${match.score_b} ${esc(match.team_b)}` : "";
-        add(
-          `One bullseye`,
-          `<strong>${esc(topBullseye)}</strong>${rankStr} was the only Guffer to nail an exact score${scoreStr}.`
-        );
-      } else {
-        const others = allBullseyes.filter(n => n !== topBullseye);
-        const otherStr = others.length === 1
-          ? ` and <strong>${esc(others[0])}</strong>`
-          : others.length === 2
-          ? `, <strong>${esc(others[0])}</strong> and <strong>${esc(others[1])}</strong>`
-          : ` and ${others.length} others`;
-        add(
-          `${allBullseyes.length} exact scores`,
-          `<strong>${esc(topBullseye)}</strong>${rankStr}${otherStr} called the exact score${allBullseyes.length !== 1 ? " yesterday" : ""}.`
-        );
-      }
-    }
-  }
-
-  // 5. THE MATCH NOBODY GOT
-  const hardest = [...d.matches].sort((a,b) => b.missed_pct - a.missed_pct)[0];
-  if (hardest && hardest.missed_pct >= 60 && items.length < 5) {
-    add(
-      `The one nobody got`,
-      `${esc(hardest.team_a)} ${hardest.score_a}–${hardest.score_b} ${esc(hardest.team_b)}. ${hardest.missed_pct}% of predictions missed the result entirely.`
-    );
-  }
-
-  // 6. GOALFEST
-  if (d.goalfest && items.length < 5) {
-    const m = d.goalfest;
-    const exactStr = m.exact_count > 0
-      ? `${m.exact_count} Guffer${m.exact_count !== 1 ? "s" : ""} called the score.`
-      : "Nobody called the score.";
-    add(
-      `${m.total_goals} goals`,
-      `${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)} delivered the day's most eventful ninety minutes. ${exactStr}`
-    );
-  }
-
-  // 7. BLANKED
-  if (d.zero_count > 0 && items.length < 5) {
-    add(
-      `${d.zero_count} Guffer${d.zero_count !== 1 ? "s" : ""} blanked`,
-      `${d.zero_count === 1 ? "One Guffer" : `${d.zero_count} Guffers`} predicted every match and scored nothing.`
-    );
-  }
-
-  return items;
-}
-
-// ── TODAY items ────────────────────────────────────────────────────────
-function buildTodayItems(d, standings) {
-  const items = [];
-  const total = standings.total_players || 1;
-  const usedPlayers = new Set();
-  const usedMatches = new Set();
-
-  function add(headline, body) {
-    if (items.length < 5) items.push({ headline, body });
-  }
-
-  // 1. SWING MATCH — the one that will decide rankings
-  if (d.swing) {
-    const m = d.swing;
-    usedMatches.add(m.fixture_id);
-    const counts = m.result_counts;
-    const preds = m.predictions_with_context || [];
-    const topH = preds.filter(p => p.pred_result === "H" && isTopHalf(p.rank, total));
-    const topA = preds.filter(p => p.pred_result === "A" && isTopHalf(p.rank, total));
-    let rivalLine = "";
-    if (topH.length > 0 && topA.length > 0) {
-      rivalLine = ` <strong>${esc(topH[0].screen_name)}</strong> has ${esc(m.team_a)}; <strong>${esc(topA[0].screen_name)}</strong> has ${esc(m.team_b)}. One of them is going to have a difficult afternoon.`;
-      usedPlayers.add(topH[0].screen_name);
-      usedPlayers.add(topA[0].screen_name);
-    }
-    add(
-      `The match that splits the room`,
-      `${esc(m.team_a)} v ${esc(m.team_b)}: ${counts.H} backing ${esc(m.team_a)}, ${counts.D} draw, ${counts.A} backing ${esc(m.team_b)}.${rivalLine}`
-    );
-  }
-
-  // 2. WHAT THE LEADER IS BACKING
-  if (standings.is_mature && standings.leader) {
-    const leaderName = standings.leader.screen_name;
-    const leaderPicks = [];
-    for (const m of d.matches) {
-      const preds = m.predictions_with_context || [];
-      const lp = preds.find(p => p.screen_name === leaderName);
-      if (!lp) continue;
-      const pickTeam = lp.pred_result === "H" ? m.team_a : lp.pred_result === "A" ? m.team_b : null;
-      const isContra = pickTeam && m.consensus_label && m.consensus_label !== "Draw" && pickTeam !== m.consensus_label;
-      leaderPicks.push({ match: m, pred: lp, pickTeam, isContra });
-    }
-    if (leaderPicks.length > 0) {
-      usedPlayers.add(leaderName);
-      const contra = leaderPicks.find(p => p.isContra);
-      if (contra) {
-        const { match: m, pred: lp, pickTeam } = contra;
-        add(
-          `${esc(leaderName)} backs the underdog`,
-          `The current leader has <strong>${esc(pickTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — against the crowd, who favour <strong>${esc(m.consensus_label)}</strong>.`
-        );
-      } else {
-        const scoreLines = leaderPicks.slice(0, 2)
-          .map(p => `${esc(p.pickTeam || "a draw")} (${p.pred.pred_a}–${p.pred.pred_b})`).join(" and ");
-        add(
-          `What ${esc(leaderName)} needs`,
-          `The leader is backing ${scoreLines}. A clean sweep today extends the gap. A bad day hands the chasers an opening.`
-        );
-      }
-    }
-  }
-
-  // 3. BANKER — with appropriate scepticism
-  if (d.banker && !usedMatches.has(d.banker.fixture_id)) {
-    const m = d.banker;
-    usedMatches.add(m.fixture_id);
-    const caveat = m.consensus_pct >= 85
-      ? "A consensus this heavy is rarely as safe as it looks."
-      : m.consensus_pct >= 70
-      ? "Confidence is not the same as accuracy."
-      : "A soft majority, no more.";
-    add(
-      `The banker`,
-      `<strong>${m.consensus_pct}%</strong> of Guffers are backing ${esc(m.consensus_label)} in ${esc(m.team_a)} v ${esc(m.team_b)}. ${caveat} Kick-off: ${esc(m.kickoff_time)}.`
-    );
-  }
-
-  // 4. DOUBLE POINTER
-  const dps = d.matches.filter(m => m.double_points);
-  if (dps.length > 0 && items.length < 5) {
-    const dp = dps[0];
-    const submittedLine = dp.coverage_pct < 100
-      ? `${100 - dp.coverage_pct}% of Guffers have not submitted. The window is closing.`
-      : "All predictions are in.";
-    add(
-      `Double points: ${esc(dp.team_a)} v ${esc(dp.team_b)}`,
-      `This fixture carries <strong>double points</strong>. ${submittedLine}`
-    );
-  }
-
-  // 5. TABLE STAKES
-  if (standings.is_mature && standings.leader && items.length < 5) {
-    const L = standings.leader;
-    const gap = standings.leader_gap;
-    const matchWord = d.matches.length === 1 ? "match" : `${d.matches.length} matches`;
-    add(
-      `What's at stake`,
-      `${matchWord.charAt(0).toUpperCase() + matchWord.slice(1)} today, ${gap <= 5 ? `with just <strong>${gap} point${gap !== 1 ? "s" : ""}</strong> between ${esc(L.screen_name)} and ${esc(standings.runner_up ? standings.runner_up.screen_name : "second place")}. This can move quickly.` : `with <strong>${esc(L.screen_name)}</strong> leading by ${gap}. Results today will either entrench the lead or open it up.`}`
-    );
-  }
-
-  // 6. A GENUINE CONTRARIAN FROM TOP HALF (if we have space)
-  if (items.length < 5) {
-    for (const m of d.matches) {
-      if (usedMatches.has(m.fixture_id)) continue;
-      if (m.total_preds < 3) continue;
-      const preds = m.predictions_with_context || [];
-      const dominant = ["H","D","A"].reduce((a,b) =>
-        (m.result_pct[a] >= m.result_pct[b] ? a : b));
-      if (m.result_pct[dominant] < 55) continue;
-      const opp = dominant === "H" ? "A" : "H";
-      const rebels = preds.filter(p =>
-        p.pred_result === opp &&
-        isTopHalf(p.rank, total) &&
-        !usedPlayers.has(p.screen_name)
-      );
-      if (rebels.length === 1) {
-        const r = rebels[0];
-        const oppTeam = opp === "H" ? m.team_a : m.team_b;
-        usedPlayers.add(r.screen_name);
-        add(
-          `${esc(r.screen_name)}'s gamble`,
-          `<strong>${esc(r.screen_name)}</strong> (${ordinal(r.rank)}) has backed <strong>${esc(oppTeam)}</strong> in ${esc(m.team_a)} v ${esc(m.team_b)} — going against ${m.result_pct[dominant]}% of the field. Kick-off decides.`
-        );
-        break;
-      }
-    }
-  }
-
-  return items;
-}
-
-// ── Section renderer ───────────────────────────────────────────────────
-function renderGuffSection(heading, label, stripHtml, items, extra) {
-  const itemsHtml = renderItems(items);
-  return `
-    <div class="guff-col-section">
-      <div class="guff-col-head">
-        <h2>${esc(heading)}</h2>
-        <span class="date-tag">${esc(label)}</span>
-      </div>
-      ${stripHtml}
-      <div class="guff-items">${itemsHtml}</div>
-      ${extra || ""}
-    </div>`;
-}
-
-// ── Rivals Day (personal panel) ────────────────────────────────────────
-function renderRivalsDay(rivals) {
-  const cards = rivals.map((r) => {
-    let cls = "tied";
-    if (r.point_delta > 0) cls = "lost";
-    else if (r.point_delta < 0) cls = "won";
-    let arrow = r.rank_change > 0
-      ? `<span class="rival-rank-up">▲ up ${r.rank_change}</span>`
-      : r.rank_change < 0
-      ? `<span class="rival-rank-down">▼ down ${Math.abs(r.rank_change)}</span>`
-      : `<span class="rival-rank-flat">─ no change</span>`;
-    const realBit = r.real_name ? `<span class="rival-real">${esc(r.real_name)}</span>` : "";
-    const rankBit = r.rank_now ? `now ${ordinal(r.rank_now)}` : "";
-    const bullseyeBit = r.bullseyes_yesterday > 0 ? `<span class="sep">·</span>${r.bullseyes_yesterday} 🎯` : "";
+function renderPOIChart(poi) {
+  if (!poi || !poi.series || !poi.series.length || !poi.day_keys.length) {
     return `
-      <div class="rival-card ${cls}">
-        <div class="rival-card-row1">
-          <div><span class="rival-name">${esc(r.screen_name)}</span>${realBit}</div>
-          <div class="rival-pts">${r.points_yesterday}</div>
+      <div class="poi">
+        <div class="poi-head"><h2>⭐ Persons of Interest</h2><span class="sub">Your cumulative points vs. the people you're tracking</span></div>
+        <div class="poi-body"><div class="poi-empty">No scored matches yet — this fills in once the tournament gets going.</div></div>
+      </div>`;
+  }
+
+  const days = poi.day_keys;
+  const labels = poi.day_labels;
+  const series = poi.series;
+  const maxVal = Math.max(1, ...series.flatMap(s => s.points));
+  const niceMax = Math.ceil(maxVal * 1.1 / 10) * 10 || maxVal + 1;
+
+  const W = 640, H = 240, padL = 32, padR = 12, padT = 12, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const n = days.length;
+  const x = (i) => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+  const y = (v) => padT + plotH - (v / niceMax) * plotH;
+
+  let colorIdx = 0;
+  const linesSvg = series.map(s => {
+    const color = s.is_you ? "var(--phosphor)" : LINE_COLORS[colorIdx++ % LINE_COLORS.length];
+    s._color = color;
+    const pts = s.points.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    const lastX = x(n - 1), lastY = y(s.points[n - 1]);
+    return `
+      <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="${s.is_you ? 3 : 2}" stroke-linejoin="round" stroke-linecap="round" opacity="${s.is_you ? 1 : 0.85}" />
+      <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="${s.is_you ? 4 : 3}" fill="${color}" />`;
+  }).join("");
+
+  // Gridlines at 0 / 33 / 66 / 100% of niceMax
+  const gridSvg = [0, 0.33, 0.66, 1].map(f => {
+    const v = Math.round(niceMax * f);
+    const gy = y(v);
+    return `<line class="poi-gridline" x1="${padL}" y1="${gy.toFixed(1)}" x2="${W - padR}" y2="${gy.toFixed(1)}" />
+      <text class="poi-axis-label" x="${padL - 4}" y="${(gy + 3).toFixed(1)}" text-anchor="end">${v}</text>`;
+  }).join("");
+
+  // X labels — show at most ~6 evenly spaced
+  const labelStep = Math.max(1, Math.ceil(n / 6));
+  let xLabelsSvg = "";
+  for (let i = 0; i < n; i += labelStep) {
+    xLabelsSvg += `<text class="poi-axis-label" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(labels[i])}</text>`;
+  }
+
+  const you = series.find(s => s.is_you);
+  const youPts = you ? you.points[you.points.length - 1] : 0;
+  const legend = [...series].sort((a, b) => b.points[b.points.length - 1] - a.points[a.points.length - 1]).map(s => {
+    const final = s.points[s.points.length - 1];
+    const delta = s.is_you ? null : final - youPts;
+    const deltaHtml = delta === null ? `<span class="poi-you-tag">(you)</span>`
+      : delta === 0 ? `<span class="poi-legend-delta">level</span>`
+      : delta > 0 ? `<span class="poi-legend-delta poi-delta-up">▲${delta} ahead</span>`
+      : `<span class="poi-legend-delta poi-delta-down">▼${Math.abs(delta)} behind</span>`;
+    return `
+      <div class="poi-legend-item">
+        <span class="poi-swatch" style="background:${s._color}"></span>
+        ${esc(s.screen_name)}
+        <span class="poi-legend-pts">${final}</span>
+        ${deltaHtml}
+      </div>`;
+  }).join("");
+
+  const note = poi.used_fallback_leader
+    ? `You haven't favourited anyone yet, so this is you vs. the current leader. Add up to 5 favourites on the Players page to track your own rivalries.`
+    : `Cumulative points by guff day. 🤖 “${banterLine("poi")}”`;
+
+  return `
+    <div class="poi">
+      <div class="poi-head"><h2>⭐ Persons of Interest</h2><span class="sub">Your cumulative points vs. the people you're tracking</span></div>
+      <div class="poi-body">
+        <div class="poi-chart-wrap">
+          <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+            ${gridSvg}
+            ${linesSvg}
+            ${xLabelsSvg}
+          </svg>
         </div>
-        <div class="rival-meta">${arrow}<span class="sep">·</span>${rankBit}${bullseyeBit}</div>
-        <div class="rival-takeaway">${esc(r.takeaway)}</div>
-      </div>`;
-  }).join("");
-  return `
-    <div class="rivals-section">
-      <div class="rivals-head"><span class="icon">★ Your Rivals</span><span class="title">How your favourites did</span></div>
-      <div class="rivals-grid">${cards}</div>
-    </div>`;
-}
-
-// ── Persons of Interest: collapsed mini league table ───────────────────
-function moveCell(change) {
-  if (change > 0) return `<span class="poi-move mv-up">▲${change}</span>`;
-  if (change < 0) return `<span class="poi-move mv-down">▼${Math.abs(change)}</span>`;
-  return `<span class="poi-move mv-flat">–</span>`;
-}
-function renderFavouritesTable(rows) {
-  if (!rows || rows.length < 2) return "";
-  const you = rows.find(r => r.is_you);
-  const others = rows.filter(r => !r.is_you).length;
-  const summary = `${you && you.rank ? "You: " + ordinal(you.rank) : "You"} · tracking ${others}`;
-  const body = rows.map(r => {
-    const tag = r.is_you
-      ? ` <span class="tag">(you)</span>`
-      : (r.real_name ? ` <span class="tag">${esc(r.real_name)}</span>` : "");
-    return `
-    <div class="poi-row${r.is_you ? " you" : ""}">
-      <span class="poi-pos">${r.rank || "—"}</span>
-      <span class="poi-name">${esc(r.screen_name)}${tag}</span>
-      <span class="poi-pts">${r.total_points}</span>
-      ${moveCell(r.rank_change)}
-    </div>`;
-  }).join("");
-  return `
-    <div class="poi open" id="poi">
-      <div class="poi-head" onclick="document.getElementById('poi').classList.toggle('open')">
-        <h2>⭐ Persons of Interest</h2>
-        <span class="poi-summary">${esc(summary)}</span>
-        <span class="poi-chev">▸</span>
-      </div>
-      <div class="poi-table">
-        ${body}
-        <div class="poi-foot">Position · points · places moved since yesterday. Tap to collapse.</div>
+        <div class="poi-legend">${legend}</div>
+        <div class="poi-note">${esc(note)}</div>
       </div>
     </div>`;
 }
 
-// ── Wisdom of the Guff: how the field split, per result ─────────────────
-function renderWisdomOfGuff(matches) {
-  const items = (matches || []).filter(m => m.total_preds > 0 && m.result_counts);
-  if (!items.length) return "";
-  const seg = (cls, p, won) => p > 0
-    ? `<div class="wog-seg ${cls}${won ? " won" : ""}" style="width:${p}%">${p >= 12 ? p : ""}</div>`
-    : "";
-  const body = items.map(m => {
-    const c = m.result_counts;
-    const t = (c.H || 0) + (c.D || 0) + (c.A || 0);
-    const ph = t ? Math.round(c.H / t * 100) : 0;
-    const pd = t ? Math.round(c.D / t * 100) : 0;
-    const pa = t ? Math.max(0, 100 - ph - pd) : 0;
-    const r = m.actual_result;
-    const outLabel = r === "H" ? `${esc(m.team_a)} won` : r === "A" ? `${esc(m.team_b)} won` : "drawn";
-    const top = Math.max(ph, pd, pa);
-    const fieldRight = (r === "H" && ph === top) || (r === "A" && pa === top) || (r === "D" && pd === top);
-    return `
-      <div class="wog-item">
-        <div class="wog-label"><span class="res">${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)}</span><span class="out">${fieldRight ? "field on it" : "field wrong"} · ${outLabel}</span></div>
-        <div class="wog-bar">${seg("h", ph, r === "H")}${seg("d", pd, r === "D")}${seg("a", pa, r === "A")}</div>
-      </div>`;
-  }).join("");
-  return `
-    <div class="gn-card">
-      <div class="gn-head"><h2>🧠 Wisdom of the Guff</h2><span class="sub">How the field split · per result</span></div>
-      <div class="gn-body">
-        <div class="wog-legend"><span><i class="wog-sw h"></i>Home</span><span><i class="wog-sw d"></i>Draw</span><span><i class="wog-sw a"></i>Away</span><span style="margin-left:auto;color:var(--phosphor)">▣ result</span></div>
-        ${body}
-      </div>
-    </div>`;
-}
-
-// ── Predictability Index: share of the field who called the result ──────
-function renderPredictability(matches) {
-  const items = (matches || []).filter(m => m.total_preds >= 3)
-    .map(m => ({ m, hit: Math.min(100, (m.exact_pct || 0) + (m.result_pct || 0)) }))
-    .sort((a, b) => b.hit - a.hit);
-  if (items.length < 2) return "";
-  const n = items.length;
-  const body = items.map((it, i) => {
-    const m = it.m, hit = it.hit;
-    const tag = i === 0 ? `<span class="pi-tag">banker</span>` : i === n - 1 ? `<span class="pi-tag">banana skin</span>` : "";
-    const color = hit >= 70 ? "var(--phosphor)" : hit >= 40 ? "var(--mustard)" : "var(--signal-red)";
-    return `
-      <div class="pi-row">
-        <div class="pi-top"><span class="match">${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)}${tag}</span><span class="pct" style="color:${color}">${hit}%</span></div>
-        <div class="pi-track"><div class="pi-fill" style="width:${hit}%;background:${color}"></div></div>
-      </div>`;
-  }).join("");
-  return `
-    <div class="gn-card">
-      <div class="gn-head"><h2>🎯 Predictability Index</h2><span class="sub">Share who called the result</span></div>
-      <div class="gn-body">${body}</div>
-    </div>`;
-}
-
-// ── Streak records: best/worst runs anyone's EVER put together ──────────
-// Tournament-wide (not day-scoped, unlike Snakes & Ladders above/below it),
-// so these three sit above the daily Snakes & Ladders card even though the
-// data comes from the same /daily-guff payload. Reuses the sl-row/gn-card
-// styling since the shape (icon + name + headline number + small aside) is
-// identical to Snakes & Ladders.
+// ══════════════════════════════════════════════════════════════════════
+// STREAK RECORDS (tournament-wide)
+// ══════════════════════════════════════════════════════════════════════
 function renderStreakCard(icon, title, sub, record, color) {
   if (!record || !record.length) {
     return `
@@ -1502,98 +389,153 @@ function renderStreakRecords(records) {
     + renderStreakCard("🥶", "Unluckiest Streak", "Most wrong results in a row", records.unlucky, "var(--signal-red)");
 }
 
-// ── Snakes & Ladders: biggest climb and fall of the day ─────────────────
-function renderSnakesLadders(d) {
-  const c = d.top_climber, f = d.top_faller;
-  const rows = [];
-  if (c && c.delta > 0) {
-    rows.push(`<div class="sl-row"><span class="sl-icon">🪜</span><span class="sl-name">${esc(c.name)}</span><span class="sl-move mv-up">▲ ${c.delta} place${c.delta !== 1 ? "s" : ""}</span><span class="sl-new">→ ${c.rank_now ? ordinal(c.rank_now) : "—"}</span></div>`);
+// ── POI + streaks load (auth'd, from /daily-guff) ───────────────────────
+// Writes to its own containers (#poi-slot, #guff-numbers-slot) so it can
+// never race with the /tournament-stats load below, which owns #content
+// and #tournament-stats.
+async function loadPOI() {
+  const poiSlot = document.getElementById("poi-slot");
+  const numbersSlot = document.getElementById("guff-numbers-slot");
+  try {
+    const data = await api("/daily-guff");
+    poiSlot.innerHTML = renderPOIChart(data.poi_history);
+    const streakCards = renderStreakRecords(data.streak_records);
+    numbersSlot.innerHTML = streakCards
+      ? `<div class="section-rule"><span>The Guff Numbers</span>${banter("snakes")}</div>${streakCards}`
+      : "";
+  } catch (e) {
+    /* POI/streaks are supplementary — stay silent if it fails */
   }
-  if (f && f.delta < 0) {
-    const dn = Math.abs(f.delta);
-    rows.push(`<div class="sl-row"><span class="sl-icon">🐍</span><span class="sl-name">${esc(f.name)}</span><span class="sl-move mv-down">▼ ${dn} place${dn !== 1 ? "s" : ""}</span><span class="sl-new">→ ${f.rank_now ? ordinal(f.rank_now) : "—"}</span></div>`);
-  }
-  if (!rows.length) return "";
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// PREDICTABILITY INDEX + CHALK RATING (tournament-wide)
+// ══════════════════════════════════════════════════════════════════════
+function piRow(m, tag) {
+  const color = m.hit_pct >= 70 ? "var(--phosphor)" : m.hit_pct >= 40 ? "var(--mustard)" : "var(--signal-red)";
+  return `
+    <div class="pi-row">
+      <div class="pi-top">
+        <span class="match">${esc(m.flag_a)} ${esc(m.team_a)} ${m.score_a}–${m.score_b} ${esc(m.team_b)} ${esc(m.flag_b)}${tag ? `<span class="pi-tag">${tag}</span>` : ""}<span class="pi-stage">${esc(m.stage)}</span></span>
+        <span class="pct" style="color:${color}">${m.hit_pct}%</span>
+      </div>
+      <div class="pi-track"><div class="pi-fill" style="width:${m.hit_pct}%;background:${color}"></div></div>
+    </div>`;
+}
+
+function renderPredictability(pred) {
+  if (!pred || !pred.most_predictable || !pred.most_predictable.length) return "";
+  const top = pred.most_predictable.map((m, i) => piRow(m, i === 0 ? "banker" : "")).join("");
+  const bottom = pred.least_predictable.map((m, i) => piRow(m, i === 0 ? "banana skin" : "")).join("");
+  const chalk = pred.chalk_rating;
+  const chalkHtml = chalk && chalk.total
+    ? `<div class="chalk-wrap">
+        <div class="chalk-num">${chalk.pct}%</div>
+        <div class="chalk-text">of finished matches went the way the room's most-backed outcome said they would.<br><strong>${chalk.correct}</strong> chalk results out of <strong>${chalk.total}</strong> played.</div>
+      </div>`
+    : "";
   return `
     <div class="gn-card">
-      <div class="gn-head"><h2>🎲 Snakes &amp; Ladders</h2><span class="sub">Biggest climb &amp; fall</span></div>
+      <div class="gn-head"><h2>🎯 Predictability Index</h2><span class="sub">Share of the field who called the result — every match, tournament-wide</span></div>
+      <div class="gn-body">
+        <div class="poi-note" style="margin:0 0 .7rem;">🤖 “${esc(banterLine("predictability"))}”</div>
+        ${chalkHtml}
+        <div class="gn-subhead">Most predictable — the bankers</div>
+        ${top}
+        <div class="gn-subhead">Least predictable — the shockers</div>
+        ${bottom}
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// SNAKES & LADDERS — all-time
+// ══════════════════════════════════════════════════════════════════════
+function renderSnakesLaddersAllTime(sl) {
+  if (!sl || (!sl.best_climb && !sl.best_drop)) return "";
+  const rows = [];
+  if (sl.best_climb) {
+    const c = sl.best_climb;
+    rows.push(`<div class="sl-row"><span class="sl-icon">🪜</span><span class="sl-name">${esc(c.name)}</span><span class="sl-move" style="color:var(--phosphor)">▲ ${c.delta} places</span><span class="sl-new">${esc(c.day_label)} → ${ordinal(c.rank_now)}</span></div>`);
+  }
+  if (sl.best_drop) {
+    const d = sl.best_drop;
+    rows.push(`<div class="sl-row"><span class="sl-icon">🐍</span><span class="sl-name">${esc(d.name)}</span><span class="sl-move" style="color:var(--signal-red)">▼ ${Math.abs(d.delta)} places</span><span class="sl-new">${esc(d.day_label)} → ${ordinal(d.rank_now)}</span></div>`);
+  }
+  return `
+    <div class="gn-card">
+      <div class="gn-head"><h2>🎲 Snakes &amp; Ladders</h2><span class="sub">Biggest single-day climb &amp; fall, whole tournament</span></div>
       <div class="gn-body">${rows.join("")}</div>
     </div>`;
 }
 
-// ── Main render ────────────────────────────────────────────────────────
-async function load() {
-  const content = document.getElementById("content");
-  try {
-    const data = await api("/daily-guff");
-    if (!data.has_anything) {
-      content.innerHTML = `
-        <div class="guff-empty">
-          <div class="icon">📊</div>
-          <p>No matches yet — stats appear once the football starts.</p>
-        </div>`;
-      return;
-    }
-
-    const standings = data.standings_context || {
-      total_players: 0, leader: null, runner_up: null,
-      leader_gap: 0, top5: [], is_mature: false
-    };
-
-    let html = "";
-
-    // Persons of Interest — pinned at the top: you + your favourites,
-    // sorted by current rank. The unique-to-Guff content leads the page.
-    if (data.favourites_table && data.favourites_table.length > 1) {
-      html += renderFavouritesTable(data.favourites_table);
-    }
-
-    // Streak records are tournament-wide (not scoped to yesterday), so build
-    // them once and slot them in above Snakes & Ladders inside the Guff
-    // Numbers section — but still show them even on a day with no "yesterday"
-    // recap, since the record itself doesn't depend on there being one.
-    const streakCards = renderStreakRecords(data.streak_records);
-
-    if (data.yesterday) {
-      const d = data.yesterday;
-      const items = buildYesterdayItems(d, standings).slice(0, 4); // 3–5 tight bullets
-      const strip = renderScoresStrip(d.matches);
-      html += renderGuffSection(d.heading, d.label, strip, items, "");
-      // Guff Numbers — charts derived from the field's own predictions.
-      const charts = renderWisdomOfGuff(d.matches) + renderPredictability(d.matches) + streakCards + renderSnakesLadders(d);
-      if (charts) html += `<div class="section-rule">The Guff Numbers</div>${charts}`;
-    } else if (streakCards) {
-      html += `<div class="section-rule">The Guff Numbers</div>${streakCards}`;
-    }
-
-    if (data.upcoming) {
-      const d = data.upcoming;
-      const items = buildTodayItems(d, standings).slice(0, 4);
-      const strip = renderFixturesStrip(d.matches);
-      html += renderGuffSection(d.heading, d.label, strip, items, "");
-    }
-
-    content.innerHTML = html;
-  } catch(e) {
-    content.innerHTML = `<div class="guff-empty"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
-  }
+// ══════════════════════════════════════════════════════════════════════
+// BEST COMEBACKS
+// ══════════════════════════════════════════════════════════════════════
+function renderComebacks(list) {
+  if (!list || !list.length) return "";
+  const rows = list.map(c => {
+    const goalWord = c.deficit === 1 ? "goal" : "goals";
+    const method = c.via_pens ? " (won it on penalties)" : "";
+    return `
+      <div class="cb-row">
+        <span class="cb-deficit">−${c.deficit}</span>
+        <div class="cb-body">
+          <div class="cb-headline"><strong>${esc(c.winner_flag)} ${esc(c.winner)}</strong> came back from ${c.deficit} ${goalWord} down to beat ${esc(c.loser_flag)} ${esc(c.loser)} ${c.score_a}–${c.score_b}${method}</div>
+          <div class="cb-meta">${esc(c.stage)}</div>
+        </div>
+      </div>`;
+  }).join("");
+  return `
+    <div class="gn-card">
+      <div class="gn-head"><h2>⚡ Best Comebacks</h2><span class="sub">Biggest deficit overcome by the eventual winner</span></div>
+      <div class="gn-body">${rows}</div>
+    </div>`;
 }
 
-// ── Golden Guff + Authority Non-Compliance (tournament-wide) ────────────
+// ══════════════════════════════════════════════════════════════════════
+// LATE GOALS ANALYSIS
+// ══════════════════════════════════════════════════════════════════════
+function renderLateGoals(list) {
+  if (!list || !list.length) return "";
+  const rows = list.map(g => {
+    const minuteStr = g.injury_time ? `90<small>+${g.injury_time}</small>'` : `${g.minute}'`;
+    const playerStr = g.is_own_goal ? `${esc(g.player)} <span class="lg-og">(o.g.)</span>` : esc(g.player);
+    return `
+      <div class="lg-row">
+        <span class="lg-minute">${minuteStr}</span>
+        <div class="lg-body">
+          <span class="lg-player">${playerStr}</span> — ${esc(g.flag)} ${esc(g.team)} v ${esc(g.opponent)}
+          <div class="lg-meta">${esc(g.match)} · ${esc(g.stage)}</div>
+        </div>
+      </div>`;
+  }).join("");
+  return `
+    <div class="gn-card">
+      <div class="gn-head"><h2>⏱️ Late Goals Analysis</h2><span class="sub">Latest strikes in normal time, ranked by lateness</span></div>
+      <div class="gn-body">
+        <div class="poi-note" style="margin:0 0 .7rem;">🤖 “${esc(banterLine("lategoals"))}”</div>
+        ${rows}
+      </div>
+    </div>`;
+}
+
+// ── Golden Guff + Authority Non-Compliance + Own Goals + Penalty Lottery ──
 function renderGoldenGuff(s) {
   if (!s.scorers || !s.scorers.length) return "";
+  const maxGoals = s.scorers[0].goals || 1;
   const rows = s.scorers.map((p) => {
-    // Standard competition ranking: everyone on the same goal tally shares a
-    // rank (1 + however many scored strictly more), shown as "N=" when tied.
     const rank = s.scorers.filter(x => x.goals > p.goals).length + 1;
     const tied = s.scorers.filter(x => x.goals === p.goals).length > 1;
     const rankLabel = rank + (tied ? "=" : "");
+    const barPct = Math.round((p.goals / maxGoals) * 100);
     return `
     <div class="stat-row">
       <span class="stat-rank">${rankLabel}</span>
       <span class="stat-flag">${p.flag || "🏴"}</span>
       <span class="stat-player">${esc(p.player)}</span>
       <span class="stat-team">${esc(p.team)}</span>
+      <div class="pi-track" style="width:3.5rem;flex-shrink:0;"><div class="pi-fill" style="width:${barPct}%;background:var(--vfd-orange)"></div></div>
       <span class="stat-num">${p.goals}</span>
     </div>`;
   }).join("");
@@ -1608,29 +550,30 @@ function renderGoldenGuff(s) {
     </div>`;
 }
 
-function renderPenaltyLottery(s) {
+function renderPenaltyLotteryChart(s) {
   const pl = s.penalty_lottery;
   if (!pl || !pl.leaderboard || !pl.leaderboard.length) return "";
+  const maxAbs = Math.max(1, ...pl.leaderboard.map(p => Math.abs(p.net)));
   const rows = pl.leaderboard.map((p) => {
-    // Shared-rank by net (1 + however many are strictly higher), "N=" if tied.
-    const rank = pl.leaderboard.filter((x) => x.net > p.net).length + 1;
-    const tied = pl.leaderboard.filter((x) => x.net === p.net).length > 1;
-    const rankLabel = rank + (tied ? "=" : "");
     const netStr = (p.net > 0 ? "+" : "") + p.net;
     const color = p.net > 0 ? "var(--phosphor)" : p.net < 0 ? "var(--signal-red)" : "var(--ink-mute)";
+    const widthPct = Math.abs(p.net) / maxAbs * 48; // each half of the track is 48% max
+    const barStyle = p.net >= 0
+      ? `left:50%;width:${widthPct}%;`
+      : `right:50%;width:${widthPct}%;`;
+    const cls = p.net >= 0 ? "pos" : "neg";
     return `
-    <div class="stat-row">
-      <span class="stat-rank">${rankLabel}</span>
-      <span class="stat-player">${esc(p.name)}</span>
-      <span class="stat-team">${p.won}W · ${p.lost}L</span>
-      <span class="stat-num" style="color:${color}">${netStr}</span>
+    <div class="pen-row" title="${esc(p.name)}: ${p.won}W · ${p.lost}L">
+      <span class="pen-name">${esc(p.name)}</span>
+      <div class="pen-track"><div class="pen-mid"></div>${p.net !== 0 ? `<div class="pen-bar ${cls}" style="${barStyle}"></div>` : ""}</div>
+      <span class="pen-net" style="color:${color}">${netStr}</span>
     </div>`;
   }).join("");
   const plural = pl.shootouts !== 1 ? "s" : "";
   return `
     <div class="stat-card">
       <div class="stat-card-head"><h2>🎲 Penalty Lottery</h2><span class="sub">Net from shootout gambles · ${pl.total_gambles} placed over ${pl.shootouts} shootout${plural}</span></div>
-      ${rows}
+      <div style="padding:.7rem 1rem 1rem;">${rows}</div>
     </div>`;
 }
 
@@ -1680,26 +623,37 @@ function renderOwnGoals(s) {
     </div>`;
 }
 
-// ── Scotland Party-ometer — REMOVED ────────────────────────
-// Scotland progress now lives on its own dedicated page (/scotland.html).
-// The gauge here also had a bug: computeScotland() declared Scotland out as
-// soon as any R32 tie was drawn (e.g. South Africa v Canada), even while
-// Scotland's best-third-place fate was still open. Both reasons → removed.
-// The server still returns s.scotland; it's simply no longer rendered here.
-
+// ══════════════════════════════════════════════════════════════════════
+// MAIN LOAD — one fetch of /tournament-stats populates both the
+// "Drama & Highlights" section (#content) and the "Full Tournament
+// Record" section (#tournament-stats). Independent of loadPOI() above,
+// which owns its own containers, so the two can never race each other.
+// ══════════════════════════════════════════════════════════════════════
 async function loadTournamentStats() {
-  const el = document.getElementById("tournament-stats");
-  if (!el) return;
+  const content = document.getElementById("content");
+  const record = document.getElementById("tournament-stats");
   try {
     const s = await api("/tournament-stats");
-    if (!s.matches_with_data) return; // nothing to show yet
-    el.innerHTML = renderGoldenGuff(s) + renderAuthority(s) + renderOwnGoals(s) + renderPenaltyLottery(s);
+    if (!s.matches_with_data) {
+      content.innerHTML = `<div class="guff-empty"><div class="icon">📊</div><p>No matches yet — stats appear once the football starts.</p></div>`;
+      return;
+    }
+
+    content.innerHTML =
+      renderPredictability(s.predictability) +
+      renderSnakesLaddersAllTime(s.snakes_ladders_alltime) +
+      `<div class="section-rule"><span>Drama &amp; Highlights</span>${banter("drama")}</div>` +
+      renderComebacks(s.comebacks) +
+      renderLateGoals(s.late_goals);
+
+    record.innerHTML = `<div class="section-rule"><span>The Full Tournament Record</span>${banter("record")}</div>`
+      + renderGoldenGuff(s) + renderAuthority(s) + renderOwnGoals(s) + renderPenaltyLotteryChart(s);
   } catch (e) {
-    /* supplementary — stay silent if it fails */
+    content.innerHTML = `<div class="guff-empty"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
   }
 }
 
-load();
+loadPOI();
 loadTournamentStats();
 
 </script>
