@@ -464,6 +464,29 @@ exports.handler = async (event) => {
   });
   const penTaken = penaltyEvents.length;
   const penScored = penaltyEvents.filter((p) => p.scored).length;
+
+  // Per-player scored/missed tally — nameless entries (side/player both
+  // unresolved) can't be ranked against anyone, so they're excluded here but
+  // still counted in the taken/scored/missed totals above.
+  const penaltyTallyByPlayer = {};
+  for (const e of penaltyEvents) {
+    if (!e.player) continue;
+    const t = (penaltyTallyByPlayer[e.player] ||= {
+      player: e.player, team: e.team, flag: e.flag, scored: 0, missed: 0,
+    });
+    if (!t.team && e.team) { t.team = e.team; t.flag = e.flag; }
+    if (e.scored) t.scored++; else t.missed++;
+  }
+  const penaltyPlayers = Object.values(penaltyTallyByPlayer);
+  const topPenaltyScorers = penaltyPlayers
+    .filter((p) => p.scored > 0)
+    .sort((a, b) => b.scored - a.scored || a.player.localeCompare(b.player))
+    .slice(0, 10);
+  const topPenaltyMissers = penaltyPlayers
+    .filter((p) => p.missed > 0)
+    .sort((a, b) => b.missed - a.missed || a.player.localeCompare(b.player))
+    .slice(0, 10);
+
   const penalties = {
     taken: penTaken,
     scored: penScored,
@@ -471,6 +494,8 @@ exports.handler = async (event) => {
     pct: pct(penScored, penTaken),
     recent: penaltyEvents.slice(0, 10),
     all: penaltyEvents,
+    top_scorers: topPenaltyScorers,
+    top_missers: topPenaltyMissers,
   };
 
   // Penalty Lottery net standings (knockout shootout gambles).
