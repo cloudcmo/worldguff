@@ -225,6 +225,7 @@
   <h1 class="stats-page-title">📊 Stats</h1>
   <p class="stats-sub">The tournament so far — numbers, not spoilers. Nothing here reveals what anyone's predicted for matches still to be played.</p>
 
+  <div id="spot-kicks-slot"></div>
   <div id="poi-slot"></div>
   <div id="guff-numbers-slot"></div>
   <div id="content"><div class="spinner"></div></div>
@@ -705,8 +706,10 @@ async function loadTournamentStats() {
       renderComebacks(s.comebacks) +
       renderLateGoals(s.late_goals);
 
+    document.getElementById("spot-kicks-slot").innerHTML = renderPenalties(s);
+
     record.innerHTML = `<div class="section-rule"><span>The Full Tournament Record</span>${banter("record")}</div>`
-      + renderGoldenGuff(s) + renderPenalties(s) + renderAuthority(s) + renderOwnGoals(s) + renderPenaltyLotteryChart(s);
+      + renderGoldenGuff(s) + renderAuthority(s) + renderOwnGoals(s) + renderPenaltyLotteryChart(s);
   } catch (e) {
     content.innerHTML = `<div class="guff-empty"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
   }
