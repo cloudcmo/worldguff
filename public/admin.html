@@ -573,9 +573,20 @@ async function backfillEvents(mode) {
     } else {
       // Loop batches until nothing remains. On a rate-limit, pause for the
       // suggested wait and resume — the job is idempotent so this is safe.
+      //
+      // Force mode only: the endpoint treats EVERY finished match as a
+      // candidate on EVERY call (that's what "force" means — it deliberately
+      // doesn't skip already-complete ones), so nothing server-side makes the
+      // candidate list shrink between calls on its own. Left alone, each
+      // batch would just re-grab the same first few (oldest) matches forever
+      // and "remaining" would never move. So here we accumulate the api_id of
+      // everything this run has already written and send it back as `skip=`
+      // each time, so the backend's candidate list actually advances.
       let totalDone = 0, guard = 0;
+      const doneIds = [];
       while (guard++ < 80) {
-        const d = await api(`/backfill-events?limit=6${forceQS}`, { method: "POST" });
+        const skipQS = force && doneIds.length ? `&skip=${doneIds.join(",")}` : "";
+        const d = await api(`/backfill-events?limit=6${forceQS}${skipQS}`, { method: "POST" });
         if (d.rate_limited) {
           const wait = Math.max(5, d.retry_after || 40);
           result.innerHTML = `<span style="color:var(--mustard)">⏳ Rate limit hit — backfilled ${totalDone} so far, pausing ${wait}s then resuming…</span>`;
@@ -584,6 +595,11 @@ async function backfillEvents(mode) {
         }
         if (d.ok === false) { result.innerHTML = `<span style="color:var(--signal-red)">✗ ${escapeHtml(String(d.stage || ""))} ${escapeHtml(String(d.error || d.body || ""))}</span>`; break; }
         totalDone += d.processed || 0;
+        if (force) {
+          for (const item of d.done || []) {
+            if (item.api_id != null) doneIds.push(item.api_id);
+          }
+        }
         result.innerHTML = `<span style="color:var(--phosphor)">⟳ Backfilled ${totalDone} so far… ${d.remaining} remaining</span>`;
         if (!d.remaining || (!d.processed && !d.failed)) {
           let msg = `✓ Done — backfilled ${totalDone} match${totalDone === 1 ? "" : "es"}.`;

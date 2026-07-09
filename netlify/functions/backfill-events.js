@@ -112,6 +112,16 @@ exports.handler = async (event) => {
   const dryRun = qs.dryRun === "1";
   const force = qs.force === "1";
   const limit = Math.max(1, Math.min(20, parseInt(qs.limit || "6", 10) || 6));
+  // In force mode every finished match is a candidate on every call (the
+  // isComplete() skip below is deliberately bypassed), so nothing here makes
+  // the candidate list shrink call-to-call on its own — without this, a
+  // multi-batch force run just reprocesses the same first `limit` (oldest)
+  // matches forever and "remaining" never moves. The admin page accumulates
+  // the api ids it's already done THIS run and sends them back each call so
+  // they drop out of the candidate list and the batch actually advances.
+  const skipIds = new Set(
+    (qs.skip || "").split(",").map((s) => s.trim()).filter(Boolean)
+  );
 
   // ── Read fixtures sheet ────────────────────────────────────
   const fixtureRows = await getRange("fixtures!A:Z");
@@ -164,6 +174,7 @@ exports.handler = async (event) => {
   const unmatched = [];
   let alreadyDone = 0;
   for (const m of finishedInApi) {
+    if (skipIds.has(String(m.id))) continue; // already done earlier in this force run
     const i = findRow(m);
     if (i === -1) {
       const hn = (m.homeTeam && m.homeTeam.name) || "?";
@@ -243,7 +254,7 @@ exports.handler = async (event) => {
         JSON.stringify({ events, statistics })
       );
       processed++;
-      done.push({ match: c.label, goals: newGoals });
+      done.push({ match: c.label, goals: newGoals, api_id: c.apiId });
     } catch (e) {
       failed++; failures.push(`${c.label} (write: ${e.message})`);
     }
