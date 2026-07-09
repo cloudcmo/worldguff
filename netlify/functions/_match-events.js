@@ -32,57 +32,70 @@ function findSideByPlayerId(apiMatch, playerId) {
   return null;
 }
 
-// Normal-play (incl. extra time) penalty KICKS — scored or missed — from the
-// API's top-level `penalties` array. This is distinct from the `goals` array
-// (which only ever lists successful goals, so a scored penalty appears in
-// both) and from `score.penalties` (the shootout score, which this
-// deliberately ignores — a shootout kick is not "normal play").
+// Normal-play (incl. extra time) penalty KICKS — scored or missed. Distinct
+// from `score.penalties` (the shootout score, which this deliberately
+// ignores — a shootout kick is not "normal play").
 //
-// The API's `penalties` entries are unreliable on two fronts: `team` is
-// frequently null, and there's no `minute` at all. So for a SCORED penalty we
-// cross-reference the `goals` array (type PENALTY, same scorer) to recover
-// both the side and the minute; for a MISSED one (no goal event exists) we
-// fall back to searching both squads' lineup/bench for the player id. If
-// every avenue fails, side stays null — still counted in the tournament
-// total, just not attributable to a team in the recent-penalties list.
+// Two API sources, used in priority order:
+//   1. `goals` (type "PENALTY") — the SAME feed Golden Guff and the
+//      calendar's "(pen.)" tag already rely on, so it's known-reliable, and
+//      it always carries a side + minute. This is the primary source for
+//      every SCORED penalty.
+//   2. The top-level `penalties` array ({player, team, scored}) — the only
+//      place a MISSED kick is ever recorded at all, but on this API tier
+//      it's sparse: `team` is frequently null and there's never a minute.
+//      Relying on it as the primary source badly undercounted scored
+//      penalties (2 found vs. an expected 25-30 across ~90 matches,
+//      reported by Carl 2026-07-09) — it's now only used to fill in
+//      whatever `goals` didn't already cover (misses, plus any scored
+//      penalty that oddly isn't mirrored in `goals`).
+// Side resolution for anything not already known: explicit team.id, else a
+// lineup/bench lookup by player id. If every avenue fails, side stays null —
+// still counted in the tournament total, just not attributable to a team.
 function normalisePenalties(apiMatch) {
   if (!apiMatch) return [];
   const goals = apiMatch.goals || [];
+  const list = [];
+  const claimed = new Set(); // dedupe key so a penalty is never counted twice
 
-  return (apiMatch.penalties || []).map((p) => {
+  const keyFor = (playerId, playerName) => (playerId != null ? `id:${playerId}` : `name:${playerName}`);
+
+  for (const g of goals) {
+    if (g.type !== "PENALTY") continue;
+    const playerId = g.scorer && g.scorer.id;
+    const playerName = (g.scorer && g.scorer.name) || "";
+    list.push({
+      kind: "penalty",
+      minute: g.minute != null ? g.minute : null,
+      injuryTime: g.injuryTime != null ? g.injuryTime : null,
+      side: sideFor(apiMatch, g.team && g.team.id),
+      player: playerName,
+      scored: true,
+    });
+    claimed.add(keyFor(playerId, playerName));
+  }
+
+  for (const p of apiMatch.penalties || []) {
     const playerId = p.player && p.player.id;
     const playerName = (p.player && p.player.name) || "";
-    const scored = !!p.scored;
+    const key = keyFor(playerId, playerName);
+    if (claimed.has(key)) continue; // already have this one from `goals`
+    claimed.add(key);
 
     let side = p.team && p.team.id != null ? sideFor(apiMatch, p.team.id) : null;
-    let minute = null;
-    let injuryTime = null;
-
-    if (scored) {
-      const matchingGoal = goals.find(
-        (g) =>
-          g.type === "PENALTY" &&
-          g.scorer &&
-          (playerId != null ? g.scorer.id === playerId : g.scorer.name === playerName)
-      );
-      if (matchingGoal) {
-        if (side == null) side = sideFor(apiMatch, matchingGoal.team && matchingGoal.team.id);
-        minute = matchingGoal.minute != null ? matchingGoal.minute : null;
-        injuryTime = matchingGoal.injuryTime != null ? matchingGoal.injuryTime : null;
-      }
-    }
-
     if (side == null) side = findSideByPlayerId(apiMatch, playerId);
 
-    return {
+    list.push({
       kind: "penalty",
-      minute,
-      injuryTime,
+      minute: null,
+      injuryTime: null,
       side, // "A" | "B" | null — unresolved but still counted
       player: playerName,
-      scored,
-    };
-  });
+      scored: !!p.scored,
+    });
+  }
+
+  return list;
 }
 
 // Flatten goals + bookings + substitutions + penalty kicks into one
