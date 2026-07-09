@@ -617,11 +617,17 @@ function renderPenalties(s) {
       </div>`;
   };
 
+  // No scored/missed % headline — a miss can only ever be detected via a
+  // sparse API field (there's no minute, and team is frequently blank), so a
+  // conversion rate here would imply a confidence in the "missed" count we
+  // don't actually have. The total taken (sourced primarily from the
+  // reliable goals feed) and the per-kick Scored/Missed tag below are both
+  // trustworthy; a rolled-up percentage is not. Dropped per Carl 2026-07-09.
   const body = p.taken
     ? `
       <div class="pk-summary">
-        <div class="pk-num">${p.pct}%</div>
-        <div class="pk-text"><strong>${p.scored}</strong> scored from <strong>${p.taken}</strong> taken (<strong>${p.missed}</strong> missed).</div>
+        <div class="pk-num">${p.taken}</div>
+        <div class="pk-text">normal-play penalt${p.taken === 1 ? "y" : "ies"} taken this tournament.</div>
       </div>
       <div class="gn-subhead" style="margin-top:0;">Most recent</div>
       ${p.recent.map(row).join("")}
@@ -632,7 +638,7 @@ function renderPenalties(s) {
 
   return `
     <div class="stat-card">
-      <div class="stat-card-head"><h2>🥅 Spot Kicks</h2><span class="sub">Normal play only — shootouts excluded</span></div>
+      <div class="stat-card-head"><h2>🥅 Spot Kicks</h2><span class="sub">90 mins + extra time — shootouts excluded</span></div>
       <div style="padding:.7rem 1rem 1rem;">${body}</div>
     </div>`;
 }
