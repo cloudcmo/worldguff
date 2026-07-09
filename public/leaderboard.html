@@ -291,6 +291,83 @@
 
     /* Breathing room above the Hall of Fame now it sits at the page bottom. */
     #hall-of-fame-mount { margin-top: 1rem; }
+
+    /* ── Email capture lozenge ("Never miss a Guff again") ───────── */
+    /* Same .live-banner shell as the prize lozenge (reuses .prize-wrap /
+       .prize-dismiss-btn for the wrapper + × button — purely positional,
+       nothing prize-specific about them), tinted phosphor-green instead of
+       orange so the two are never visually confused. Sits above the live
+       banner / prize lozenge, so it's the first thing on the page. */
+    .ecap-lozenge {
+      border-color: var(--phosphor, #6cf08a);
+      background: rgba(108, 240, 138, 0.05);
+      align-items: flex-start;
+    }
+    .ecap-lozenge .live-dot {
+      background: var(--phosphor, #6cf08a);
+      box-shadow: 0 0 8px rgba(108, 240, 138, 0.6);
+      margin-top: 0.3rem;
+    }
+    .ecap-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-shadow: 0 0 6px rgba(108, 240, 138, 0.25);
+    }
+    .ecap-sub {
+      margin-top: 0.15rem;
+      text-transform: none;
+      letter-spacing: 0.02em;
+    }
+    .ecap-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.6rem;
+    }
+    .ecap-input {
+      flex: 1 1 200px;
+      min-width: 0;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 0.45rem 0.6rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .ecap-input:focus { border-color: var(--phosphor, #6cf08a); }
+    .ecap-btn {
+      background: rgba(108, 240, 138, 0.15);
+      border: 1px solid var(--phosphor, #6cf08a);
+      border-radius: var(--r-tight);
+      color: var(--phosphor, #6cf08a);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      padding: 0.45rem 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .ecap-btn:hover { background: rgba(108, 240, 138, 0.28); }
+    .ecap-btn:disabled { opacity: 0.5; cursor: default; }
+    .ecap-msg {
+      margin-top: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+      min-height: 1em;
+    }
+    .ecap-msg.ok  { color: var(--phosphor, #6cf08a); }
+    .ecap-msg.err { color: var(--signal-red, #ff3b48); }
+
+    @media (max-width: 480px) {
+      .ecap-form { flex-direction: column; align-items: stretch; }
+    }
   </style>
 </head>
 <body>
@@ -309,6 +386,7 @@
     <span class="ath-promo-cta">How →</span>
   </a><button class="ath-promo-dismiss-btn" onclick="dismissAthPromo()" aria-label="Dismiss">×</button></div>
 
+  <div id="email-capture-mount"></div>
   <div id="live-banner-mount"></div>
   <div id="main-content"><div class="spinner"></div></div>
 
@@ -586,6 +664,81 @@ window.dismissPrize = function(e) {
   if (el) el.style.display = "none";
 };
 
+// ── Email capture lozenge ("Never miss a Guff again") ────────
+// Logged-in players only, shown once. Reuses ecDone()/ecMarkDone() from
+// app.js (localStorage key "wg_email_captured") — the same flag the
+// (currently disabled) footer version would have used, so the two can
+// never nag the same player twice if the footer one is ever revived.
+// Disappears immediately on submit or dismiss; never comes back on this
+// browser afterwards.
+function renderEmailLozenge() {
+  const mount = document.getElementById("email-capture-mount");
+  if (!mount) return;
+  if (!me || ecDone()) { mount.innerHTML = ""; return; }
+
+  mount.innerHTML = `
+    <div class="prize-wrap" id="email-wrap">
+      <div class="live-banner ecap-lozenge">
+        <div class="live-dot"></div>
+        <div class="live-detail">
+          <span class="ecap-title">Never miss a Guff again</span>
+          <div class="live-meta ecap-sub">Enjoyed World Guff? Get invited next time.</div>
+          <div class="ecap-form">
+            <input class="ecap-input" id="ecap-email" type="email" placeholder="your@email.com" autocomplete="email">
+            <button class="ecap-btn" id="ecap-submit" onclick="submitEmailLozenge()">Count me in →</button>
+          </div>
+          <div class="ecap-msg" id="ecap-msg"></div>
+        </div>
+      </div>
+      <button class="prize-dismiss-btn" onclick="dismissEmailLozenge(event)" aria-label="Dismiss">×</button>
+    </div>`;
+
+  const input = document.getElementById("ecap-email");
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") window.submitEmailLozenge();
+  });
+}
+
+window.dismissEmailLozenge = function(e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  ecMarkDone();
+  const mount = document.getElementById("email-capture-mount");
+  if (mount) mount.innerHTML = "";
+};
+
+window.submitEmailLozenge = async function() {
+  const input = document.getElementById("ecap-email");
+  const btn   = document.getElementById("ecap-submit");
+  const msg   = document.getElementById("ecap-msg");
+  const email = (input?.value || "").trim();
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    msg.textContent = "That doesn't look like a valid email address.";
+    msg.className = "ecap-msg err";
+    return;
+  }
+
+  btn.disabled = true;
+  msg.textContent = "Saving…";
+  msg.className = "ecap-msg";
+
+  try {
+    await api("/email-signup", { method: "POST", body: JSON.stringify({ email }) });
+    ecMarkDone();
+    msg.textContent = "✓ Got it — you're on the list.";
+    msg.className = "ecap-msg ok";
+    // Gone almost immediately — the lozenge shouldn't linger once it's done its job.
+    setTimeout(() => {
+      const mount = document.getElementById("email-capture-mount");
+      if (mount) mount.innerHTML = "";
+    }, 700);
+  } catch (e) {
+    btn.disabled = false;
+    msg.textContent = e.message || "Couldn't save — try again.";
+    msg.className = "ecap-msg err";
+  }
+};
+
 // ── Live banner ─────────────────────────────────────────────
 let lastLiveSig = "";
 let isCurrentlyLive = false;
@@ -687,6 +840,7 @@ document.addEventListener("visibilitychange", () => {
 
 renderBanner(null);
 renderHallOfFame();
+renderEmailLozenge();
 
 // Load the user's favourites first so the very first leaderboard render can
 // highlight them; then kick off the leaderboard + live polling regardless of
