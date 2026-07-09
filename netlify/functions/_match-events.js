@@ -49,6 +49,18 @@ function findSideByPlayerId(apiMatch, playerId) {
 //      reported by Carl 2026-07-09) — it's now only used to fill in
 //      whatever `goals` didn't already cover (misses, plus any scored
 //      penalty that oddly isn't mirrored in `goals`).
+//
+//      CRUCIAL: in football-data this array IS the penalty SHOOTOUT sequence
+//      — for a match decided on pens it holds 10+ shootout kicks (no minute,
+//      `scored` per kick), which are NOT normal play. So it's only consumed
+//      when the match did NOT go to a shootout (`score.duration` !==
+//      "PENALTY_SHOOTOUT", the same signal driving `went_to_pens`). Skipping
+//      it for shootout matches was the fix on 2026-07-09 after 40 of 59
+//      "penalties taken" turned out to be shootout kicks from 4 matches. A
+//      shootout match's open-play spot kicks still come through source (1)
+//      above (scored ones are in `goals`); the only thing lost is a
+//      hypothetical open-play MISS in a match that also went to pens, which
+//      this tier doesn't record separately from the shootout anyway.
 // Side resolution for anything not already known: explicit team.id, else a
 // lineup/bench lookup by player id. If every avenue fails, side stays null —
 // still counted in the tournament total, just not attributable to a team.
@@ -75,7 +87,12 @@ function normalisePenalties(apiMatch) {
     claimed.add(keyFor(playerId, playerName));
   }
 
-  for (const p of apiMatch.penalties || []) {
+  // The top-level `penalties` array is the shootout sequence for a match
+  // decided on pens — exclude it wholesale in that case (see note above).
+  const wentToShootout =
+    !!(apiMatch.score && apiMatch.score.duration === "PENALTY_SHOOTOUT");
+
+  for (const p of wentToShootout ? [] : apiMatch.penalties || []) {
     const playerId = p.player && p.player.id;
     const playerName = (p.player && p.player.name) || "";
     const key = keyFor(playerId, playerName);
