@@ -300,7 +300,7 @@
        banner / prize lozenge, so it's the first thing on the page. */
     .ecap-lozenge {
       border-color: var(--phosphor, #6cf08a);
-      background: rgba(108, 240, 138, 0.05);
+      background: rgba(108, 240, 138, 0.12);
       align-items: flex-start;
     }
     .ecap-lozenge .live-dot {
@@ -319,6 +319,8 @@
       margin-top: 0.15rem;
       text-transform: none;
       letter-spacing: 0.02em;
+      color: var(--ink-mute);
+      font-weight: 500;
     }
     .ecap-form {
       display: flex;
@@ -681,11 +683,11 @@ function renderEmailLozenge() {
       <div class="live-banner ecap-lozenge">
         <div class="live-dot"></div>
         <div class="live-detail">
-          <span class="ecap-title">Never miss a Guff again</span>
+          <span class="ecap-title">Never miss a Guff again 🤖</span>
           <div class="live-meta ecap-sub">Enjoyed World Guff? Get invited next time.</div>
           <div class="ecap-form">
             <input class="ecap-input" id="ecap-email" type="email" placeholder="your@email.com" autocomplete="email">
-            <button class="ecap-btn" id="ecap-submit" onclick="submitEmailLozenge()">Count me in →</button>
+            <button class="ecap-btn" id="ecap-submit" onclick="submitEmailLozenge()">Eat my email →</button>
           </div>
           <div class="ecap-msg" id="ecap-msg"></div>
         </div>
