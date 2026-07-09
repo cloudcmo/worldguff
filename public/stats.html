@@ -640,6 +640,36 @@ function renderPenalties(s) {
     </div>`;
 }
 
+function renderPenaltyDuelists(s) {
+  const p = s.penalties;
+  const scorers = (p && p.top_scorers) || [];
+  const missers = (p && p.top_missers) || [];
+  if (!scorers.length && !missers.length) return "";
+
+  const listRows = (list, key, color) => list.map((row) => {
+    const rank = list.filter(x => x[key] > row[key]).length + 1;
+    const tied = list.filter(x => x[key] === row[key]).length > 1;
+    const rankLabel = rank + (tied ? "=" : "");
+    return `
+    <div class="stat-row">
+      <span class="stat-rank">${rankLabel}</span>
+      <span class="stat-flag">${esc(row.flag || "🏴")}</span>
+      <span class="stat-player">${esc(row.player)}</span>
+      <span class="stat-team">${row.team ? esc(row.team) : "Unattributed"}</span>
+      <span class="stat-num" style="color:${color}">${row[key]}</span>
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="stat-card">
+      <div class="stat-card-head"><h2>🎯 Penalty Kings &amp; Culprits</h2><span class="sub">Ranked by normal-play spot kicks</span></div>
+      <div class="gn-subhead" style="margin:.8rem 1rem .4rem;">Most scored</div>
+      ${scorers.length ? listRows(scorers, "scored", "var(--phosphor)") : `<div class="stat-empty">Nobody yet.</div>`}
+      <div class="gn-subhead" style="margin:1rem 1rem .4rem;">Most missed</div>
+      ${missers.length ? listRows(missers, "missed", "var(--signal-red)") : `<div class="stat-empty">Nobody yet.</div>`}
+    </div>`;
+}
+
 function renderAuthority(s) {
   if (!s.cards_by_team || !s.cards_by_team.length) return "";
   const teamRows = s.cards_by_team.slice(0, 14).map(t => `
@@ -709,7 +739,7 @@ async function loadTournamentStats() {
       renderComebacks(s.comebacks) +
       renderLateGoals(s.late_goals);
 
-    document.getElementById("spot-kicks-slot").innerHTML = renderPenalties(s);
+    document.getElementById("spot-kicks-slot").innerHTML = renderPenalties(s) + renderPenaltyDuelists(s);
 
     record.innerHTML = `<div class="section-rule"><span>The Full Tournament Record</span>${banter("record")}</div>`
       + renderGoldenGuff(s) + renderAuthority(s) + renderOwnGoals(s) + renderPenaltyLotteryChart(s);
