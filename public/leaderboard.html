@@ -315,7 +315,10 @@
       color: var(--ink);
       text-shadow: 0 0 6px rgba(108, 240, 138, 0.25);
     }
-    .ecap-sub {
+    /* Higher specificity than the generic ".live-banner .live-meta" rule
+       (which sets color: var(--ink-faint) — very dim), so this actually
+       wins instead of silently losing the cascade. */
+    .live-banner .live-meta.ecap-sub {
       margin-top: 0.15rem;
       text-transform: none;
       letter-spacing: 0.02em;
