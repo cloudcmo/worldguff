@@ -18,11 +18,81 @@ function sideFor(apiMatch, teamId) {
   return teamId === homeId ? "A" : "B";
 }
 
-// Flatten goals + bookings + substitutions into one minute-sorted array.
-// Each event: { kind, minute, injuryTime, side, ...kind-specific fields }.
+// Last-resort side lookup for the top-level `penalties` array, whose `team`
+// node football-data frequently leaves null (see normalisePenalties below).
+// Checks each side's named lineup + bench for a matching player id.
+function findSideByPlayerId(apiMatch, playerId) {
+  if (playerId == null) return null;
+  const inSquad = (team) => {
+    const all = [...((team && team.lineup) || []), ...((team && team.bench) || [])];
+    return all.some((p) => p && p.id === playerId);
+  };
+  if (inSquad(apiMatch && apiMatch.homeTeam)) return "A";
+  if (inSquad(apiMatch && apiMatch.awayTeam)) return "B";
+  return null;
+}
+
+// Normal-play (incl. extra time) penalty KICKS — scored or missed — from the
+// API's top-level `penalties` array. This is distinct from the `goals` array
+// (which only ever lists successful goals, so a scored penalty appears in
+// both) and from `score.penalties` (the shootout score, which this
+// deliberately ignores — a shootout kick is not "normal play").
+//
+// The API's `penalties` entries are unreliable on two fronts: `team` is
+// frequently null, and there's no `minute` at all. So for a SCORED penalty we
+// cross-reference the `goals` array (type PENALTY, same scorer) to recover
+// both the side and the minute; for a MISSED one (no goal event exists) we
+// fall back to searching both squads' lineup/bench for the player id. If
+// every avenue fails, side stays null — still counted in the tournament
+// total, just not attributable to a team in the recent-penalties list.
+function normalisePenalties(apiMatch) {
+  if (!apiMatch) return [];
+  const goals = apiMatch.goals || [];
+
+  return (apiMatch.penalties || []).map((p) => {
+    const playerId = p.player && p.player.id;
+    const playerName = (p.player && p.player.name) || "";
+    const scored = !!p.scored;
+
+    let side = p.team && p.team.id != null ? sideFor(apiMatch, p.team.id) : null;
+    let minute = null;
+    let injuryTime = null;
+
+    if (scored) {
+      const matchingGoal = goals.find(
+        (g) =>
+          g.type === "PENALTY" &&
+          g.scorer &&
+          (playerId != null ? g.scorer.id === playerId : g.scorer.name === playerName)
+      );
+      if (matchingGoal) {
+        if (side == null) side = sideFor(apiMatch, matchingGoal.team && matchingGoal.team.id);
+        minute = matchingGoal.minute != null ? matchingGoal.minute : null;
+        injuryTime = matchingGoal.injuryTime != null ? matchingGoal.injuryTime : null;
+      }
+    }
+
+    if (side == null) side = findSideByPlayerId(apiMatch, playerId);
+
+    return {
+      kind: "penalty",
+      minute,
+      injuryTime,
+      side, // "A" | "B" | null — unresolved but still counted
+      player: playerName,
+      scored,
+    };
+  });
+}
+
+// Flatten goals + bookings + substitutions + penalty kicks into one
+// minute-sorted array. Each event: { kind, minute, injuryTime, side,
+// ...kind-specific fields }.
 //   goal: player, assist|null, goalType (REGULAR|PENALTY|OWN), score|null
 //   card: player, card (YELLOW|RED|YELLOW_RED)
 //   sub:  playerIn, playerOut
+//   penalty: player, scored (bool) — normal-play/extra-time spot kicks only,
+//            shootout kicks are never included (see normalisePenalties)
 function normaliseEvents(apiMatch) {
   if (!apiMatch) return [];
   const events = [];
@@ -61,6 +131,8 @@ function normaliseEvents(apiMatch) {
       playerOut: (s.playerOut && s.playerOut.name) || "",
     });
   }
+
+  events.push(...normalisePenalties(apiMatch));
 
   events.sort((x, y) => {
     const mx = x.minute == null ? 9999 : x.minute;
@@ -126,6 +198,8 @@ function matchesNeedingDetail(apiMatches, now = new Date()) {
 module.exports = {
   LIVE_STATUSES,
   sideFor,
+  findSideByPlayerId,
+  normalisePenalties,
   normaliseEvents,
   normaliseStats,
   detectLiveWindow,

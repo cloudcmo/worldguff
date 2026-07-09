@@ -358,6 +358,7 @@ exports.handler = async (event) => {
   const cardsByTeam = {};   // team   → { team, flag, yellow, red }
   const redCards = [];      // { player, team, flag, minute, match }
   const ownGoals = [];      // { player, team, flag, minute, match } — team = the side that put it in their OWN net
+  const penaltyEvents = []; // normal-play/extra-time spot kicks — see buildPenalties() below
   let totalGoals = 0;
   let matchesWithData = 0;
 
@@ -370,10 +371,15 @@ exports.handler = async (event) => {
     matchesWithData++;
     const teamFor = (side) => (side === "A" ? f.team_a : f.team_b);
     const flagFor = (side) => (side === "A" ? f.flag_a || "" : f.flag_b || "");
+    const kickoffMs = f.kickoff_utc ? new Date(f.kickoff_utc).getTime() : 0;
 
     for (const e of events) {
-      const team = teamFor(e.side);
-      const flag = flagFor(e.side);
+      // Penalty side can be null (see normalisePenalties in _match-events.js —
+      // the API's `team` field on this array is frequently unpopulated and
+      // every fallback failed), so don't blindly run it through teamFor/
+      // flagFor — that would misattribute an unresolved kick to team_b.
+      const team = e.side ? teamFor(e.side) : "";
+      const flag = e.side ? flagFor(e.side) : "";
 
       if (e.kind === "goal") {
         totalGoals++;
@@ -399,6 +405,20 @@ exports.handler = async (event) => {
         if (isRed) {
           redCards.push({ player: e.player || "", team, flag, minute: e.minute, match: `${f.team_a} v ${f.team_b}` });
         }
+      } else if (e.kind === "penalty") {
+        penaltyEvents.push({
+          fixture_id: f.fixture_id,
+          kickoff_ms: kickoffMs,
+          minute: e.minute,
+          injury_time: e.injuryTime || 0,
+          player: e.player || "",
+          scored: !!e.scored,
+          team,
+          flag,
+          opponent: e.side ? (e.side === "A" ? f.team_b : f.team_a) : "",
+          match: `${f.team_a} v ${f.team_b}`,
+          stage: f.stage,
+        });
       }
     }
   }
@@ -427,6 +447,32 @@ exports.handler = async (event) => {
     .map((g) => ({ ...g, scorers: g.scorers.sort((a, b) => (a.minute || 0) - (b.minute || 0)) }))
     .sort((a, b) => b.count - a.count || a.team.localeCompare(b.team));
 
+  // ── Spot Kicks — normal-play/extra-time penalties, scored + missed ──────
+  // Not to be confused with penalty_lottery below (that's the shootout
+  // gamble on WHO ADVANCES; this is literally "did the kick go in").
+  // Most-recent-first: latest kickoff wins, then latest minute within that
+  // match. A missed penalty's minute can be genuinely unknown (the API's
+  // top-level penalties[] never carries one) — treated as maximally late
+  // within its own match via the same 9999 fallback used elsewhere for
+  // events without a minute, same convention as _match-events.js.
+  penaltyEvents.sort((x, y) => {
+    if (y.kickoff_ms !== x.kickoff_ms) return y.kickoff_ms - x.kickoff_ms;
+    const mx = x.minute == null ? 9999 : x.minute;
+    const my = y.minute == null ? 9999 : y.minute;
+    if (my !== mx) return my - mx;
+    return (y.injury_time || 0) - (x.injury_time || 0);
+  });
+  const penTaken = penaltyEvents.length;
+  const penScored = penaltyEvents.filter((p) => p.scored).length;
+  const penalties = {
+    taken: penTaken,
+    scored: penScored,
+    missed: penTaken - penScored,
+    pct: pct(penScored, penTaken),
+    recent: penaltyEvents.slice(0, 10),
+    all: penaltyEvents,
+  };
+
   // Penalty Lottery net standings (knockout shootout gambles).
   const predictions = toObjects(predictionsRows || []);
   const playersList = toObjects(playersRows || []);
@@ -451,6 +497,7 @@ exports.handler = async (event) => {
     own_goals: ownGoalTeams,
     scotland,
     penalty_lottery,
+    penalties,
     total_goals: totalGoals,
     matches_with_data: matchesWithData,
     predictability,

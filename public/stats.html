@@ -182,6 +182,26 @@
     .pen-bar.neg{background:var(--signal-red);}
     .pen-net{flex:0 0 2.6rem;text-align:right;font-family:var(--font-display);font-weight:900;font-size:.86rem;}
 
+    /* ── Spot Kicks (normal-play penalties) ───────────────────────── */
+    .pk-summary{display:flex;align-items:center;gap:1.1rem;padding:.4rem 0 .9rem;}
+    .pk-num{font-family:var(--font-display);font-weight:900;font-size:2.2rem;color:var(--phosphor);line-height:1;text-shadow:0 0 12px rgba(108,240,138,.35);flex-shrink:0;}
+    .pk-text{font-family:var(--font-mono);font-size:.82rem;color:var(--ink-mute);line-height:1.5;}
+    .pk-text strong{color:var(--ink);}
+    .pk-row{display:flex;align-items:center;gap:.6rem;padding:.5rem 0;border-bottom:1px dashed var(--line);font-family:var(--font-mono);font-size:.84rem;}
+    .pk-row:last-child{border-bottom:none;}
+    .pk-icon{flex-shrink:0;font-size:.95rem;width:1.3rem;text-align:center;}
+    .pk-minute{flex-shrink:0;font-family:var(--font-display);font-weight:900;font-size:.86rem;color:var(--ink-faint);min-width:2.6rem;text-align:right;}
+    .pk-body{flex:1;min-width:0;}
+    .pk-player{color:var(--ink);font-weight:700;}
+    .pk-meta{color:var(--ink-mute);font-size:.72rem;margin-top:.1rem;}
+    .pk-verdict-scored{color:var(--phosphor);}
+    .pk-verdict-missed{color:var(--signal-red);}
+    .pk-expand{margin-top:.3rem;}
+    .pk-expand summary{cursor:pointer;font-family:var(--font-mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-mute);padding:.6rem 0 .3rem;list-style:none;}
+    .pk-expand summary::-webkit-details-marker{display:none;}
+    .pk-expand summary::before{content:"▸ ";}
+    .pk-expand[open] summary::before{content:"▾ ";}
+
     /* ── Empty state ────────────────────────────────────────── */
     .guff-empty {
       text-align: center;
@@ -571,6 +591,51 @@ function renderPenaltyLotteryChart(s) {
     </div>`;
 }
 
+function renderPenalties(s) {
+  const p = s.penalties;
+  if (!p) return "";
+
+  const row = (e) => {
+    const minuteStr = e.minute != null
+      ? (e.injury_time ? `90<small>+${e.injury_time}</small>'` : `${e.minute}'`)
+      : "—";
+    const icon = e.scored ? "⚽" : "❌";
+    const verdict = e.scored
+      ? `<span class="pk-verdict-scored">Scored</span>`
+      : `<span class="pk-verdict-missed">Missed</span>`;
+    const teamBit = e.team ? `${esc(e.flag || "🏴")} ${esc(e.team)}` : "Unattributed";
+    const oppBit = e.opponent ? ` v ${esc(e.opponent)}` : "";
+    return `
+      <div class="pk-row">
+        <span class="pk-icon">${icon}</span>
+        <span class="pk-minute">${minuteStr}</span>
+        <div class="pk-body">
+          <span class="pk-player">${esc(e.player || "Unknown")}</span> — ${teamBit}${oppBit} · ${verdict}
+          <div class="pk-meta">${esc(e.match)} · ${esc(e.stage)}</div>
+        </div>
+      </div>`;
+  };
+
+  const body = p.taken
+    ? `
+      <div class="pk-summary">
+        <div class="pk-num">${p.pct}%</div>
+        <div class="pk-text"><strong>${p.scored}</strong> scored from <strong>${p.taken}</strong> taken (<strong>${p.missed}</strong> missed).</div>
+      </div>
+      <div class="gn-subhead" style="margin-top:0;">Most recent</div>
+      ${p.recent.map(row).join("")}
+      ${p.all.length > p.recent.length
+        ? `<details class="pk-expand"><summary>Show all ${p.all.length} penalties</summary>${p.all.map(row).join("")}</details>`
+        : ""}`
+    : `<div class="stat-empty">No penalties in normal play yet.</div>`;
+
+  return `
+    <div class="stat-card">
+      <div class="stat-card-head"><h2>🥅 Spot Kicks</h2><span class="sub">Normal play only — shootouts excluded</span></div>
+      <div style="padding:.7rem 1rem 1rem;">${body}</div>
+    </div>`;
+}
+
 function renderAuthority(s) {
   if (!s.cards_by_team || !s.cards_by_team.length) return "";
   const teamRows = s.cards_by_team.slice(0, 14).map(t => `
@@ -641,7 +706,7 @@ async function loadTournamentStats() {
       renderLateGoals(s.late_goals);
 
     record.innerHTML = `<div class="section-rule"><span>The Full Tournament Record</span>${banter("record")}</div>`
-      + renderGoldenGuff(s) + renderAuthority(s) + renderOwnGoals(s) + renderPenaltyLotteryChart(s);
+      + renderGoldenGuff(s) + renderPenalties(s) + renderAuthority(s) + renderOwnGoals(s) + renderPenaltyLotteryChart(s);
   } catch (e) {
     content.innerHTML = `<div class="guff-empty"><div class="icon">⚠️</div><p>${esc(e.message)}</p></div>`;
   }
