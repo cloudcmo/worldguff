@@ -407,7 +407,34 @@
     "distance_km": 186,
     "type": "mountain",
     "notes": "The big Pyrenean day: Col d'Aspin then the Col du Tourmalet (its 91st Tour appearance, the most of any climb in race history), summit 40km out, before an 18.7km drag to a maiden Tour finish beneath the Cirque de Gavarnie.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Tadej Pogačar",
+          "team": "UAE Team Emirates-XRG",
+          "time": "4:32:07"
+        },
+        {
+          "pos": 2,
+          "rider": "Jonas Vingegaard",
+          "team": "Visma-Lease a Bike",
+          "time": "+2:38"
+        },
+        {
+          "pos": 3,
+          "rider": "Isaac del Toro",
+          "team": "UAE Team Emirates-XRG",
+          "time": "+2:57"
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "FR"
   },
   {
