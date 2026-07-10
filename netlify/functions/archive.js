@@ -206,11 +206,17 @@ async function getArticle(slug) {
   };
 }
 
-// Articles only change when a new one is committed (i.e. a deploy), so cache
-// hard at the edge and serve stale instantly. Shared (no auth, not personal).
+// Articles change when a new one is committed, but a deploy only ships new
+// function code — it does NOT purge previously-cached responses at the CDN
+// edge. A long s-maxage here previously meant a new goodnight/article entry
+// could stay invisible for up to 24-48h after a real deploy (edge kept
+// serving the pre-existing cached list). Traffic on this endpoint is low
+// (no kickoff-style read burst like live-match/live-status), so there's no
+// quota pressure that justifies a long cache — keep it short instead.
+// Shared (no auth, not personal).
 const ARCHIVE_CACHE = {
-  "Cache-Control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=86400",
-  "Netlify-CDN-Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+  "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=300",
+  "Netlify-CDN-Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
 };
 
 exports.handler = async (event) => {
