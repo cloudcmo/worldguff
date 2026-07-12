@@ -1,5 +1,21 @@
 [
   {
+    "slug": "goodnight-switzerland",
+    "type": "goodnight",
+    "flag": "🇨🇭",
+    "title": "Goodnight, Switzerland",
+    "date": "2026-07-12",
+    "standfirst": "Eighteen of eighty-one called the exact 2–1 that put them top of Group B — the biggest haul of correct scorelines in the whole book. Five games unbeaten wasn't enough to survive Argentina."
+  },
+  {
+    "slug": "goodnight-norway",
+    "type": "goodnight",
+    "flag": "🇳🇴",
+    "title": "Goodnight, Norway",
+    "date": "2026-07-11",
+    "standfirst": "Erling Haaland scored seven goals in six games — and not one of them came in the quarter-final that ended the run. Twenty-four of sixty-three called the England exit to the exact goal."
+  },
+  {
     "slug": "goodnight-belgium",
     "type": "goodnight",
     "flag": "🇧🇪",

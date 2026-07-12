@@ -162,7 +162,9 @@ function jerseyLines(jerseys) {
 function top10Lines(top10) {
   if (!Array.isArray(top10) || !top10.length) return [];
   const rows = top10.map((r) => `• ${r.pos}. ${r.rider} (${r.team}) ${r.time}`);
-  return ["Top 10:", ...rows];
+  // Label reflects however many rows are actually present — earlier stages
+  // have 10, later ones (auto-updater switched to top 3 on 2026-07-11) have 3.
+  return [`Top ${top10.length}:`, ...rows];
 }
 
 function buildDescription(stg) {
