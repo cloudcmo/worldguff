@@ -1,6 +1,6 @@
 const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
 const { verifyToken } = require("./_auth");
-const { stageBaselines, isDoublePoints } = require("./_scoring");
+const { stageBaselines, isDoublePoints, firstGoalTiebreak } = require("./_scoring");
 
 // Pull the goal events out of a fixture's events_json (written by the live
 // sync / backfill). Returns [] if absent or unparseable, so callers can rely
@@ -122,7 +122,7 @@ exports.handler = async (event) => {
     "players!A:F",
     "fixtures!A:Z", // A:Z so the optional events_json column is included
     "predictions!A:Z", // A:Z so pred_advance (Penalty Lottery pick) is included
-    "general_predictions!A:I",
+    "general_predictions!A:Z", // A:Z so the optional tiebreak column is included
     "gp_responses!A:F",
     "polls!A:E",
     "poll_responses!A:D",
@@ -148,10 +148,16 @@ exports.handler = async (event) => {
     (f) => isTrue(f.live) && f.fixture_id
   );
   const predictions = toObjects(predRows);
-  const generalPredictions = toObjects(gpRows).filter(
+  const allGps = toObjects(gpRows);
+  const generalPredictions = allGps.filter(
     (g) => isTrue(g.live) && g.gp_id
   );
   const gpResponses = toObjects(gpResponseRows);
+
+  // Final-table tiebreak (nearness to the Final's first-goal minute) — must
+  // use the SAME shared helper as leaderboard.js so the rank shown here can
+  // never disagree with the leaderboard. Inactive until the Final resolves.
+  const fgTb = firstGoalTiebreak(allGps, gpResponses);
   const polls = toObjects(pollRows).filter((p) => isTrue(p.live) && p.poll_id);
   const pollResponses = toObjects(pollResponseRows);
 
@@ -198,22 +204,32 @@ exports.handler = async (event) => {
         predictions: myPreds.length,
       };
     });
+  // Sort mirrors leaderboard.js exactly: points desc, then (once the Final
+  // resolves) nearness to its first-goal minute asc, then exacts, then name.
+  const fgDistOf = (p) =>
+    fgTb.active && fgTb.distByPlayer[p.player_id] != null
+      ? fgTb.distByPlayer[p.player_id]
+      : Infinity;
   board.sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points;
+    if (fgTb.active && fgDistOf(a) !== fgDistOf(b)) return fgDistOf(a) - fgDistOf(b);
     if (b.exact !== a.exact) return b.exact - a.exact;
     return a.screen_name.localeCompare(b.screen_name);
   });
-  // Ranks (handle ties)
+  // Ranks — same sharing rule as leaderboard.js: tied on points (and, once
+  // active, on first-goal distance) shares a rank; exacts/alphabet only
+  // order within a shared rank.
   let lastPts = null,
-    lastExact = null,
+    lastDist = null,
     lastRank = 0;
   board.forEach((p, i) => {
-    if (p.points === lastPts && p.exact === lastExact) p.rank = lastRank;
+    const dist = fgTb.active ? fgDistOf(p) : 0;
+    if (p.points === lastPts && dist === lastDist) p.rank = lastRank;
     else {
       p.rank = i + 1;
       lastRank = p.rank;
       lastPts = p.points;
-      lastExact = p.exact;
+      lastDist = dist;
     }
   });
 

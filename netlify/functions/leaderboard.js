@@ -28,28 +28,37 @@
 //   }
 
 const { getRanges, toObjects, isTrue, respond } = require("./_sheets");
+const { firstGoalTiebreak } = require("./_scoring");
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return respond(200, {});
 
-  // One batched read for all five ranges (counts as a single read request).
+  // One batched read for all six ranges (counts as a single read request).
   // predictions/fixtures widened to A:Z (was A:G / A:L) so pred_advance,
   // went_to_pens and actual_winner come through — needed to tell a plain
   // exact-score form icon apart from a Penalty Lottery call on that same
   // exact draw (🔥/🤦🏻‍♂️/🐔 below).
-  const [playerRows, predRows, gpResponseRows, fixtureRows, stateRows] =
+  // general_predictions is read for the final-table tiebreak (nearness to
+  // the Final's first-goal minute — see _scoring.firstGoalTiebreak).
+  const [playerRows, predRows, gpResponseRows, fixtureRows, stateRows, gpRows] =
     await getRanges([
       "players!A:G",
       "predictions!A:Z",
       "gp_responses!A:F",
       "fixtures!A:Z",
       "live_state!A:C",
+      "general_predictions!A:Z",
     ]);
 
   const players = toObjects(playerRows);
   const predictions = toObjects(predRows);
   const gpResponses = toObjects(gpResponseRows);
   const fixtures = toObjects(fixtureRows);
+  const generalPredictions = toObjects(gpRows);
+
+  // Final-table tiebreak — inactive (and thus a no-op on the sort) until the
+  // first-goal GP's correct_answer is entered after the Final.
+  const fgTb = firstGoalTiebreak(generalPredictions, gpResponses);
 
   // ── Parse live_state cache ──────────────────────────────────────────
   let liveSnapshot = [];
@@ -272,14 +281,22 @@ exports.handler = async (event) => {
         form,
         active: computeActive(myPreds),
         last_played: computeLastPlayed(myPreds),
+        // Distance from the Final's first-goal minute (null = no numeric
+        // answer, or tiebreak not active yet). Exposed so the frontend can
+        // show it once the tiebreak has decided something.
+        fg_dist: fgTb.active ? (fgTb.distByPlayer[p.player_id] ?? null) : null,
       };
     });
 
-  // Sort: total points desc, exact count desc, screen_name asc
-  // (Exact count remains a meaningful tiebreaker even though it's no
-  // longer rendered on the table.)
+  // Sort: 1. total points desc
+  //       2. nearness to the Final's first-goal minute asc (once active —
+  //          no answer sorts below any answer)
+  //       3. exact count desc
+  //       4. screen_name asc
+  const fgDistOf = (p) => (p.fg_dist == null ? Infinity : p.fg_dist);
   board.sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points;
+    if (fgTb.active && fgDistOf(a) !== fgDistOf(b)) return fgDistOf(a) - fgDistOf(b);
     if (b.exact !== a.exact) return b.exact - a.exact;
     return a.screen_name.localeCompare(b.screen_name);
   });
@@ -288,16 +305,22 @@ exports.handler = async (event) => {
   // visible leaderboard reads 1, 2, 3 with no gaps once inactive players
   // drop out. Inactive players keep their points but carry rank = null;
   // they re-enter the ranking automatically as soon as they predict again.
+  // Once the first-goal tiebreak is active it also SPLITS ranks: two players
+  // level on points but different distances no longer share a rank (exact
+  // count and alphabet remain display-order only, as before).
   const activeBoard = board.filter((p) => p.active);
   let lastPts = null;
+  let lastDist = null;
   let lastRank = 0;
   activeBoard.forEach((p, i) => {
-    if (p.points === lastPts) {
+    const dist = fgTb.active ? fgDistOf(p) : 0;
+    if (p.points === lastPts && dist === lastDist) {
       p.rank = lastRank;
     } else {
       p.rank = i + 1;
       lastRank = p.rank;
       lastPts = p.points;
+      lastDist = dist;
     }
   });
   board.forEach((p) => {
@@ -351,6 +374,10 @@ exports.handler = async (event) => {
       anchor: anchorInfo,
       last5_label: "Last 5 played",
       last5_count: last5Fixtures.length,
+      // { active, actual } — active once the Final's first-goal minute has
+      // been entered as the tiebreak GP's correct_answer. actual can be 0
+      // (a goalless Final: nearest to zero wins).
+      first_goal_tiebreak: { active: fgTb.active, actual: fgTb.actual },
     },
     {
       "Cache-Control": `public, max-age=${liveOrSoon ? 15 : 120}, s-maxage=${ttl}, stale-while-revalidate=600`,

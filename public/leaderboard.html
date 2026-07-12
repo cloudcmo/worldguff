@@ -545,6 +545,21 @@ function headerTagline(data) {
   return `${windowLabel} · +pts in green`;
 }
 
+// The footnote under the table. Tiebreak order is: points, then nearness to
+// the Final's first-goal minute (a 0 prediction = "goalless final"), then
+// most exact scores, then alphabetical. Once the Final has resolved and the
+// tiebreak is live, the actual minute is shown so the table explains itself.
+function tiebreakCopy(tb) {
+  const base = "closest to the Final's first-goal minute, then most exact scores, then alphabetical";
+  if (tb && tb.active) {
+    const actualLabel = tb.actual === 0
+      ? "goalless final — nearest to 0 wins"
+      : `first goal: ${tb.actual}'`;
+    return `Tiebreak: ${base} (${actualLabel})`;
+  }
+  return `Tiebreak: ${base}`;
+}
+
 // ── Leaderboard render ──────────────────────────────────────
 async function loadLeaderboard() {
   const content = document.getElementById("main-content");
@@ -631,7 +646,7 @@ async function loadLeaderboard() {
         <div style="padding:0">${rows}</div>
       </div>
       <p style="text-align:center;font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-mute);margin-top:0.75rem;letter-spacing:0.06em">
-        Tiebreak: most exact scores, then alphabetical
+        ${tiebreakCopy(data.first_goal_tiebreak)}
       </p>
       ${inactiveCard}`;
   } catch (e) {
