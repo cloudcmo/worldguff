@@ -981,7 +981,11 @@ async function shareMyGuff() {
     canvas.toBlob(async (blob) => {
       const file = new File([blob], "guff-wrapped.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: "My Guff Wrapped — World Cup 2026" });
+        await navigator.share({
+          files: [file],
+          title: "My Guff Wrapped — World Cup 2026",
+          text: "Share your Guff #GuffWrapped https://guffbot.co.uk/scores.html",
+        });
       } else {
         triggerCanvasDownload(canvas, "guff-wrapped.png");
       }
