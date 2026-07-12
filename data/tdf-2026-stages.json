@@ -525,7 +525,34 @@
     "distance_km": 182,
     "type": "sprint",
     "notes": "Flat sprint stage through the Dordogne.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Tim Merlier",
+          "team": "Soudal Quick-Step",
+          "time": "3:52:50"
+        },
+        {
+          "pos": 2,
+          "rider": "Biniam Girmay",
+          "team": "NSN Cycling Team",
+          "time": "+0\""
+        },
+        {
+          "pos": 3,
+          "rider": "Olav Kooij",
+          "team": "Decathlon CMA CGM Team",
+          "time": "+0\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "FR"
   },
   {
@@ -536,7 +563,34 @@
     "distance_km": 185,
     "type": "medium",
     "notes": "Around 3,400m of climbing with barely a flat metre through Corrèze — no summit finish, but constant punchy rises reward positioning.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Mathieu van der Poel",
+          "team": "Alpecin-Premier Tech",
+          "time": "3:27:51"
+        },
+        {
+          "pos": 2,
+          "rider": "Tobias Halland Johannessen",
+          "team": "Uno-X Mobility",
+          "time": "+0\""
+        },
+        {
+          "pos": 3,
+          "rider": "Tom Pidcock",
+          "team": "Pinarello Q36.5 Pro Cycling Team",
+          "time": "+0\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "FR"
   },
   {
