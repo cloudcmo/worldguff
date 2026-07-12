@@ -76,4 +76,44 @@ function isDoublePoints(fixture, baselines) {
   return pr > base;
 }
 
-module.exports = { penaltyGamble, stageBaselines, isDoublePoints };
+// ── Final-table tiebreak: nearness to the Final's first-goal minute ─────
+// Players tied on points are separated by how close their "minute of the
+// first goal in the World Cup Final" general prediction was to the actual
+// minute (absolute distance, either side counts the same). A predicted 0
+// means "no goals, even after extra time"; if the Final really is goalless
+// the actual is 0 and nearness-to-zero applies naturally.
+//
+// The question is identified by an optional `tiebreak` column on the
+// general_predictions tab (TRUE on that row), falling back to a question-text
+// match on "first goal" + "final". The tiebreak only ACTIVATES once that
+// GP's correct_answer is filled in (i.e. after the Final) — before that,
+// { active: false } and the table sorts exactly as it always has.
+//
+// Returns { active, gp_id, actual, distByPlayer } where distByPlayer maps
+// player_id → |answer − actual|. Players with no numeric answer are simply
+// absent (callers treat missing as Infinity: never predicted → ranked below
+// anyone who did, when tied on points).
+function firstGoalTiebreak(gps, gpResponses) {
+  const truthy = (v) => String(v || "").trim().toUpperCase() === "TRUE";
+  let gp = (gps || []).find((g) => g && truthy(g.tiebreak));
+  if (!gp) {
+    gp = (gps || []).find(
+      (g) => g && /first goal/i.test(g.question || "") && /final/i.test(g.question || "")
+    );
+  }
+  if (!gp || !gp.gp_id) return { active: false, gp_id: null, actual: null, distByPlayer: {} };
+
+  const correct = String(gp.correct_answer ?? "").trim();
+  const actual = correct === "" ? NaN : parseFloat(correct);
+  if (isNaN(actual)) return { active: false, gp_id: gp.gp_id, actual: null, distByPlayer: {} };
+
+  const distByPlayer = {};
+  for (const r of gpResponses || []) {
+    if (!r || r.gp_id !== gp.gp_id || !r.player_id) continue;
+    const v = parseFloat(String(r.answer ?? "").trim());
+    if (!isNaN(v)) distByPlayer[r.player_id] = Math.abs(v - actual);
+  }
+  return { active: true, gp_id: gp.gp_id, actual, distByPlayer };
+}
+
+module.exports = { penaltyGamble, stageBaselines, isDoublePoints, firstGoalTiebreak };

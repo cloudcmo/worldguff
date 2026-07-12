@@ -127,6 +127,18 @@ Opt-in web push that fires the moment a match finishes ("Full time: A 1–2 B �
 - Steady-state is already fine: CDN `s-maxage` throttles each live endpoint to ≤~1 origin read/min no matter how many viewers. The quota only bites on the **cold-cache burst**, which the retry/back-off covers. Keep both endpoints CDN-cached.
 - The live **score** path (sync-scores cron every ~1 min → `live_state` cache → `live-status` polled 30s) works well and is independent of `live-match`. Don't entangle them.
 
+## Final-table tiebreak (first goal in the Final)
+
+Players tied on points are separated by nearness (absolute distance, either side equal) to the minute of the first goal in the World Cup Final — a number-type general prediction. A predicted 0 means "goalless final"; if the Final has no goals the actual is 0 and nearest-to-zero applies. Full sort order: points → first-goal nearness → most exact scores → alphabetical.
+
+- One shared definition: `_scoring.js` `firstGoalTiebreak(gps, gpResponses)`, used by both `leaderboard.js` and `my-scores.js` (never re-inline it — the two pages must agree).
+- The GP row is identified by an optional **`tiebreak`** column on `general_predictions` (TRUE on that row), with a fallback question-text match on "first goal" + "final".
+- The tiebreak only **activates once that GP's `correct_answer` is filled in** (after the Final). Before that it's a no-op and the table sorts as it always has.
+- That GP's `points_available` is set to 0 — it exists purely for sorting.
+- Once active it also splits displayed ranks (two players level on points but different distances no longer share a rank). Exact count and alphabet remain display-order only.
+- Players with no numeric answer to the GP rank below anyone who answered, when level on points.
+- The leaderboard response exposes `first_goal_tiebreak: { active, actual }`; the footnote copy under the table adapts automatically.
+
 ## Notes / known issues
 
 - Penalty shootout scores: `sync-scores` records the after-extra-time score (e.g. 1-1), not the shootout result. Correct for prediction scoring purposes.
