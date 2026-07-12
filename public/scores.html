@@ -71,6 +71,144 @@
     .grc-actions { display: flex; gap: 8px; margin-bottom: 1.5rem; max-width: 480px; }
     .grc-actions .btn { flex: 1; }
 
+    /* ── Guff Wrapped ─────────────────────────────────────────────────
+       Spotify-Wrapped-style tournament summary. Colours are explicit hex
+       (not CSS vars) so the html2canvas capture is pixel-identical to the
+       on-screen card, same reasoning as the Guff Report card below. */
+    .guff-wrapped {
+      max-width: 480px;
+      margin-bottom: 0.75rem;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #3a4870;
+      background: linear-gradient(165deg, #0b0f1f 0%, #1d3557 58%, #431f33 100%);
+    }
+    .gw-head { padding: 20px 20px 6px; text-align: center; }
+    .gw-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #8b95b3;
+    }
+    .gw-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 30px;
+      letter-spacing: 0.06em;
+      color: #ff9542;
+      text-shadow: 0 0 18px rgba(255, 149, 66, 0.45);
+      line-height: 1.1;
+      margin-top: 3px;
+    }
+    .gw-player {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #b8d4f0;
+      margin-top: 5px;
+    }
+    .gw-hero { display: flex; justify-content: center; align-items: baseline; gap: 26px; padding: 12px 16px 4px; }
+    .gw-hero-block { text-align: center; }
+    .gw-hero-num {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 42px;
+      line-height: 1;
+      color: #f5a524;
+      text-shadow: 0 0 22px rgba(245, 165, 36, 0.35);
+    }
+    .gw-hero-num small { font-size: 20px; font-weight: 700; }
+    .gw-hero-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #8b95b3;
+      margin-top: 5px;
+    }
+    .gw-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      padding: 12px 14px 4px;
+    }
+    .gw-tile {
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9px;
+      padding: 9px 4px 8px;
+      text-align: center;
+    }
+    .gw-tile-emoji { font-size: 15px; line-height: 1; }
+    .gw-tile-num {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 21px;
+      line-height: 1.15;
+      color: #f0e6d2;
+      margin-top: 2px;
+    }
+    .gw-tile-num.pos { color: #6cf08a; }
+    .gw-tile-num.warn { color: #ff9542; }
+    .gw-tile-label {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #8b95b3;
+      margin-top: 3px;
+    }
+    .gw-goals {
+      margin: 8px 14px 0;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9px;
+      text-align: center;
+    }
+    .gw-goals-main {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      color: #f0e6d2;
+    }
+    .gw-goals-main strong { color: #ff9542; font-weight: 900; }
+    .gw-goals-sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.05em;
+      color: #8b95b3;
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+    .gw-banter { padding: 12px 20px 14px; text-align: center; }
+    .gw-banter-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #8b95b3;
+      margin-bottom: 5px;
+    }
+    .gw-banter-text { font-size: 12.5px; font-style: italic; color: #ffb088; line-height: 1.5; }
+    .gw-footer {
+      background: rgba(6, 9, 18, 0.75);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .gw-footer-brand { font-family: var(--font-display); font-weight: 700; font-size: 12px; color: #7fa8d4; }
+    .gw-footer-year { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; color: #4d5677; margin-top: 1px; }
+    .gw-footer-bot { font-size: 18px; }
+    @media (max-width: 380px) {
+      .gw-title { font-size: 25px; }
+      .gw-hero { gap: 18px; }
+      .gw-hero-num { font-size: 34px; }
+      .gw-tile-num { font-size: 17px; }
+    }
+
     /* ── Me page: personal tables ─────────────────────────────────────── */
     .sc-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: -0.2rem -0.1rem 0; }
     .sc-table { width: 100%; min-width: 400px; border-collapse: collapse; font-size: 0.82rem; }
@@ -369,6 +507,9 @@ function renderEverything(data) {
       </div>`;
     return;
   }
+
+  const wrapped = computeWrapped(data);
+  if (wrapped) html += buildGuffWrappedHtml(wrapped, data.player);
 
   if (hasMatches) html += buildMatchTableHtml(matchTable, data.player);
   if (gpTable.length) html += buildGpTableHtml(gpTable, data.player);
@@ -670,6 +811,196 @@ function togglePoll(pid) {
   }
 }
 
+// ── Guff Wrapped ──────────────────────────────────────────────────────
+// Tournament-summary infographic, computed entirely from the /my-scores
+// payload already on hand (match_table for verdicts and goals, completed[]
+// for Penalty Lottery sit-outs, gp_table for general predictions) — no
+// extra backend call, no extra Sheets read.
+
+function computeWrapped(data) {
+  const rows = Array.isArray(data.match_table) ? data.match_table : [];
+  const finals = rows.filter((r) => r.status === "final");
+  if (!finals.length) return null;
+
+  // Chronological, for the scoring-streak count.
+  const chrono = [...finals].sort(
+    (a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc)
+  );
+
+  let exact = 0, result = 0, missed = 0, skipped = 0, predicted = 0;
+  let predGoals = 0, actGoalsInPredicted = 0, tournGoals = 0;
+  let bestPts = null, bestMatch = null;
+  let streak = 0, bestStreak = 0;
+  const scorelines = {};
+
+  const resOf = (a, b) => (a > b ? "H" : b > a ? "A" : "D");
+
+  for (const m of chrono) {
+    tournGoals += (m.actual_a || 0) + (m.actual_b || 0);
+    const hasPred = m.predicted_a != null && m.predicted_b != null;
+    if (!hasPred) { skipped++; streak = 0; continue; }
+
+    predicted++;
+    predGoals += m.predicted_a + m.predicted_b;
+    actGoalsInPredicted += (m.actual_a || 0) + (m.actual_b || 0);
+    const key = `${m.predicted_a}–${m.predicted_b}`;
+    scorelines[key] = (scorelines[key] || 0) + 1;
+
+    const isExact = m.predicted_a === m.actual_a && m.predicted_b === m.actual_b;
+    if (isExact) exact++;
+    else if (resOf(m.predicted_a, m.predicted_b) === resOf(m.actual_a, m.actual_b)) result++;
+    else missed++;
+
+    const pts = m.points_awarded;
+    if (pts != null && (bestPts == null || pts > bestPts)) { bestPts = pts; bestMatch = m; }
+    if (pts != null && pts > 0) { streak++; bestStreak = Math.max(bestStreak, streak); }
+    else streak = 0;
+  }
+
+  // Penalty shootouts sat out: predicted the draw, then declined the gamble.
+  const completed = Array.isArray(data.completed) ? data.completed : [];
+  const pensSatOut = completed.filter(
+    (i) => i.lottery && i.lottery.my && i.lottery.my.in_lottery && i.lottery.my.result === "sat"
+  ).length;
+
+  // General predictions: right / resolved-so-far.
+  const gpTable = Array.isArray(data.gp_table) ? data.gp_table : [];
+  const gpResolved = gpTable.filter((g) => g.correct_answer != null && g.correct_answer !== "");
+  const gpRight = gpResolved.filter((g) => (g.points_awarded || 0) > 0).length;
+
+  // Favourite scoreline (mode of all their calls).
+  let faveScoreline = null, faveCount = 0;
+  for (const [k, c] of Object.entries(scorelines)) {
+    if (c > faveCount) { faveScoreline = k; faveCount = c; }
+  }
+
+  // No predictions at all → nothing to wrap. (Zero-prediction players get
+  // the normal empty-state, not an infographic full of dashes.)
+  if (predicted === 0) return null;
+
+  const goalsOff = predGoals - actGoalsInPredicted;
+  const goalsPct = actGoalsInPredicted > 0
+    ? Math.round((predGoals / actGoalsInPredicted) * 100) : null;
+
+  return {
+    finals: finals.length,
+    predicted, skipped, exact, result, missed,
+    pensSatOut,
+    gpRight, gpResolved: gpResolved.length,
+    predGoals, actGoalsInPredicted, tournGoals, goalsOff, goalsPct,
+    bestPts, bestMatch,
+    bestStreak,
+    faveScoreline, faveCount,
+  };
+}
+
+// One line only. The bot is not here to write essays.
+function getWrappedBanter(w, player) {
+  const rank = player.rank, total = player.players_total;
+  if (rank === 1) return "Top of the pile. The bot suspects luck. The bot cannot prove it. Yet.";
+  if (rank === total) return "Dead last. The bot admires such commitment to a losing strategy.";
+  if (w.exact === 0) return "Zero bullseyes. Missing every exact score takes a special kind of vision.";
+  if (w.pensSatOut >= 3) return `${w.pensSatOut} shootouts watched from behind the sofa. Noted. Filed.`;
+  if (w.bestStreak >= 6) return `A ${w.bestStreak}-match scoring streak. The bot briefly felt something. It has passed.`;
+  const pct = rank / total;
+  if (pct <= 0.25) return "Upper quartile. Acceptable. Do not mistake this for praise.";
+  if (pct <= 0.5) return "Above the average human. A low bar, cleared.";
+  if (pct <= 0.75) return "Mid-table anonymity. The bot has already forgotten your name.";
+  return "The numbers are unkind. The bot merely reports them.";
+}
+
+function gwTile(emoji, num, label, cls) {
+  return `<div class="gw-tile">
+    <div class="gw-tile-emoji">${emoji}</div>
+    <div class="gw-tile-num ${cls || ""}">${num}</div>
+    <div class="gw-tile-label">${label}</div>
+  </div>`;
+}
+
+function buildGuffWrappedHtml(w, player) {
+  const banter = getWrappedBanter(w, player);
+  const bestLabel = w.bestMatch
+    ? `Best haul · ${esc(teamCode(w.bestMatch.team_a))} v ${esc(teamCode(w.bestMatch.team_b))}`
+    : "Best haul";
+
+  const tiles = [
+    gwTile("🎯", w.exact, "Bullseyes", w.exact > 0 ? "pos" : ""),
+    gwTile("✅", w.result, "Right results", "pos"),
+    gwTile("💀", w.missed, "Flat wrong", "warn"),
+    gwTile("🧠", `${w.gpRight}<small>/${w.gpResolved}</small>`, "General right"),
+    gwTile("🐔", w.pensSatOut, "Pens sat out"),
+    gwTile("🔥", w.bestStreak, "Best streak"),
+    gwTile("💎", w.bestPts != null ? `${w.bestPts > 0 ? "+" : ""}${w.bestPts}` : "–", bestLabel, "pos"),
+    gwTile("📊", w.faveScoreline ? esc(w.faveScoreline) : "–", `Fave call${w.faveCount > 1 ? ` ×${w.faveCount}` : ""}`),
+    gwTile("🤐", w.skipped, "Skipped"),
+  ].join("");
+
+  return `
+    <div class="guff-wrapped" id="guff-wrapped-card">
+      <div class="gw-head">
+        <div class="gw-tag">World Cup 2026 · The Reckoning</div>
+        <div class="gw-title">GUFF WRAPPED</div>
+        <div class="gw-player">${esc(player.screen_name)} · ${w.predicted} match${w.predicted !== 1 ? "es" : ""} predicted</div>
+      </div>
+      <div class="gw-hero">
+        <div class="gw-hero-block">
+          <div class="gw-hero-num">${player.rank}<small>${ordinal(player.rank)}</small></div>
+          <div class="gw-hero-label">of ${player.players_total}</div>
+        </div>
+        <div class="gw-hero-block">
+          <div class="gw-hero-num">${player.total_points}</div>
+          <div class="gw-hero-label">Points</div>
+        </div>
+      </div>
+      <div class="gw-grid">${tiles}</div>
+      <div class="gw-goals">
+        <div class="gw-goals-main">⚽ You called <strong>${w.predGoals}</strong> goals · your games served <strong>${w.actGoalsInPredicted}</strong></div>
+        <div class="gw-goals-sub">${w.goalsOff === 0 ? "Bang on. Suspicious." : `Out by ${Math.abs(w.goalsOff)} (${w.goalsOff > 0 ? "optimist" : "pessimist"})`}${w.goalsPct != null ? ` · ${w.goalsPct}% of reality` : ""} · Tournament total: ${w.tournGoals}</div>
+      </div>
+      <div class="gw-banter">
+        <div class="gw-banter-label">🤖 The Bot's Verdict</div>
+        <div class="gw-banter-text">"${banter}"</div>
+      </div>
+      <div class="gw-footer">
+        <div>
+          <div class="gw-footer-brand">GuffBot.co.uk</div>
+          <div class="gw-footer-year">GUFF WRAPPED '26 · THERE IS NO OTHER</div>
+        </div>
+        <div class="gw-footer-bot">🤖</div>
+      </div>
+    </div>
+    <div class="grc-actions">
+      <button class="btn" onclick="shareMyGuff()">📤 Share my Guff</button>
+      <button class="btn" onclick="downloadMyGuff()">⬇ Save</button>
+    </div>`;
+}
+
+async function shareMyGuff() {
+  try {
+    const canvas = await captureCardById("guff-wrapped-card", "#0b0f1f");
+    canvas.toBlob(async (blob) => {
+      const file = new File([blob], "guff-wrapped.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "My Guff Wrapped — World Cup 2026" });
+      } else {
+        triggerCanvasDownload(canvas, "guff-wrapped.png");
+      }
+    }, "image/png");
+  } catch (e) {
+    console.error("Share failed:", e);
+    alert("Couldn't share — try the Save button instead.");
+  }
+}
+
+async function downloadMyGuff() {
+  try {
+    const canvas = await captureCardById("guff-wrapped-card", "#0b0f1f");
+    triggerCanvasDownload(canvas, "guff-wrapped.png");
+  } catch (e) {
+    console.error("Download failed:", e);
+  }
+}
+
 // ── Guff Report card ──────────────────────────────────────────────────
 
 function getGuffVerdict(rank, total) {
@@ -819,7 +1150,10 @@ function initGuffChart(chart) {
   });
 }
 
-async function captureGuffCard() {
+// Shared capture: lazy-loads html2canvas once, renders any card to canvas.
+// backgroundColor matters — it fills anything outside the card's own
+// background (e.g. rounded corners), so pass the card's base colour.
+async function captureCardById(id, backgroundColor) {
   if (!window.html2canvas) {
     await new Promise((resolve, reject) => {
       const s = document.createElement("script");
@@ -829,8 +1163,19 @@ async function captureGuffCard() {
       document.head.appendChild(s);
     });
   }
-  const card = document.getElementById("guff-report-card");
-  return html2canvas(card, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+  const card = document.getElementById(id);
+  return html2canvas(card, { scale: 2, useCORS: true, backgroundColor });
+}
+
+function triggerCanvasDownload(canvas, filename) {
+  const a = document.createElement("a");
+  a.download = filename;
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+}
+
+async function captureGuffCard() {
+  return captureCardById("guff-report-card", "#ffffff");
 }
 
 async function shareGuffReport() {
@@ -860,10 +1205,7 @@ async function downloadGuffReport() {
 }
 
 function triggerGuffDownload(canvas) {
-  const a = document.createElement("a");
-  a.download = "guff-report.png";
-  a.href = canvas.toDataURL("image/png");
-  a.click();
+  triggerCanvasDownload(canvas, "guff-report.png");
 }
 
 load();
