@@ -3,7 +3,8 @@
 // matches; null for fixtures not yet confirmed.
 //
 // Source: https://worldcuptvguide.co.uk/ — verified 16 June 2026.
-// Knockout rounds added as confirmed: R32 (28 Jun), R16 (3 Jul), QF (8 Jul).
+// Knockout rounds added as confirmed: R32 (28 Jun), R16 (3 Jul), QF (8 Jul),
+// SF (13 Jul).
 // Channels are subject to change; always double-check on the day.
 //
 // Team names use the canonical sheet names (post TEAM_NAME_OVERRIDES):
@@ -148,9 +149,18 @@ const SCHEDULE = [
   ["Norway",               "England",             "ITV1"],     // Sat 11 Jul, 21:00 UTC
   ["Argentina",            "Switzerland",         "ITV1"],     // Sun 12 Jul, 01:00 UTC
 
-  // ── Semi-final / Third place / Final: TBC ───────────────────────
-  // Not yet confirmed as of 8 Jul 2026 (live-footballontv.com lists all
-  // three as "TBC" for channel). sync-broadcasters.js fills these into the
+  // ── Semi-finals ───────────────────────────────────────────────
+  // Matchups confirmed via al jazeera (France beat Morocco, Spain beat
+  // Belgium, England beat Norway, Argentina beat Switzerland in the QFs).
+  // Channels confirmed 13 Jul 2026 (source: live-footballontv.com,
+  // cross-checked against tvguide.co.uk) — both sub-channels confirmed,
+  // no network-only entries needed.
+  ["France",               "Spain",               "ITV1"],     // Tue 14 Jul, 19:00 UTC
+  ["England",              "Argentina",           "BBC One"],  // Wed 15 Jul, 19:00 UTC
+
+  // ── Third place / Final: TBC ─────────────────────────────────────
+  // Not yet confirmed as of 13 Jul 2026 (live-footballontv.com lists both
+  // as "TBC" for channel). sync-broadcasters.js fills these into the
   // sheet once confirmed.
 ];
 
