@@ -601,7 +601,34 @@
     "distance_km": 167,
     "type": "mountain",
     "notes": "Mountain stage through the volcanic Massif Central, straight after the first rest day.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Tadej Pogačar",
+          "team": "UAE Team Emirates-XRG",
+          "time": "3:58:08"
+        },
+        {
+          "pos": 2,
+          "rider": "Remco Evenepoel",
+          "team": "Red Bull-Bora-hansgrohe",
+          "time": "+32\""
+        },
+        {
+          "pos": 3,
+          "rider": "Paul Seixas",
+          "team": "Decathlon CMA CGM",
+          "time": "+34\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "white": "Juan Ayuso (Lidl-Trek)"
+      }
+    },
     "country": "FR"
   },
   {
