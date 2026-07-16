@@ -146,7 +146,6 @@ function buildNav() {
         { href: "/stats.html",       name: "stats",       label: "📊 Stats" },
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/goodnight.html",     name: "archive",     label: "🌙 Goodnight" },
-        { href: "https://guffbot.co.uk/calendar.html", name: "calendar", label: "📅 Calendar" },
         // Mobile menu only — a prompt to install the PWA.
         { href: "/add-to-home.html", name: "add-to-home", label: "📲 Get the app", mobileOnly: true },
         ...(user.is_admin
@@ -156,7 +155,6 @@ function buildNav() {
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
         { href: "/goodnight.html",     name: "archive",     label: "🌙 Goodnight" },
-        { href: "https://guffbot.co.uk/calendar.html", name: "calendar", label: "📅 Calendar" },
         { href: "/login.html",       name: "login",       label: "Login" },
       ];
 
@@ -575,6 +573,7 @@ const FOOTER_LINKS = [
   { href: "/players.html", label: "⭐ Faves" },
   { href: "/scotland.html", label: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland" },
   { href: "/about.html",   label: "ℹ️ About" },
+  { href: "https://guffbot.co.uk/calendar.html", label: "📅 Calendar", external: true },
   { href: "mailto:worldguff@kidaxo.resend.app?subject=World%20Guff%20feedback", label: "✉️ Feedback" },
   { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", external: true },
   { href: "https://worldguff.teemill.com/", label: "👕 T-shirts", external: true },
