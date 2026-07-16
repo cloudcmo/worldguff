@@ -677,7 +677,34 @@
     "distance_km": 181,
     "type": "sprint",
     "notes": "Flat sprint stage starting from the Magny-Cours F1 circuit.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Tim Merlier",
+          "team": "Soudal Quick-Step",
+          "time": "3:38:53"
+        },
+        {
+          "pos": 2,
+          "rider": "Olav Kooij",
+          "team": "Decathlon CMA CGM",
+          "time": "+0\""
+        },
+        {
+          "pos": 3,
+          "rider": "Jasper Philipsen",
+          "team": "Alpecin-Premier Tech",
+          "time": "+0\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "white": "Juan Ayuso (Lidl-Trek)"
+      }
+    },
     "country": "FR"
   },
   {
