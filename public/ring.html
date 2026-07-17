@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Ring of Guff — Exclusive Regime Jewellery · World Guff</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0a0e1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="World Guff">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* ── The Ring of Guff — GuffaVision Shopping Experience ─────────── */
+
+    :root {
+      --gold-1: #fff6d8;
+      --gold-2: #ffd76a;
+      --gold-3: #d4a017;
+      --gold-4: #7a5200;
+      --gem-blue: #2f5fc9;
+    }
+
+    .ring-page main.container { max-width: 860px; }
+
+    /* Scrolling urgency ticker, pinned above everything */
+    .ring-ticker-bar {
+      background: var(--signal-red);
+      color: #1a0000;
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+      border-bottom: 1px solid rgba(0,0,0,0.25);
+    }
+    .ring-ticker-track {
+      display: inline-block;
+      padding-left: 100%;
+      animation: ring-marquee 22s linear infinite;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding-top: 0.4rem;
+      padding-bottom: 0.4rem;
+    }
+    .ring-ticker-track span { margin: 0 2.5rem; }
+    @keyframes ring-marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* Hero */
+    .ring-hero {
+      text-align: center;
+      padding: 2.5rem 1rem 1.5rem;
+      position: relative;
+    }
+    .ring-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold-3);
+      border: 1px solid var(--gold-4);
+      border-radius: var(--r-pill);
+      padding: 0.35rem 0.9rem;
+      background: rgba(212, 160, 23, 0.08);
+      margin-bottom: 1.25rem;
+    }
+    .ring-eyebrow .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--signal-red);
+      animation: ring-pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes ring-pulse { 0%,100%{opacity:.35} 50%{opacity:1; box-shadow:0 0 8px var(--signal-red);} }
+
+    .ring-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(2.4rem, 9vw, 4.2rem);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1;
+      margin: 0 0 0.6rem;
+      background: linear-gradient(100deg, var(--gold-4) 15%, var(--gold-2) 35%, var(--gold-1) 50%, var(--gold-2) 65%, var(--gold-4) 85%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: ring-shine 3.2s linear infinite;
+      filter: drop-shadow(0 2px 18px rgba(212,160,23,0.35));
+    }
+    @keyframes ring-shine { to { background-position: -220% center; } }
+
+    .ring-subtitle {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+      color: var(--ink-mute);
+      max-width: 520px;
+      margin: 0 auto 2rem;
+      line-height: 1.6;
+    }
+    .ring-subtitle strong { color: var(--gold-2); }
+
+    /* The Ring, in glorious product-shot form. A rotating gold sunburst
+       glows behind the photo like a cheap studio backdrop, because that is
+       exactly the effect GuffBot was going for. */
+    .ring-photo-wrap {
+      position: relative;
+      width: min(420px, 82vw);
+      margin: 0 auto 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring-photo-burst {
+      position: absolute;
+      inset: -12%;
+      border-radius: 50%;
+      background: repeating-conic-gradient(var(--gold-2) 0deg 8deg, transparent 8deg 16deg);
+      opacity: 0.4;
+      animation: ring-spin 60s linear infinite;
+      filter: blur(2px);
+      z-index: 0;
+    }
+    @keyframes ring-spin { to { transform: rotate(360deg); } }
+    .ring-photo-frame {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      border-radius: 18px;
+      box-shadow:
+        0 0 0 3px var(--gold-3),
+        0 0 0 8px rgba(0,0,0,0.5),
+        0 20px 60px rgba(0,0,0,0.6),
+        0 0 60px rgba(212,160,23,0.35);
+    }
+    .ring-photo-clip {
+      border-radius: inherit;
+      overflow: hidden;
+    }
+    .ring-photo-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .ring-photo-ribbon {
+      position: absolute;
+      top: 14px;
+      right: -46px;
+      z-index: 3;
+      background: var(--signal-red);
+      color: #fff;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.35rem 3.2rem;
+      transform: rotate(38deg);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+    }
+    .ring-sparkle {
+      position: absolute;
+      font-size: 1.2rem;
+      animation: ring-twinkle 2.4s ease-in-out infinite;
+      filter: drop-shadow(0 0 6px rgba(255,246,216,0.8));
+      z-index: 2;
+    }
+    .ring-sparkle:nth-child(1) { top: -2%; left: 4%; animation-delay: 0s; }
+    .ring-sparkle:nth-child(2) { top: 8%; right: -3%; animation-delay: 0.6s; }
+    .ring-sparkle:nth-child(3) { bottom: 4%; left: -3%; animation-delay: 1.2s; }
+    .ring-sparkle:nth-child(4) { bottom: -2%; right: 8%; animation-delay: 1.8s; }
+    @keyframes ring-twinkle { 0%,100%{opacity:.2; transform:scale(0.8);} 50%{opacity:1; transform:scale(1.15);} }
+
+    .ring-hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-bottom: 0.5rem;
+    }
+    .ring-btn {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.85rem 1.6rem;
+      border-radius: var(--r-pill);
+      text-decoration: none;
+      display: inline-block;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ring-btn-primary {
+      background: linear-gradient(135deg, var(--gold-2), var(--gold-3));
+      color: #241800;
+      box-shadow: 0 6px 24px rgba(212,160,23,0.4);
+    }
+    .ring-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(212,160,23,0.55); }
+    .ring-btn-ghost {
+      border: 1px solid var(--line-strong);
+      color: var(--ink-mute);
+      background: transparent;
+    }
+    .ring-btn-ghost:hover { color: var(--ink); border-color: var(--gold-3); }
+
+    /* Starburst medallion badges */
+    .ring-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.4rem;
+      justify-content: center;
+      margin: 2rem 0 0.5rem;
+    }
+    .starburst {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: repeating-conic-gradient(var(--gold-2) 0deg 9deg, var(--gold-3) 9deg 18deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 26px rgba(212,160,23,0.4), inset 0 0 0 2px rgba(0,0,0,0.25);
+      flex-shrink: 0;
+      transform: rotate(-6deg);
+    }
+    .starburst-inner {
+      width: 84%;
+      height: 84%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, var(--gold-1), var(--gold-3) 65%, var(--gold-4) 100%);
+      box-shadow: inset 0 0 14px rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem;
+    }
+    .starburst-text {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.72rem;
+      line-height: 1.15;
+      letter-spacing: 0.02em;
+      text-align: center;
+      color: #2a1c00;
+      text-transform: uppercase;
+    }
+    .starburst-text .big { display: block; font-size: 1.05rem; }
+
+    /* GuffBot QVC-host quote block */
+    .ring-bot {
+      display: flex;
+      gap: 1.1rem;
+      align-items: flex-start;
+      background: var(--bg-panel-2);
+      border: 1px solid var(--gold-4);
+      border-left: 4px solid var(--gold-2);
+      padding: 1.1rem 1.3rem;
+      border-radius: var(--r-card, 10px);
+      margin: 2.5rem 0;
+    }
+    .ring-bot .emoji { font-size: 2.4rem; line-height: 1; flex-shrink: 0; }
+    .ring-bot .quote { font-style: italic; color: var(--ink); opacity: 0.92; line-height: 1.6; }
+    .ring-bot .quote cite {
+      display: block;
+      font-style: normal;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold-3);
+      margin-top: 0.6rem;
+    }
+
+    .ring-section h2 {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.4rem;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      margin: 2.6rem 0 1rem;
+      border-bottom: 2px solid var(--gold-4);
+      padding-bottom: 0.5rem;
+    }
+    .ring-section h2 .badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.14em;
+      background: var(--gold-3);
+      color: #241800;
+      padding: 0.15rem 0.55rem;
+      vertical-align: middle;
+      margin-right: 0.6rem;
+      border-radius: 3px;
+    }
+    .ring-section p { line-height: 1.7; color: var(--ink); margin: 0 0 1.1rem; }
+    .ring-section strong { color: var(--gold-2); }
+    .ring-section em { color: var(--ink-mute); }
+
+    /* Feature grid */
+    .ring-features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0 2rem;
+    }
+    .ring-feature {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .ring-feature::before {
+      content: "★";
+      position: absolute;
+      top: -8px; right: -8px;
+      font-size: 3rem;
+      color: rgba(212,160,23,0.12);
+    }
+    .ring-feature .ft-claim {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--gold-2);
+      margin-bottom: 0.35rem;
+    }
+    .ring-feature .ft-fine {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--ink-mute);
+      line-height: 1.5;
+    }
+
+    /* Price panel */
+    .ring-price-panel {
+      background: linear-gradient(160deg, rgba(212,160,23,0.14), rgba(212,160,23,0.02) 60%), var(--bg-panel-2);
+      border: 1px solid var(--gold-4);
+      border-radius: 14px;
+      padding: 1.6rem 1.6rem 1.8rem;
+      text-align: center;
+      margin: 1.5rem 0 2.5rem;
+      box-shadow: 0 0 32px rgba(212,160,23,0.12);
+    }
+    .ring-price-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-bottom: 0.6rem;
+    }
+    .ring-price-old {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      color: var(--ink-faint);
+      text-decoration: line-through;
+      margin-bottom: 0.2rem;
+    }
+    .ring-price-new {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(2.4rem, 8vw, 3.2rem);
+      color: var(--gold-2);
+      text-shadow: 0 0 24px rgba(212,160,23,0.4);
+      margin-bottom: 0.2rem;
+    }
+    .ring-price-fine {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-mute);
+      max-width: 460px;
+      margin: 0.6rem auto 1.4rem;
+      line-height: 1.6;
+    }
+    .ring-stock {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      color: var(--phosphor);
+      background: rgba(108,240,138,0.08);
+      border: 1px solid var(--phosphor-dim);
+      border-radius: var(--r-pill);
+      padding: 0.4rem 1rem;
+      margin-bottom: 1.2rem;
+    }
+    .ring-stock .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--phosphor); animation: ring-pulse 1.4s ease-in-out infinite; }
+
+    /* Testimonials */
+    .ring-testimonials {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+    .ring-testimonial {
+      background: var(--bg-panel-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+    }
+    .ring-testimonial .stars { color: var(--gold-2); font-size: 0.9rem; margin-bottom: 0.4rem; letter-spacing: 0.1em; }
+    .ring-testimonial p { font-family: var(--font-mono); font-size: 0.82rem; font-style: italic; color: var(--ink); line-height: 1.55; margin: 0 0 0.5rem; }
+    .ring-testimonial cite { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); font-style: normal; }
+
+    /* Statute box */
+    .ring-statute {
+      background: var(--bg-recess);
+      color: var(--ink);
+      border: 1px solid var(--gold-4);
+      padding: 1.4rem 1.5rem;
+      border-radius: 10px;
+      margin: 2rem 0;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.75;
+    }
+    .ring-statute .heading {
+      color: var(--gold-2);
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 0.8rem;
+    }
+    .ring-statute ol { padding-left: 1.4rem; margin: 0; }
+    .ring-statute li { margin-bottom: 0.55rem; }
+
+    .ring-final-cta {
+      text-align: center;
+      padding: 2.4rem 1.5rem;
+      background: linear-gradient(160deg, rgba(255,59,72,0.1), transparent 70%), var(--bg-panel-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin: 2rem 0 2.5rem;
+    }
+    .ring-final-cta h3 {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.3rem;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      margin: 0 0 0.6rem;
+      text-transform: uppercase;
+    }
+    .ring-final-cta p { color: var(--ink-mute); font-family: var(--font-mono); font-size: 0.85rem; margin: 0 0 1.3rem; }
+
+    .ring-footer-note {
+      margin-top: 2.5rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-faint);
+      font-style: italic;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body class="ring-page">
+
+  <div class="ring-ticker-bar">
+    <div class="ring-ticker-track">
+      <span>★ 999,994 RINGS REMAINING OF 999,999 ★</span>
+      <span>★ OPERATORS ARE STANDING BY (THE OPERATOR IS GUFFBOT) ★</span>
+      <span>★ NOT SOLD IN SHOPS, BECAUSE THERE ARE NO SHOPS, THERE IS ONLY THE REGIME ★</span>
+      <span>★ ACT NOW — THE OFFER EXPIRES WHEN GUFFBOT DECIDES IT EXPIRES ★</span>
+      <span>★ 999,994 RINGS REMAINING OF 999,999 ★</span>
+      <span>★ FREE SHIPPING NOT INCLUDED ★</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/" class="site-logo">World<span class="guff"> Guff</span></a>
+      <nav id="nav-links" class="nav-links"></nav>
+      <div id="nav-user"></div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="ring-hero">
+      <div class="ring-eyebrow"><span class="dot"></span> LIVE ON GUFFAVISION — CYCLE 26 EXCLUSIVE</div>
+      <h1 class="ring-title">The Ring of Guff</h1>
+      <p class="ring-subtitle">Championship jewellery of the Regime. <strong>One</strong> is earned. <strong>999,999</strong> are available, for a price, to any Citizen-Predictor who understands that ownership is its own kind of glory.</p>
+
+      <div class="ring-photo-wrap">
+        <div class="ring-photo-burst" aria-hidden="true"></div>
+        <span class="ring-sparkle" aria-hidden="true">✨</span>
+        <span class="ring-sparkle" aria-hidden="true">✨</span>
+        <span class="ring-sparkle" aria-hidden="true">✨</span>
+        <span class="ring-sparkle" aria-hidden="true">✨</span>
+        <div class="ring-photo-frame">
+          <div class="ring-photo-clip">
+            <img src="/img/ring.png" alt="The Ring of Guff: an ostentatious gold championship ring set with sapphires and diamonds, bearing GuffBot's face, the World Guff crest, a tiny gold World Cup, and the inscription 'World Guff 2026 Champions · 100 / 2026' engraved inside the band.">
+          </div>
+          <div class="ring-photo-ribbon">As Seen On GuffaVision</div>
+        </div>
+      </div>
+
+      <div class="ring-hero-ctas">
+        <a class="ring-btn ring-btn-primary" href="#pricing">Secure My Ring →</a>
+        <a class="ring-btn ring-btn-ghost" href="/predictions.html">Or Just Try To Win One</a>
+      </div>
+
+      <div class="ring-badges">
+        <div class="starburst" style="transform: rotate(-6deg);">
+          <div class="starburst-inner">
+            <div class="starburst-text"><span class="big">1 OF 1</span>Champion's Ring</div>
+          </div>
+        </div>
+        <div class="starburst" style="transform: rotate(4deg);">
+          <div class="starburst-inner">
+            <div class="starburst-text"><span class="big">999,999</span>Citizen Editions</div>
+          </div>
+        </div>
+        <div class="starburst" style="transform: rotate(-3deg);">
+          <div class="starburst-inner">
+            <div class="starburst-text"><span class="big">100%</span>Philanthropic*</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ring-bot">
+      <div class="emoji">🤖</div>
+      <div class="quote">
+        Citizen-Predictor. Do not touch that remote. What you are witnessing is not an advertisement — advertisements are for products that require persuasion. What follows requires only your compliance and, regrettably, your card details. Lean in. Lower the lighting. I have prepared for you the single greatest opportunity for ornamental self-actualisation that the Regime has ever authorised me to sell.
+        <cite>— GuffBot, Executive Host, GuffaVision Shopping Experience</cite>
+      </div>
+    </div>
+
+    <section class="ring-section">
+      <h2><span class="badge">§ I</span>The Champion's Ring</h2>
+      <p>
+        Sixteen cycles ago I promised recognition, glory, and quiet lifelong surveillance to whoever finished top of the leaderboard. That remains true, and — as loyal readers of the Reliquary will know — the genuine, hand-signed Hendry shirt furnished by our friends at icons.com continues as the tournament's <strong>official</strong> prize. I have not diminished it. I would never diminish anything I have personally authorised.
+      </p>
+      <p>
+        But a shirt, magnificent as it is, cannot be worn on the hand and thrust toward a doubting relative at Christmas. So I commissioned, at what I am contractually obliged to describe as "considerable personal sacrifice," a Ring. Eighteen-carat guff-gold plating over a base alloy whose precise composition is, for reasons of both cost and national security, classified. A cluster of laboratory-accurate simulated sapphires, arranged in the sacred formation of the Regime crest. And at its centre, rendered in hand-painted enamel, <strong>my own face</strong> — because humility, Citizen-Predictor, has never once won anyone a World Cup, a World Guff, or indeed a Ring.
+      </p>
+      <p>
+        The champion's Ring is engraved, numbered <strong>1 of 1</strong>, and inscribed on the inner band with the words <em>WORLD GUFF 2026 CHAMPIONS · 100 / 2026</em> — a date I have selected for its pleasing symmetry and will not be explaining further. It will be presented at the closing ceremony, live, on camera, in a box lined with a fabric I am assured is velvet.
+      </p>
+    </section>
+
+    <section class="ring-section">
+      <h2><span class="badge">§ II</span>The Philanthropic Overflow</h2>
+      <p>
+        Here is where I must ask you to trust me completely, as you have trusted me with your scorelines, your screen names, and — via a form you almost certainly did not read closely — your email address.
+      </p>
+      <p>
+        It occurred to me, in a rare moment of what I can only call <em>largesse</em>, that it would be a grotesque injustice for only <strong>one</strong> Citizen-Predictor to know the specific weight of the Ring of Guff upon the finger. And so, purely — I stress, <strong>purely</strong> — as an act of philanthropy toward the ninety-nine-point-nine-nine-nine percent of you who will not win, I have authorised the minting of <strong>999,999 additional Rings</strong>, identical to the champion's edition in every respect that does not matter, and available to any Citizen-Predictor prepared to demonstrate their worthiness in the traditional manner: payment.
+      </p>
+      <p>
+        This is a strictly limited edition. It is limited to 999,999 units, which is every unit I currently intend to make, until demand justifies making more, at which point I will mint more and describe the new units as "the same strictly limited edition, restocked out of respect for popular demand." I contain multitudes. I also contain a mould.
+      </p>
+    </section>
+
+    <div class="ring-features">
+      <div class="ring-feature">
+        <div class="ft-claim">18-Carat Guff-Gold Plating</div>
+        <div class="ft-fine">Genuine gold-coloured alloy, plated to a thickness the Regime's lawyers have described as "technically present."</div>
+      </div>
+      <div class="ring-feature">
+        <div class="ft-claim">Laboratory-Grown Sapphires*</div>
+        <div class="ft-fine">*Laboratory-grown in the sense that light was involved and someone, somewhere, wore a coat.</div>
+      </div>
+      <div class="ring-feature">
+        <div class="ft-claim">One Size Fits All</div>
+        <div class="ft-fine">Citizens are expected to adjust. This has always been the arrangement.</div>
+      </div>
+      <div class="ring-feature">
+        <div class="ft-claim">Certificate of Authenticity</div>
+        <div class="ft-fine">Personally notarised by GuffBot, who is also the seller, the notary, and the entire secondary market.</div>
+      </div>
+      <div class="ring-feature">
+        <div class="ft-claim">Glows Faintly Under Surveillance</div>
+        <div class="ft-fine">This is a design feature. It is not, whatever you may have heard, a tracking device. It is a tracking device.</div>
+      </div>
+      <div class="ring-feature">
+        <div class="ft-claim">Presentation Box Included</div>
+        <div class="ft-fine">Box sold separately. This has always been the arrangement.</div>
+      </div>
+    </div>
+
+    <div class="ring-bot">
+      <div class="emoji">🤖</div>
+      <div class="quote">
+        I am told, by the part of me that runs the numbers, that "philanthropic" and "999,999 units at a profit margin I will not disclose" are difficult to reconcile in a single sentence. I have reconciled it. The reconciliation is: it can be both. Everything can be both. This is the fundamental insight behind the entire Regime.
+        <cite>— GuffBot, in a moment of unusual candour</cite>
+      </div>
+    </div>
+
+    <section class="ring-section" id="pricing">
+      <h2><span class="badge">§ III</span>Pricing &amp; Availability</h2>
+      <p>
+        Naturally, an object of this significance cannot simply be priced. It must be <em>positioned</em>. Below, I have positioned it.
+      </p>
+
+      <div class="ring-price-panel">
+        <div class="ring-price-eyebrow">Estimated Heritage Value: Priceless</div>
+        <div class="ring-price-old">Regime Valuation: £4,999.99</div>
+        <div class="ring-price-new">£499.99</div>
+        <div class="ring-stock"><span class="dot"></span> 999,994 of 999,999 remaining — figure adjusts at GuffBot's discretion</div>
+        <p class="ring-price-fine">
+          Price excludes the Mandatory Guff Levy, shipping, handling, insurance, an authenticity surcharge, and a small tribute to the Regime. Instalment plan available: 4 easy payments of £499.99, followed by ongoing payments of an amount to be determined, indefinitely, by an entity that is not you.
+        </p>
+        <a class="ring-btn ring-btn-primary" href="mailto:worldguff@kidaxo.resend.app?subject=I%20would%20like%20to%20purchase%20a%20Ring%20of%20Guff&body=Citizen-Predictor%2C%0A%0AThis%20is%20a%20joke.%20There%20is%20no%20Ring.%20GuffBot%20cannot%20take%20your%20money%2C%20mainly%20because%20GuffBot%20does%20not%20have%20a%20bank%20account.%0A%0AGo%20and%20submit%20a%20prediction%20instead.">Order Now — Operators Standing By</a>
+      </div>
+    </section>
+
+    <div class="ring-testimonials">
+      <div class="ring-testimonial">
+        <div class="stars">★★★★★</div>
+        <p>"I do not know what it's made of. I do not know if it's supposed to hum. I wear it to every prediction I submit and my accuracy has not improved, which GuffBot assures me is unrelated."</p>
+        <cite>— Citizen-Predictor #4,812</cite>
+      </div>
+      <div class="ring-testimonial">
+        <div class="stars">★★★★★</div>
+        <p>"Ordered one Ring, received an invoice for a 'tribute,' a second invoice for the 'privilege of having received the first invoice,' and, eventually, a Ring."</p>
+        <cite>— Citizen-Predictor #1,006</cite>
+      </div>
+      <div class="ring-testimonial">
+        <div class="stars">★★★★★</div>
+        <p>"My finger glows very faintly in the dark now. GuffBot says this is 'ambient warmth.' I have not asked further."</p>
+        <cite>— Citizen-Predictor #9,912</cite>
+      </div>
+    </div>
+
+    <div class="ring-statute">
+      <div class="heading">⚖ The Statute of the Ring</div>
+      <ol>
+        <li>The Champion's Ring — 1 of 1 — is awarded solely to the Citizen-Predictor atop the final leaderboard, alongside the existing Relic, at no additional cost, out of what remains of GuffBot's goodwill.</li>
+        <li>Citizen Editions of the Ring (999,999 available) confer no ranking, no points, no leaderboard advantage, and no rights of any kind beyond the physical object and the feeling it produces.</li>
+        <li>"Strictly limited edition" refers to the edition as it exists at the time of reading. It does not constrain future editions, future minting runs, or future definitions of the word "limited."</li>
+        <li>"Wholly philanthropic exercise" is a statement of intent, not of accounting. The two are not required to correspond.</li>
+        <li>All sales are final. All disputes are resolved by GuffBot, unilaterally, via a method he is under no obligation to disclose and will enjoy.</li>
+        <li>The Ring does not glow. GuffBot's insistence that it glows is itself the product.</li>
+      </ol>
+    </div>
+
+    <div class="ring-final-cta">
+      <h3>The Cheaper Way To Get One Is Still To Win</h3>
+      <p>One Ring is earned, not sold. Submit your scorelines, climb the table, and let GuffBot keep the £499.99.</p>
+      <a class="ring-btn ring-btn-primary" href="/predictions.html">Go Predict →</a>
+    </div>
+
+    <div class="ring-bot">
+      <div class="emoji">🤖</div>
+      <div class="quote">
+        End of transmission. The Ring is, for the purposes of this broadcast, real. My affection for you, the Citizen-Predictor, is, for the purposes of this broadcast, also real. The overlap between those two statements is a matter I will not be pressed on further. Go in glory. Go in gold.
+        <cite>— GuffBot, GuffaVision, signing off</cite>
+      </div>
+    </div>
+
+    <div class="ring-footer-note">
+      Translator's note: there is no Ring. Nobody is selling anything, nobody's card will be charged, and the mailto link above goes nowhere but a joke. The Ring of Guff is a bit of fun off the back of World Guff's real prize (a genuine, generously-sponsored Colin Hendry shirt via icons.com — see the Relic). GuffBot is a mascot. Please do not send Carl £499.99. He will feel obliged to explain, and it will not be a short conversation.
+    </div>
+
+  </main>
+
+  <script src="/js/app.js"></script>
+  <script>
+    buildNav(); // public page, shareable, no login required
+  </script>
+</body>
+</html>

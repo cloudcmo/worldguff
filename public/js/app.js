@@ -145,6 +145,7 @@ function buildNav() {
         { href: "/scores.html",      name: "scores",      label: "🙋 Me" },
         { href: "/stats.html",       name: "stats",       label: "📊 Stats" },
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
+        { href: "/ring.html",        name: "ring",        label: "💍 Ring" },
         { href: "/goodnight.html",     name: "archive",     label: "🌙 Goodnight" },
         // Mobile menu only — a prompt to install the PWA.
         { href: "/add-to-home.html", name: "add-to-home", label: "📲 Get the app", mobileOnly: true },
@@ -154,6 +155,7 @@ function buildNav() {
       ]
     : [
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
+        { href: "/ring.html",        name: "ring",        label: "💍 Ring" },
         { href: "/goodnight.html",     name: "archive",     label: "🌙 Goodnight" },
         { href: "/login.html",       name: "login",       label: "Login" },
       ];
