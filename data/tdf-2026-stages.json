@@ -715,7 +715,34 @@
     "distance_km": 205,
     "type": "medium",
     "notes": "The longest stage of the race — hilly, rolling terrain through the Jura and Franche-Comté.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Mauro Schmid",
+          "team": "Jayco-AlUla",
+          "time": "4:06:58"
+        },
+        {
+          "pos": 2,
+          "rider": "Harold Tejada",
+          "team": "XDS Astana",
+          "time": "+0\""
+        },
+        {
+          "pos": 3,
+          "rider": "Tom Pidcock",
+          "team": "Pinarello-Q36.5",
+          "time": "+2\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "white": "Juan Ayuso (Lidl-Trek)"
+      }
+    },
     "country": "FR"
   },
   {
