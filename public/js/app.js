@@ -575,6 +575,9 @@ const FOOTER_LINKS = [
   { href: "/players.html", label: "⭐ Faves" },
   { href: "/scotland.html", label: "🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland" },
   { href: "/about.html",   label: "ℹ️ About" },
+  // The leaderboard banner slot now promotes the Ring of Guff instead — this
+  // keeps the genuine sponsored prize (icons.com Hendry shirt) reachable.
+  { href: "/prize.html",   label: "🎁 The Relic" },
   { href: "https://guffbot.co.uk/calendar.html", label: "📅 Calendar", external: true },
   { href: "mailto:worldguff@kidaxo.resend.app?subject=World%20Guff%20feedback", label: "✉️ Feedback" },
   { href: "https://pubquizdaily.com", label: "🍺 Pub Quiz", external: true },
