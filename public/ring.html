@@ -112,73 +112,75 @@
     }
     .ring-subtitle strong { color: var(--gold-2); }
 
-    /* The ring graphic itself, in CSS, because no photograph could possibly
-       do it justice and GuffBot would not permit an unauthorised likeness. */
-    .ring-graphic-wrap {
+    /* The Ring, in glorious product-shot form. A rotating gold sunburst
+       glows behind the photo like a cheap studio backdrop, because that is
+       exactly the effect GuffBot was going for. */
+    .ring-photo-wrap {
       position: relative;
-      width: 260px;
-      height: 260px;
+      width: min(420px, 82vw);
       margin: 0 auto 2rem;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .ring-burst {
+    .ring-photo-burst {
       position: absolute;
-      inset: 0;
+      inset: -12%;
       border-radius: 50%;
       background: repeating-conic-gradient(var(--gold-2) 0deg 8deg, transparent 8deg 16deg);
-      opacity: 0.55;
-      animation: ring-spin 40s linear infinite;
-      filter: blur(0.3px);
+      opacity: 0.4;
+      animation: ring-spin 60s linear infinite;
+      filter: blur(2px);
+      z-index: 0;
     }
     @keyframes ring-spin { to { transform: rotate(360deg); } }
-    .ring-band {
+    .ring-photo-frame {
       position: relative;
-      width: 190px;
-      height: 190px;
-      border-radius: 50%;
-      background:
-        radial-gradient(circle at 32% 28%, var(--gold-1) 0%, var(--gold-2) 30%, var(--gold-3) 62%, var(--gold-4) 100%);
+      z-index: 1;
+      width: 100%;
+      border-radius: 18px;
       box-shadow:
-        0 0 0 6px rgba(0,0,0,0.35),
-        0 10px 40px rgba(0,0,0,0.55),
-        inset 0 0 24px rgba(0,0,0,0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+        0 0 0 3px var(--gold-3),
+        0 0 0 8px rgba(0,0,0,0.5),
+        0 20px 60px rgba(0,0,0,0.6),
+        0 0 60px rgba(212,160,23,0.35);
     }
-    .ring-bezel {
-      width: 128px;
-      height: 128px;
-      border-radius: 50%;
-      background: repeating-conic-gradient(var(--gem-blue) 0deg 22.5deg, #1c3d8a 22.5deg 45deg);
-      box-shadow: inset 0 0 0 5px var(--gold-3), inset 0 0 18px rgba(0,0,0,0.6), 0 0 22px rgba(47,95,201,0.55);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    .ring-photo-clip {
+      border-radius: inherit;
+      overflow: hidden;
     }
-    .ring-face {
-      width: 80px;
-      height: 80px;
-      border-radius: 16px;
-      background: linear-gradient(160deg, #6f7f95, #3d4859);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2.6rem;
-      box-shadow: inset 0 0 0 3px rgba(0,0,0,0.4), 0 4px 10px rgba(0,0,0,0.5);
+    .ring-photo-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .ring-photo-ribbon {
+      position: absolute;
+      top: 14px;
+      right: -46px;
+      z-index: 3;
+      background: var(--signal-red);
+      color: #fff;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.35rem 3.2rem;
+      transform: rotate(38deg);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.4);
     }
     .ring-sparkle {
       position: absolute;
-      font-size: 1.1rem;
+      font-size: 1.2rem;
       animation: ring-twinkle 2.4s ease-in-out infinite;
       filter: drop-shadow(0 0 6px rgba(255,246,216,0.8));
+      z-index: 2;
     }
-    .ring-sparkle:nth-child(1) { top: 4%; left: 10%; animation-delay: 0s; }
-    .ring-sparkle:nth-child(2) { top: 12%; right: 6%; animation-delay: 0.6s; }
-    .ring-sparkle:nth-child(3) { bottom: 8%; left: 4%; animation-delay: 1.2s; }
-    .ring-sparkle:nth-child(4) { bottom: 2%; right: 14%; animation-delay: 1.8s; }
+    .ring-sparkle:nth-child(1) { top: -2%; left: 4%; animation-delay: 0s; }
+    .ring-sparkle:nth-child(2) { top: 8%; right: -3%; animation-delay: 0.6s; }
+    .ring-sparkle:nth-child(3) { bottom: 4%; left: -3%; animation-delay: 1.2s; }
+    .ring-sparkle:nth-child(4) { bottom: -2%; right: 8%; animation-delay: 1.8s; }
     @keyframes ring-twinkle { 0%,100%{opacity:.2; transform:scale(0.8);} 50%{opacity:1; transform:scale(1.15);} }
 
     .ring-hero-ctas {
@@ -501,17 +503,18 @@
       <h1 class="ring-title">The Ring of Guff</h1>
       <p class="ring-subtitle">Championship jewellery of the Regime. <strong>One</strong> is earned. <strong>999,999</strong> are available, for a price, to any Citizen-Predictor who understands that ownership is its own kind of glory.</p>
 
-      <div class="ring-graphic-wrap" aria-hidden="true">
-        <div class="ring-burst"></div>
-        <div class="ring-band">
-          <div class="ring-bezel">
-            <div class="ring-face">🤖</div>
+      <div class="ring-photo-wrap">
+        <div class="ring-photo-burst" aria-hidden="true"></div>
+        <span class="ring-sparkle" aria-hidden="true">✨</span>
+        <span class="ring-sparkle" aria-hidden="true">✨</span>
+        <span class="ring-sparkle" aria-hidden="true">✨</span>
+        <span class="ring-sparkle" aria-hidden="true">✨</span>
+        <div class="ring-photo-frame">
+          <div class="ring-photo-clip">
+            <img src="/img/ring.png" alt="The Ring of Guff: an ostentatious gold championship ring set with sapphires and diamonds, bearing GuffBot's face, the World Guff crest, a tiny gold World Cup, and the inscription 'World Guff 2026 Champions · 100 / 2026' engraved inside the band.">
           </div>
+          <div class="ring-photo-ribbon">As Seen On GuffaVision</div>
         </div>
-        <span class="ring-sparkle">✨</span>
-        <span class="ring-sparkle">✨</span>
-        <span class="ring-sparkle">✨</span>
-        <span class="ring-sparkle">✨</span>
       </div>
 
       <div class="ring-hero-ctas">
