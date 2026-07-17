@@ -219,11 +219,14 @@
       font-size: 0.85em;
     }
 
-    /* ── Prize lozenge ───────────────────────────────────────── */
-    /* Reuses the .live-banner shell, tinted VFD-orange and made into a
-       clickable link to the prize page. Shown whenever no match is live —
-       it replaces both the "Up next" and "Latest result" states so the
-       sponsorship stays on screen throughout the tournament. */
+    /* ── Prize lozenge (now: the Ring of Guff promo) ─────────────── */
+    /* Reuses the .live-banner shell, tinted VFD-orange/gold and made into a
+       clickable link. Shown whenever no match is live — it replaces both
+       the "Up next" and "Latest result" states so *something* stays on
+       screen throughout the tournament. Used to point at the genuine
+       prize (/prize); now GuffBot has redirected this real estate toward
+       the considerably more lucrative Ring of Guff (/ring). The real prize
+       is still linked from the site footer and from the Ring page itself. */
     a.live-banner.prize-lozenge {
       text-decoration: none;
       cursor: pointer;
@@ -258,6 +261,22 @@
       text-transform: uppercase;
       color: var(--vfd-orange, #f5a524);
       white-space: nowrap;
+    }
+
+    /* Small circular product shot standing in for the usual pulsing dot —
+       this banner is selling something, so it gets a logo instead. */
+    .ring-lozenge-logo {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: 45% 40%;
+      border: 2px solid var(--vfd-orange, #f5a524);
+      box-shadow: 0 0 10px rgba(245, 165, 36, 0.55);
+    }
+    @media (max-width: 480px) {
+      .ring-lozenge-logo { width: 28px; height: 28px; }
     }
 
     /* ── Dismiss button for the prize lozenge ────────────────────── */
@@ -654,34 +673,36 @@ async function loadLeaderboard() {
   }
 }
 
-// ── Prize lozenge ───────────────────────────────────────────
+// ── Ring of Guff promo lozenge (formerly the "invaluable first prize"
+// lozenge) ────────────────────────────────────────────────────────────
 // Dismissable: the × remembers the dismissal for a month (localStorage), and
 // renderBanner skips the lozenge while dismissed. A live match still takes the
-// banner slot regardless.
-const PRIZE_LOZENGE_HTML = `
-  <div class="prize-wrap" id="prize-wrap">
-    <a href="/prize" class="live-banner prize-lozenge">
-      <div class="live-dot"></div>
-      <span class="live-label">Prize</span>
+// banner slot regardless. New dismissal key (wg_ring_promo_dismissed) rather
+// than reusing wg_prize_dismissed, so anyone who already dismissed the old
+// prize lozenge still sees this new promo at least once.
+const RING_LOZENGE_HTML = `
+  <div class="prize-wrap" id="ring-promo-wrap">
+    <a href="/ring" class="live-banner prize-lozenge">
+      <img class="ring-lozenge-logo" src="/img/ring-icon.png" alt="The Ring of Guff">
       <div class="live-detail">
-        <span class="prize-lozenge-strong">INVALUABLE FIRST PRIZE</span>
-        <div class="live-meta">A signed Colin Hendry shirt awaits the champion</div>
+        <span class="prize-lozenge-strong">THE RING OF GUFF IS HERE</span>
+        <div class="live-meta">999,999 available · from £499.99 · a wholly philanthropic exercise</div>
       </div>
-      <span class="prize-lozenge-cta">View →</span>
+      <span class="prize-lozenge-cta">Shop now →</span>
     </a>
-    <button class="prize-dismiss-btn" onclick="dismissPrize(event)" aria-label="Dismiss">×</button>
+    <button class="prize-dismiss-btn" onclick="dismissRingPromo(event)" aria-label="Dismiss">×</button>
   </div>`;
 
-function prizeDismissed() {
+function ringPromoDismissed() {
   try {
-    const t = parseInt(localStorage.getItem("wg_prize_dismissed") || "0");
+    const t = parseInt(localStorage.getItem("wg_ring_promo_dismissed") || "0");
     return !!t && (Date.now() - t) < 30*24*60*60*1000;
   } catch (e) { return false; }
 }
-window.dismissPrize = function(e) {
+window.dismissRingPromo = function(e) {
   if (e) { e.preventDefault(); e.stopPropagation(); }
-  try { localStorage.setItem("wg_prize_dismissed", String(Date.now())); } catch (err) {}
-  const el = document.getElementById("prize-wrap");
+  try { localStorage.setItem("wg_ring_promo_dismissed", String(Date.now())); } catch (err) {}
+  const el = document.getElementById("ring-promo-wrap");
   if (el) el.style.display = "none";
 };
 
@@ -805,11 +826,11 @@ function renderBanner(state) {
     return;
   }
 
-  // Nothing live → show the prize lozenge (replaces the old "Latest result"
-  // and "Up next" states so the sponsorship stays visible all tournament),
-  // unless the user has dismissed it.
+  // Nothing live → show the Ring of Guff promo (replaces the old "Latest
+  // result" and "Up next" states so *something* stays visible all
+  // tournament), unless the user has dismissed it.
   isCurrentlyLive = false;
-  mount.innerHTML = prizeDismissed() ? "" : PRIZE_LOZENGE_HTML;
+  mount.innerHTML = ringPromoDismissed() ? "" : RING_LOZENGE_HTML;
 }
 
 async function pollLive() {
