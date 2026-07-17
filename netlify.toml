@@ -33,6 +33,11 @@
   status = 200
 
 [[redirects]]
+  from = "/ring"
+  to = "/ring.html"
+  status = 200
+
+[[redirects]]
   from = "/archive"
   to = "/goodnight.html"
   status = 301
