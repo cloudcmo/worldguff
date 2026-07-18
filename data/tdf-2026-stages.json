@@ -753,7 +753,34 @@
     "distance_km": 155,
     "type": "mountain",
     "notes": "Vosges mountain stage; no true summit finish but a brutal closing kick (up to 9.4%) — an underrated, selective day.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Tadej Pogačar",
+          "team": "UAE Team Emirates-XRG",
+          "time": "4:00:07"
+        },
+        {
+          "pos": 2,
+          "rider": "Isaac del Toro",
+          "team": "UAE Team Emirates-XRG",
+          "time": "+38\""
+        },
+        {
+          "pos": 3,
+          "rider": "Paul Seixas",
+          "team": "Decathlon CMA CGM",
+          "time": "+38\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "white": "Paul Seixas (Decathlon CMA CGM)"
+      }
+    },
     "country": "FR"
   },
   {
