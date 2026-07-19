@@ -19,6 +19,7 @@
     .entry-eyebrow{display:flex;align-items:center;gap:.55rem;font-family:var(--font-mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:.55rem;}
     .entry-eyebrow .dot{color:var(--signal-red);}
     .entry-eyebrow .dot.retro{color:var(--lavender);}
+    .entry-eyebrow .dot.champ{color:var(--mustard);}
     .entry-head{display:flex;align-items:center;gap:.7rem;margin:0 0 .25rem;}
     .entry-flag{font-size:2rem;line-height:1;}
     .entry-title{font-family:var(--font-display);font-weight:900;font-size:1.5rem;letter-spacing:.03em;color:var(--ink);margin:0;}
@@ -96,12 +97,14 @@
 
     function entryHtml(a, markdown){
       const retro = a.type === "retrospective";
-      const eyebrow = retro ? "Retrospective" : "Goodnight";
+      const champ = a.type === "champions";
+      const eyebrow = retro ? "Retrospective" : (champ ? "Champions" : "Goodnight");
       const flag = a.flag ? `<span class="entry-flag">${a.flag}</span>` : (retro ? `<span class="entry-flag">🏆</span>` : "");
       const standfirst = a.standfirst ? `<p class="entry-standfirst">${escapeHtml(a.standfirst)}</p>` : "";
+      const dotClass = retro ? " retro" : (champ ? " champ" : "");
       return `
         <article class="entry" id="${a.slug}">
-          <div class="entry-eyebrow"><span class="dot${retro?" retro":""}">●</span> ${eyebrow} · ${fmtDate(a.date)}</div>
+          <div class="entry-eyebrow"><span class="dot${dotClass}">●</span> ${eyebrow} · ${fmtDate(a.date)}</div>
           <div class="entry-head">
             ${flag}
             <h2 class="entry-title">${escapeHtml(a.title)}</h2>
@@ -119,11 +122,23 @@
         if(!listRes.ok) throw new Error("list");
         const { articles } = await listRes.json();
 
-        // Goodnight = team send-offs + the retrospective(s). The old daily
-        // snapshots are deliberately excluded.
+        // Goodnight = team send-offs + the retrospective(s) + the champions
+        // crowning(s). The old daily snapshots are deliberately excluded.
+        //
+        // Pinned order: retrospective first (the season wrap-up), then the
+        // champions entry, then everything else (goodnight send-offs) by
+        // date descending. This keeps "World Guff 2026: The Reckoning"
+        // above "Champions, Spain" above "Goodnight, Argentina" regardless
+        // of how their dates compare, rather than relying on same-day
+        // articles happening to sort in the right order.
+        const pinRank = a => a.type === "retrospective" ? 0 : (a.type === "champions" ? 1 : 2);
         const entries = (articles||[])
-          .filter(a => a.type === "goodnight" || a.type === "retrospective")
-          .sort((a,b) => (b.date||"").localeCompare(a.date||""));
+          .filter(a => a.type === "goodnight" || a.type === "retrospective" || a.type === "champions")
+          .sort((a,b) => {
+            const ra = pinRank(a), rb = pinRank(b);
+            if (ra !== rb) return ra - rb;
+            return (b.date||"").localeCompare(a.date||"");
+          });
 
         if(!entries.length){ root.innerHTML = `<div class="gn-empty">Nobody's gone out yet. Lucky them.</div>`; return; }
 
