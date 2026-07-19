@@ -791,7 +791,34 @@
     "distance_km": 184,
     "type": "mountain",
     "notes": "First-ever Tour finish atop the Plateau de Solaison, a new summit climb of 11.3km at 9% — the steepest finishing climb of the race.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Remco Evenepoel",
+          "team": "Red Bull-Bora-hansgrohe",
+          "time": "4:23:03"
+        },
+        {
+          "pos": 2,
+          "rider": "Tadej Pogačar",
+          "team": "UAE Team Emirates-XRG",
+          "time": "+0\""
+        },
+        {
+          "pos": 3,
+          "rider": "Isaac del Toro",
+          "team": "UAE Team Emirates-XRG",
+          "time": "+6\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "FR"
   },
   {
