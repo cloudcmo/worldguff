@@ -80,7 +80,7 @@
 # manual/backfill use, but no longer runs on a schedule.
 
 [functions."sync-scores"]
-  schedule = "* * * * *"
+  # schedule = "* * * * *"  # disabled after football-data.org subscription cancelled 20 Jul 2026
   timeout = 20
 
 [functions."backfill-events"]

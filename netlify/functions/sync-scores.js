@@ -1159,6 +1159,11 @@ exports.handler = async (event, context) => {
 // detail calls only happen during live windows, so the higher frequency stays
 // well within both the football-data and Google Sheets quotas.
 // REVERT to "*/5 * * * *" after the tournament to cut idle invocations.
-exports.config = {
-  schedule: "* * * * *",
-};
+//
+// Disabled 20 Jul 2026: football-data.org subscription cancelled (final was
+// 19 Jul), so the automatic schedule is commented out to stop this firing
+// every minute against a dead API key. exports.handler above is untouched —
+// the function can still be triggered manually if ever needed.
+// exports.config = {
+//   schedule: "* * * * *",
+// };
