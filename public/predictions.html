@@ -33,6 +33,156 @@
       border-radius: 14px;
       box-shadow: 0 10px 34px rgba(0, 0, 0, 0.28);
     }
+
+    /* ── Email capture lozenge ("Never miss a Guff again") ─────────
+       Ported as-is from leaderboard.html's .live-banner-shell version —
+       same classes, same JS functions, same shared ecDone()/ecMarkDone()
+       localStorage flag, so a player who already dismissed/submitted it
+       on the leaderboard won't be asked again here. Logged-in only. */
+    .live-banner {
+      position: relative;
+      background: var(--bg-panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      padding: 0.75rem 1rem 0.75rem 1.1rem;
+      margin-bottom: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .live-dot {
+      flex-shrink: 0;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--ink-faint);
+    }
+    .live-banner .live-label {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.7rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-mute);
+      margin-right: 0.2rem;
+    }
+    .live-banner .live-detail {
+      flex: 1;
+      min-width: 0;
+    }
+    .live-banner .live-meta {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-faint);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      width: 100%;
+      margin-top: 0.2rem;
+    }
+    @media (max-width: 480px) {
+      .live-banner { font-size: 0.75rem; padding: 0.6rem 0.85rem; }
+    }
+    .prize-wrap { position: relative; }
+    .prize-dismiss-btn {
+      position: absolute;
+      top: -0.5rem;
+      right: -0.5rem;
+      width: 1.4rem;
+      height: 1.4rem;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: var(--bg-panel);
+      color: var(--ink-mute);
+      font-size: 0.95rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .prize-dismiss-btn:hover {
+      color: var(--vfd-orange, #f5a524);
+      border-color: var(--line-strong, var(--ink-mute));
+    }
+    .ecap-lozenge {
+      border-color: var(--phosphor, #6cf08a);
+      background: rgba(108, 240, 138, 0.12);
+      align-items: flex-start;
+    }
+    .ecap-lozenge .live-dot {
+      background: var(--phosphor, #6cf08a);
+      box-shadow: 0 0 8px rgba(108, 240, 138, 0.6);
+      margin-top: 0.3rem;
+    }
+    .ecap-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-shadow: 0 0 6px rgba(108, 240, 138, 0.25);
+    }
+    .live-banner .live-meta.ecap-sub {
+      margin-top: 0.15rem;
+      text-transform: none;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      opacity: 0.85;
+      font-weight: 500;
+    }
+    .ecap-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.6rem;
+    }
+    .ecap-input {
+      flex: 1 1 200px;
+      min-width: 0;
+      background: var(--bg-recess);
+      border: 1px solid var(--line);
+      border-radius: var(--r-tight);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 0.45rem 0.6rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .ecap-input:focus { border-color: var(--phosphor, #6cf08a); }
+    .ecap-btn {
+      background: rgba(108, 240, 138, 0.15);
+      border: 1px solid var(--phosphor, #6cf08a);
+      border-radius: var(--r-tight);
+      color: var(--phosphor, #6cf08a);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      padding: 0.45rem 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .ecap-btn:hover { background: rgba(108, 240, 138, 0.28); }
+    .ecap-btn:disabled { opacity: 0.5; cursor: default; }
+    .ecap-msg {
+      margin-top: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+      min-height: 1em;
+    }
+    .ecap-msg.ok  { color: var(--phosphor, #6cf08a); }
+    .ecap-msg.err { color: var(--signal-red, #ff3b48); }
+    @media (max-width: 480px) {
+      .ecap-form { flex-direction: column; align-items: stretch; }
+    }
   </style>
 </head>
 <body>
@@ -52,13 +202,89 @@
       class="tournament-closed-img"
     >
   </div>
+
+  <div id="email-capture-mount"></div>
 </main>
 
 <script src="/js/app.js"></script>
 <script src="/js/fifaCodes.js"></script>
 <script>
 const user = requireAuth();
+const me = user;
 buildNav();
+
+// ── Email capture lozenge ("Never miss a Guff again") ───────────────────
+// Ported as-is from leaderboard.html — same markup, same shared
+// ecDone()/ecMarkDone() localStorage flag (from app.js), so a player who
+// already dismissed/submitted it there won't see it again here.
+function renderEmailLozenge() {
+  const mount = document.getElementById("email-capture-mount");
+  if (!mount) return;
+  if (!me || ecDone()) { mount.innerHTML = ""; return; }
+
+  mount.innerHTML = `
+    <div class="prize-wrap" id="email-wrap">
+      <div class="live-banner ecap-lozenge">
+        <div class="live-dot"></div>
+        <div class="live-detail">
+          <span class="ecap-title">Never miss a Guff again 🤖</span>
+          <div class="live-meta ecap-sub">Enjoyed World Guff? Get invited next time.</div>
+          <div class="ecap-form">
+            <input class="ecap-input" id="ecap-email" type="email" placeholder="your@email.com" autocomplete="email">
+            <button class="ecap-btn" id="ecap-submit" onclick="submitEmailLozenge()">Eat my email →</button>
+          </div>
+          <div class="ecap-msg" id="ecap-msg"></div>
+        </div>
+      </div>
+      <button class="prize-dismiss-btn" onclick="dismissEmailLozenge(event)" aria-label="Dismiss">×</button>
+    </div>`;
+
+  const input = document.getElementById("ecap-email");
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") window.submitEmailLozenge();
+  });
+}
+
+window.dismissEmailLozenge = function(e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  ecMarkDone();
+  const mount = document.getElementById("email-capture-mount");
+  if (mount) mount.innerHTML = "";
+};
+
+window.submitEmailLozenge = async function() {
+  const input = document.getElementById("ecap-email");
+  const btn   = document.getElementById("ecap-submit");
+  const msg   = document.getElementById("ecap-msg");
+  const email = (input?.value || "").trim();
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    msg.textContent = "That doesn't look like a valid email address.";
+    msg.className = "ecap-msg err";
+    return;
+  }
+
+  btn.disabled = true;
+  msg.textContent = "Saving…";
+  msg.className = "ecap-msg";
+
+  try {
+    await api("/email-signup", { method: "POST", body: JSON.stringify({ email }) });
+    ecMarkDone();
+    msg.textContent = "✓ Got it — you're on the list.";
+    msg.className = "ecap-msg ok";
+    setTimeout(() => {
+      const mount = document.getElementById("email-capture-mount");
+      if (mount) mount.innerHTML = "";
+    }, 700);
+  } catch (e) {
+    btn.disabled = false;
+    msg.textContent = e.message || "Couldn't save — try again.";
+    msg.className = "ecap-msg err";
+  }
+};
+
+renderEmailLozenge();
 </script>
 <script src="/js/guffbot.js"></script>
 <script src="/js/guffbot-tags.js"></script>
