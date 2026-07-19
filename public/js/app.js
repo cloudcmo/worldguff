@@ -141,7 +141,6 @@ function buildNav() {
   const links = user
     ? [
         { href: "/predictions.html", name: "predictions", label: "⚽ 2027" },
-        { href: "/live-match.html", name: "live-match", label: "🔴 Live" },
         { href: "/scores.html",      name: "scores",      label: "🙋 Me" },
         { href: "/stats.html",       name: "stats",       label: "📊 Stats" },
         { href: "/leaderboard.html", name: "leaderboard", label: "🏆 Table" },
@@ -575,6 +574,9 @@ const FOOTER_LINKS = [
   { href: "/about.html",   label: "ℹ️ About" },
   // Moved out of the main nav bar to keep it uncluttered — still reachable here.
   { href: "/ring.html",    label: "💍 Ring" },
+  // Tournament's over — no future match to show here, moved out of the main
+  // nav bar alongside Ring.
+  { href: "/live-match.html", label: "🔴 Live" },
   // The leaderboard banner slot now promotes the Ring of Guff instead — this
   // keeps the genuine sponsored prize (icons.com Hendry shirt) reachable.
   { href: "/prize.html",   label: "🎁 The Relic" },
