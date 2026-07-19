@@ -333,6 +333,20 @@
 
   <div class="card" style="margin-bottom:1.25rem">
     <div class="card-header">
+      <h2>🧹 Purge live cache</h2>
+      <span class="stage-label">Run right after recalculating</span>
+    </div>
+    <div class="card-body">
+      <p class="admin-note">
+        The public leaderboard caches for up to 10–20 minutes when nothing's live, to keep Sheets reads cheap. Run this straight after Recalculate scores (e.g. once the final whistle's gone and the last general predictions are marked) to force every visitor's next load to show the updated table immediately — no waiting, no incognito tab needed.
+      </p>
+      <button class="btn" onclick="purgeCache()" id="purge-btn">Purge cache now</button>
+      <div id="purge-result" class="recalc-result"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-header">
       <h2>📡 Check deep-data API access</h2>
       <span class="stage-label">Football-data plan</span>
     </div>
@@ -463,6 +477,25 @@ async function recalc() {
   }
   btn.disabled = false;
   btn.textContent = "Run recalculation";
+}
+
+async function purgeCache() {
+  const btn = document.getElementById("purge-btn");
+  const result = document.getElementById("purge-result");
+  btn.disabled = true;
+  btn.textContent = "Purging…";
+  try {
+    const data = await api("/purge-cache", { method: "POST" });
+    if (data.ok) {
+      result.innerHTML = `<span style="color:var(--phosphor)">✓ Cache purged — the live table should update for everyone within a few seconds.</span>`;
+    } else {
+      result.innerHTML = `<span style="color:var(--signal-red)">✗ ${escapeHtml(data.error || "Purge failed")}</span>`;
+    }
+  } catch (e) {
+    result.innerHTML = `<span style="color:var(--signal-red)">✗ ${escapeHtml(e.message)}</span>`;
+  }
+  btn.disabled = false;
+  btn.textContent = "Purge cache now";
 }
 
 async function checkApi() {
