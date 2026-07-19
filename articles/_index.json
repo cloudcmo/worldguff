@@ -380,5 +380,20 @@
     "title": "EuroGuff 2024: The Reckoning",
     "date": "2024-07-14",
     "standfirst": "Nobody — not one of 49 — picked Spain. Twenty-one of you crowned England. A look back at the year the crowd got it gloriously wrong."
+  },
+  {
+    "slug": "goodnight-argentina",
+    "type": "goodnight",
+    "flag": "🇦🇷",
+    "title": "Goodnight, Argentina",
+    "date": "2026-07-19",
+    "standfirst": "Only two of eighty-two backed them to win the whole tournament — and the one who did also correctly called the exact 1–0 Final scoreline that beat them."
+  },
+  {
+    "slug": "worldguff-2026-the-reckoning",
+    "type": "retrospective",
+    "title": "World Guff 2026: The Reckoning",
+    "date": "2026-07-19",
+    "standfirst": "Twenty-seven of you backed France to win it. Twenty-six backed Spain. Spain won it, deep into extra time, against ten men of their own."
   }
 ]
