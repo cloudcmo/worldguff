@@ -829,7 +829,34 @@
     "distance_km": 26,
     "type": "time_trial",
     "notes": "The Tour's only individual time trial, coming late enough in the race to shake up the GC.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Remco Evenepoel",
+          "team": "Red Bull-Bora-hansgrohe",
+          "time": "32:19"
+        },
+        {
+          "pos": 2,
+          "rider": "Tadej Pogačar",
+          "team": "UAE Team Emirates-XRG",
+          "time": "+28\""
+        },
+        {
+          "pos": 3,
+          "rider": "Mattias Skjelmose",
+          "team": "Lidl-Trek",
+          "time": "+1:04"
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "FR"
   },
   {
