@@ -867,7 +867,34 @@
     "distance_km": 175,
     "type": "sprint",
     "notes": "Flat/rolling sprint stage through the pre-Alps.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Jasper Philipsen",
+          "team": "Alpecin-Premier Tech",
+          "time": "3:41:13"
+        },
+        {
+          "pos": 2,
+          "rider": "Mauro Schmid",
+          "team": "Jayco-AlUla",
+          "time": "+0\""
+        },
+        {
+          "pos": 3,
+          "rider": "Olav Kooij",
+          "team": "Decathlon CMA CGM",
+          "time": "+0\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Valentin Paret-Peintre (Soudal Quick-Step)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "FR"
   },
   {
