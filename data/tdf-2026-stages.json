@@ -905,7 +905,34 @@
     "distance_km": 185,
     "type": "mountain",
     "notes": "Summit finish via the Col de Manse and Col du Festre, then a steady 7.1km at 6.7% to the line.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Richard Carapaz",
+          "team": "EF Education-EasyPost",
+          "time": "4:26:21"
+        },
+        {
+          "pos": 2,
+          "rider": "Mauro Schmid",
+          "team": "Jayco-AlUla",
+          "time": "+45\""
+        },
+        {
+          "pos": 3,
+          "rider": "Matteo Jorgenson",
+          "team": "Visma-Lease a Bike",
+          "time": "+45\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "FR"
   },
   {
