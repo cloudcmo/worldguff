@@ -943,7 +943,34 @@
     "distance_km": 128,
     "type": "mountain",
     "notes": "Short but explosive: Col Bayard, Col du Noyer and Col d'Ornon before the first of two Alpe d'Huez summit finishes this Tour.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Tadej Pogačar",
+          "team": "UAE Team Emirates-XRG",
+          "time": "3:17:57"
+        },
+        {
+          "pos": 2,
+          "rider": "Lenny Martinez",
+          "team": "Bahrain-Victorious",
+          "time": "+6\""
+        },
+        {
+          "pos": 3,
+          "rider": "Richard Carapaz",
+          "team": "EF Education-EasyPost",
+          "time": "+9\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Richard Carapaz (EF Education-EasyPost)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "FR"
   },
   {
