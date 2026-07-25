@@ -981,7 +981,34 @@
     "distance_km": 171,
     "type": "mountain",
     "notes": "The queen stage: Col de la Croix de Fer, Col du Télégraphe, Col du Galibier and the rarely-used Col de Sarenne, before a second consecutive Alpe d'Huez finish — never done before in 113 editions.",
-    "results": null,
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Richard Carapaz",
+          "team": "EF Education-EasyPost",
+          "time": "4:59:39"
+        },
+        {
+          "pos": 2,
+          "rider": "Remco Evenepoel",
+          "team": "Red Bull-Bora-hansgrohe",
+          "time": "+26\""
+        },
+        {
+          "pos": 3,
+          "rider": "Sepp Kuss",
+          "team": "Visma-Lease a Bike",
+          "time": "+31\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Richard Carapaz (EF Education-EasyPost)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "FR"
   },
   {
