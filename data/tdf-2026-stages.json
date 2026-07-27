@@ -1018,8 +1018,35 @@
     "finish": "Paris (Champs-Élysées)",
     "distance_km": 130,
     "type": "sprint",
-    "notes": "The final, largely ceremonial stage, settled by a bunch sprint on the Champs-Élysées.",
-    "results": null,
+    "notes": "Reshaped Paris finale on a circuit with three ascents of the cobbled Butte Montmartre — anything but ceremonial. Van der Poel attacked with Pogačar on the last climb before winning the sprint back on the Champs-Élysées.",
+    "results": {
+      "top10": [
+        {
+          "pos": 1,
+          "rider": "Mathieu van der Poel",
+          "team": "Alpecin-Premier Tech",
+          "time": "1:58:49"
+        },
+        {
+          "pos": 2,
+          "rider": "Jasper Philipsen",
+          "team": "Alpecin-Premier Tech",
+          "time": "+0\""
+        },
+        {
+          "pos": 3,
+          "rider": "Mads Pedersen",
+          "team": "Lidl-Trek",
+          "time": "+0\""
+        }
+      ],
+      "jerseys": {
+        "yellow": "Tadej Pogačar (UAE Team Emirates-XRG)",
+        "green": "Mads Pedersen (Lidl-Trek)",
+        "polka_dot": "Richard Carapaz (EF Education-EasyPost)",
+        "white": "Isaac del Toro (UAE Team Emirates-XRG)"
+      }
+    },
     "country": "FR"
   }
 ]
