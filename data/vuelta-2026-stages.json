@@ -1,0 +1,233 @@
+[
+  {
+    "stage": 1,
+    "date": "2026-08-22",
+    "start": "Monaco",
+    "finish": "Monaco",
+    "distance_km": 9,
+    "type": "time_trial",
+    "notes": "A short individual time trial through the streets of Monaco opens the race.",
+    "results": null,
+    "country": "MC"
+  },
+  {
+    "stage": 2,
+    "date": "2026-08-23",
+    "start": "Monaco",
+    "finish": "Manosque",
+    "distance_km": 215.5,
+    "type": "hilly",
+    "notes": "The longest stage of the race — a rolling road day crossing from Monaco into Provence.",
+    "results": null,
+    "country": "FR"
+  },
+  {
+    "stage": 3,
+    "date": "2026-08-24",
+    "start": "Gruissan",
+    "finish": "Font Romeu",
+    "distance_km": 166.7,
+    "type": "hilly",
+    "notes": "Climbs from the French Mediterranean coast up into the Pyrenees to a summit finish at Font-Romeu.",
+    "results": null,
+    "country": "FR"
+  },
+  {
+    "stage": 4,
+    "date": "2026-08-25",
+    "start": "Andorra la Vella",
+    "finish": "Andorra la Vella",
+    "distance_km": 104.9,
+    "type": "mountain",
+    "notes": "A short, sharp mountain stage looping through Andorra's high passes.",
+    "results": null,
+    "country": "AD"
+  },
+  {
+    "stage": 5,
+    "date": "2026-08-26",
+    "start": "Falset",
+    "finish": "Roquetes",
+    "distance_km": 171.1,
+    "type": "hilly",
+    "notes": "The peloton's first day on Spanish roads — a hilly stage through the Terres de l'Ebre.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 6,
+    "date": "2026-08-27",
+    "start": "Alcossebre",
+    "finish": "Castellón",
+    "distance_km": 176.8,
+    "type": "hilly",
+    "notes": "A punchy medium-mountain day along and above the Castellón coast.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 7,
+    "date": "2026-08-28",
+    "start": "Vall d'Alba",
+    "finish": "Aramón Valdelinares",
+    "distance_km": 149.9,
+    "type": "mountain",
+    "notes": "A mountain stage with a summit finish at the Valdelinares ski station in Teruel.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 8,
+    "date": "2026-08-29",
+    "start": "Puçol",
+    "finish": "Xeraco",
+    "distance_km": 176.4,
+    "type": "sprint",
+    "notes": "A flat run down the Valencian coast — one for the sprinters.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 9,
+    "date": "2026-08-30",
+    "start": "Villajoyosa",
+    "finish": "Alto de Aitana",
+    "distance_km": 187.5,
+    "type": "mountain",
+    "notes": "A big mountain day finishing atop the Alto de Aitana, the high point of the Alicante hinterland.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 10,
+    "date": "2026-09-01",
+    "start": "Alcaraz",
+    "finish": "Elche de la Sierra",
+    "distance_km": 184.5,
+    "type": "hilly",
+    "notes": "A hilly stage through the sierras of Albacete, straight after the first rest day.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 11,
+    "date": "2026-09-02",
+    "start": "Cartagena",
+    "finish": "Lorca",
+    "distance_km": 156.1,
+    "type": "sprint",
+    "notes": "A flat stage across Murcia for the sprinters.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 12,
+    "date": "2026-09-03",
+    "start": "Vera",
+    "finish": "Calar Alto",
+    "distance_km": 166.5,
+    "type": "mountain",
+    "notes": "A mountain stage finishing at the Calar Alto observatory in the Sierra de los Filabres.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 13,
+    "date": "2026-09-04",
+    "start": "Almuñécar",
+    "finish": "Loja",
+    "distance_km": 193.2,
+    "type": "hilly",
+    "notes": "A medium-mountain day inland from the Granada coast.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 14,
+    "date": "2026-09-05",
+    "start": "Jaén",
+    "finish": "Sierra de la Pandera",
+    "distance_km": 152.7,
+    "type": "mountain",
+    "notes": "A steep summit finish on the Sierra de la Pandera above Jaén.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 15,
+    "date": "2026-09-06",
+    "start": "Palma del Río",
+    "finish": "Córdoba",
+    "distance_km": 181.2,
+    "type": "hilly",
+    "notes": "A medium-mountain stage into Córdoba before the second rest day.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 16,
+    "date": "2026-09-08",
+    "start": "Cortegana",
+    "finish": "Palos de la Frontera",
+    "distance_km": 186,
+    "type": "sprint",
+    "notes": "A flat stage through Huelva to the Atlantic coast.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 17,
+    "date": "2026-09-09",
+    "start": "Dos Hermanas",
+    "finish": "Sevilla",
+    "distance_km": 189.2,
+    "type": "sprint",
+    "notes": "A flat run into Seville for the fast men.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 18,
+    "date": "2026-09-10",
+    "start": "El Puerto de Santa María",
+    "finish": "Jerez de la Frontera",
+    "distance_km": 32.5,
+    "type": "time_trial",
+    "notes": "The race's second and longer time trial, through the sherry country of Cádiz.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 19,
+    "date": "2026-09-11",
+    "start": "Vélez-Málaga",
+    "finish": "Peñas Blancas",
+    "distance_km": 205.1,
+    "type": "hilly",
+    "notes": "A long, hilly stage finishing on the drag up to Peñas Blancas above the Costa del Sol.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 20,
+    "date": "2026-09-12",
+    "start": "La Calahorra",
+    "finish": "Collado del Alguacil",
+    "distance_km": 187,
+    "type": "mountain",
+    "notes": "The decisive final mountain stage in the Sierra Nevada — the last chance to shake up the GC.",
+    "results": null,
+    "country": "ES"
+  },
+  {
+    "stage": 21,
+    "date": "2026-09-13",
+    "start": "Granada",
+    "finish": "Granada",
+    "distance_km": 99.4,
+    "type": "sprint",
+    "notes": "A short final stage in and around Granada to close out the race.",
+    "results": null,
+    "country": "ES"
+  }
+]

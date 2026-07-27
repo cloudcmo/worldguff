@@ -382,14 +382,6 @@
     "standfirst": "Nobody — not one of 49 — picked Spain. Twenty-one of you crowned England. A look back at the year the crowd got it gloriously wrong."
   },
   {
-    "slug": "champions-spain",
-    "type": "champions",
-    "flag": "🇪🇸",
-    "title": "Champions, Spain",
-    "date": "2026-07-19",
-    "standfirst": "One dropped point in eight games all tournament — and it came in the one match, against Cape Verde, that nobody saw coming."
-  },
-  {
     "slug": "goodnight-argentina",
     "type": "goodnight",
     "flag": "🇦🇷",
@@ -403,5 +395,13 @@
     "title": "World Guff 2026: The Reckoning",
     "date": "2026-07-19",
     "standfirst": "Twenty-seven of you backed France to win it. Twenty-six backed Spain. Spain won it, deep into extra time, against ten men of their own."
+  },
+  {
+    "slug": "goodnight-champions-spain",
+    "type": "goodnight",
+    "flag": "🇪🇸",
+    "title": "Champions of the World: Spain!",
+    "date": "2026-07-19",
+    "standfirst": "One dropped point in eight games all tournament — and it came in the one match, against Cape Verde, that nobody saw coming."
   }
 ]
