@@ -20,7 +20,7 @@ git fetch origin
 
 echo "Switching to main and updating it..."
 git checkout main
-git pull origin main
+git pull --no-edit origin main
 
 echo "Switching to staging..."
 git checkout staging

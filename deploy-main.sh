@@ -14,7 +14,7 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 git checkout staging
-git pull origin staging
+git pull --no-edit origin staging
 
 CURRENT_BRANCH=$(git branch --show-current)
 if [ "$CURRENT_BRANCH" != "staging" ]; then
@@ -23,7 +23,7 @@ if [ "$CURRENT_BRANCH" != "staging" ]; then
 fi
 
 git checkout main
-git pull origin main
+git pull --no-edit origin main
 
 CURRENT_BRANCH=$(git branch --show-current)
 if [ "$CURRENT_BRANCH" != "main" ]; then

@@ -17,7 +17,7 @@ if [ "$CURRENT_BRANCH" != "staging" ]; then
   exit 1
 fi
 
-git pull origin staging
+git pull --no-edit origin staging
 
 echo ""
 echo "Current branch:"
