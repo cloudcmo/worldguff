@@ -33,6 +33,7 @@
 
 
 const crypto = require("crypto");
+const { assess, defangHtml, defangText, normaliseHeaders, headersFromRaw } = require("./_phish");
 
 const RECEIVING_ENDPOINT = "https://api.resend.com/emails/receiving";
 
@@ -141,16 +142,63 @@ exports.handler = async function (event) {
   const origFrom = (received.headers && received.headers.from) || received.from || "unknown sender";
   const origSubject = received.subject || "(no subject)";
 
+  // ── Phishing check ─────────────────────────────────────────────────
+  // Use the headers Resend returns; if they lack Authentication-Results,
+  // fetch the raw message (signed CDN URL, no key needed) and read its
+  // header block. Any failure here just means fewer signals, never a
+  // dropped email.
+  let headers = normaliseHeaders(received.headers);
+  if (!headers["authentication-results"]) {
+    const rawUrl = received.raw && (received.raw.download_url || received.raw.url);
+    if (rawUrl) {
+      try {
+        const rawRes = await fetch(rawUrl);
+        if (rawRes.ok) {
+          const rawHead = headersFromRaw((await rawRes.text()).slice(0, 200000));
+          headers = { ...rawHead, ...headers };
+        }
+      } catch (e) {
+        console.error("inbound-email: raw fetch failed", e);
+      }
+    }
+  }
+  const replyTo = Array.isArray(received.reply_to) ? received.reply_to[0] : received.reply_to;
+  const verdict = assess({
+    from: origFrom,
+    replyTo,
+    subject: origSubject,
+    text: received.text,
+    html: received.html,
+    headers,
+  });
+  if (verdict.suspect) console.log("inbound-email: suspected phishing", origFrom, verdict.reasons);
+
   // Prepend a small banner so you can see who really sent it (the forward
   // itself comes from the verified sender, not the original address).
-  const banner = `📬 Forwarded from World Guff inbox\nOriginal sender: ${origFrom}\n\n———\n\n`;
-  const bannerHtml =
+  let banner = `📬 Forwarded from World Guff inbox\nOriginal sender: ${origFrom}\n\n———\n\n`;
+  let bannerHtml =
     `<p style="font:14px/1.5 system-ui,sans-serif;color:#555">` +
     `📬 <strong>Forwarded from World Guff inbox</strong><br>` +
     `Original sender: ${escapeHtml(origFrom)}</p><hr>`;
 
-  const text = received.text ? banner + received.text : undefined;
-  const html = received.html ? bannerHtml + received.html : undefined;
+  if (verdict.suspect) {
+    banner =
+      `⚠️ SUSPECTED PHISHING. Do not click anything or reply. Links have been disabled.\n` +
+      `Why:\n${verdict.reasons.map((r) => `  • ${r}`).join("\n")}\n\n` + banner;
+    bannerHtml =
+      `<div style="font:15px/1.5 system-ui,sans-serif;background:#fde8e8;border:2px solid #c0262d;` +
+      `border-radius:8px;padding:14px 16px;margin:0 0 14px;color:#7a1218">` +
+      `<strong style="font-size:17px">⚠️ Suspected phishing</strong><br>` +
+      `Do not click anything or reply. Links in this copy have been disabled.` +
+      `<ul style="margin:8px 0 0;padding-left:20px">` +
+      verdict.reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join("") +
+      `</ul></div>` + bannerHtml;
+  }
+
+  const bodyText = verdict.suspect ? defangText(received.text) : received.text;
+  const bodyHtml = verdict.suspect ? defangHtml(received.html) : received.html;
+  const text = received.text ? banner + bodyText : undefined;
+  const html = received.html ? bannerHtml + bodyHtml : undefined;
 
   // Send via Resend directly with the dedicated inbound key (same style as
   // _email.js, but using INBOUND_API_KEY so this function depends on exactly
@@ -158,7 +206,7 @@ exports.handler = async function (event) {
   const sendBody = {
     from: FORWARD_FROM,
     to: FORWARD_TO,
-    subject: `[World Guff] ${origSubject}`,
+    subject: `${verdict.suspect ? "⚠️ SUSPECTED PHISHING " : ""}[World Guff] ${origSubject}`,
   };
   const finalText = text || (html ? undefined : banner + "(no body)");
   if (finalText) sendBody.text = finalText;
